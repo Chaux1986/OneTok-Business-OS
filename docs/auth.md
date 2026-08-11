@@ -12,7 +12,8 @@ Login, logout, refresh, session lifecycle, user/role/permission management,
 | Token | Payload extras | Lifetime | Purpose |
 | --- | --- | --- | --- |
 | Access | `sessionId` | 7d | Authorizes every authenticated request |
-| Refresh | `sessionId`, `type: "refresh"` | 30d | Issued/rotated by `POST /api/auth/refresh` |
+| Refresh | `sessionId`, `type: "refresh"` | 30d | Issued/rotated by `POST /api/auth/refresh`; stored in an HttpOnly cookie |
+| SSE | `sessionId`, `type: "sse"` | 1m | Per-connection auth for `GET /api/notifications/stream` |
 | Invite | `type: "invite"` | 7d | One-time user invitation (`/api/auth/invitations/accept-invite`) |
 | Temp | `type: "temp"` | 5m | Short-lived operations (e.g. password reset flow) |
 
@@ -23,6 +24,21 @@ verifier pins `algorithms: [HS256]`, so algorithm-confusion attacks
 `JwtService.verifyAccess` **rejects any token carrying a `type` claim**.
 Refresh, invite, and temp tokens can therefore never be used as access tokens,
 even if the signing secret were leaked.
+
+## Browser Token Storage (HttpOnly cookie)
+
+- The **access token lives only in JS memory** (`apps/web/src/lib/api.ts`
+  module variable). It is never written to `localStorage`/`sessionStorage`, so
+  a stored-XSS payload cannot read it.
+- The **refresh token is set in the `otk_refresh` HttpOnly cookie**:
+  `httpOnly` (JS can't read it), `sameSite: "lax"` (CSRF on the cookie-based
+  refresh endpoint is blocked), `secure` in production (HTTPS required),
+  `path: /api/auth` (only sent to auth routes), `maxAge: 30d`.
+- The cookie is set on register, login, 2FA-verify, and refresh; it is cleared
+  on logout. `POST /api/auth/refresh` reads the cookie first and still accepts
+  a `refreshToken` body field for legacy clients.
+- On boot the web app refreshes via the cookie, then calls `GET /api/auth/me`;
+  legacy `localStorage` auth keys are purged.
 
 ## Session Lifecycle
 
@@ -35,11 +51,26 @@ even if the signing secret were leaked.
 - `POST /api/auth/refresh` validates the refresh token against the session
   (**hash comparison of the raw token**), then **rotates**: the old session is
   revoked and a new session/token pair is issued. Replaying a used refresh
-  token is detected (hash mismatch) and **revokes the whole session**.
-- `POST /api/auth/logout` revokes the current session only (when called with a
-  session-scoped token). A device-wide logout (no session id) revokes all.
+  token is detected (hash mismatch) and **revokes the whole session**. The
+  rotation makes the pre-refresh access token (bound to the old session)
+  invalid immediately.
+- `POST /api/auth/logout` **revokes the session server-side** and clears the
+  `otk_refresh` cookie. The web client fires a best-effort logout before
+  clearing its in-memory state, so a session can only be reused if the logout
+  request fails to arrive.
 - `POST /api/auth/change-password` verifies the current password, rejects
   password reuse, and **revokes all sessions** for the user.
+
+## SSE (notifications)
+
+- `POST /api/notifications/ticket` (authenticated) issues a **1-minute
+  `type: "sse"` token** embedding `sessionId`.
+- `GET /api/notifications/stream` accepts the ticket as `?token=`, verifies it
+  with `JwtService.verifySse` (rejects any non-`sse` token) and re-checks the
+  session row for liveness. It still falls back to the standard `authenticate`
+  header flow, so access tokens are never sent in URLs.
+- The web client fetches a fresh ticket per connect/reconnect; a ticket's
+  1-minute TTL bounds how long a leaked query-string token stays valid.
 
 ## Login Lockout
 
@@ -94,6 +125,7 @@ email/notification provider before production.
 ```sh
 cd apps/api
 bun run test          # unit tests incl. jwt / session / password / auth service
+bun run smoke-cookie.ts   # E2E: register → cookie refresh → rotation → logout (needs a live DB)
 bun test --coverage   # coverage report
 ```
 
@@ -106,8 +138,17 @@ Critical invariants covered by tests (`src/__tests__`):
 - The login lockout window is actually enforced.
 - `rotateSession` always revokes the old session before creating a new one.
 
+The E2E smoke test additionally verifies the cookie attributes (`HttpOnly`,
+`SameSite=Lax`, `Path=/api/auth`), cookie rotation on refresh, that a
+pre-rotation access token is rejected, that logout clears the cookie and
+revokes the session, and that a replayed refresh cookie after logout is
+rejected.
+
 ## Environment
 
 - `JWT_SECRET` must be a high-entropy random value (>= 32 chars) and **never**
   the `.env.example` default in production.
+- The refresh cookie is `secure` in production: the API must be served over
+  HTTPS there, or the browser will silently drop the cookie and refresh will
+  fail.
 - `DATABASE_URL` must point at the managed database.
