@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 
 import helmet from "@fastify/helmet";
 import cors from "@fastify/cors";
+import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
 import multipart from "@fastify/multipart";
 
@@ -29,6 +30,8 @@ export async function registerPlugins(
     ],
     credentials: true,
   });
+
+  await app.register(cookie);
 
   await app.register(rateLimit, {
     max: 100,

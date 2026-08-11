@@ -1,11 +1,22 @@
 import type {
   FastifyInstance,
+  FastifyReply,
 } from "fastify";
+
+
+import {
+  BadRequestError,
+} from "@onetok/shared";
 
 
 import {
   container,
 } from "../../../container/index.js";
+
+
+import {
+  env,
+} from "../../../config/env.js";
 
 
 import {
@@ -23,10 +34,6 @@ import {
 } from "../dto/change-password.dto.js";
 
 import {
-  RefreshTokenDto,
-} from "../dto/refresh.dto.js";
-
-import {
   Enable2faDto,
   Disable2faDto,
   Verify2faDto,
@@ -37,6 +44,49 @@ import {
 import {
   requireUser,
 } from "../guards/auth.guard.js";
+
+
+
+const REFRESH_COOKIE = "otk_refresh";
+
+const REFRESH_COOKIE_PATH = "/api/auth";
+
+const REFRESH_TOKEN_MAX_AGE = 30 * 24 * 60 * 60;
+
+
+function setRefreshCookie(
+  reply: FastifyReply,
+  refreshToken: string,
+) {
+
+  reply.setCookie(
+    REFRESH_COOKIE,
+    refreshToken,
+    {
+      httpOnly: true,
+      sameSite: "lax",
+      secure:
+        env.NODE_ENV === "production",
+      path: REFRESH_COOKIE_PATH,
+      maxAge: REFRESH_TOKEN_MAX_AGE,
+    },
+  );
+
+}
+
+
+function clearRefreshCookie(
+  reply: FastifyReply,
+) {
+
+  reply.clearCookie(
+    REFRESH_COOKIE,
+    {
+      path: REFRESH_COOKIE_PATH,
+    },
+  );
+
+}
 
 
 
@@ -97,6 +147,12 @@ export async function authRoutes(
         );
 
 
+      setRefreshCookie(
+        reply,
+        result.refreshToken,
+      );
+
+
       return reply
         .code(201)
         .send({
@@ -153,6 +209,12 @@ export async function authRoutes(
           },
         });
       }
+
+
+      setRefreshCookie(
+        reply,
+        r.refreshToken,
+      );
 
 
       return reply.send({
@@ -226,6 +288,11 @@ export async function authRoutes(
       );
 
 
+      clearRefreshCookie(
+        reply,
+      );
+
+
       return reply.send({
         success: true,
       });
@@ -296,20 +363,41 @@ export async function authRoutes(
       reply,
     ) => {
 
+      const cookieToken =
+        request.cookies?.[REFRESH_COOKIE];
+
       const body =
-        RefreshTokenDto.parse(
-          request.body,
+        (request.body ?? {}) as {
+          refreshToken?: string;
+        };
+
+      const refreshToken =
+        cookieToken ??
+        body.refreshToken;
+
+      if (!refreshToken) {
+
+        throw new BadRequestError(
+          "Refresh token required",
         );
+
+      }
 
 
       const result =
         await authService.refreshToken(
-          body.refreshToken,
+          refreshToken,
           request.headers[
             "user-agent"
           ],
           request.ip,
         );
+
+
+      setRefreshCookie(
+        reply,
+        result.refreshToken,
+      );
 
 
       return reply.send({
@@ -500,6 +588,13 @@ export async function authRoutes(
           ],
           request.ip,
         );
+
+
+      setRefreshCookie(
+        reply,
+        result.refreshToken,
+      );
+
 
       return reply.send({
         success: true,

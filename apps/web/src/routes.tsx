@@ -247,7 +247,8 @@ function PageSkeleton() {
 }
 
 function ProtectedRoute() {
-  const { token } = useAuth();
+  const { token, isBootstrapping } = useAuth();
+  if (isBootstrapping) return <PageSkeleton />;
   if (!token) return <Navigate to="/login" replace />;
   return (
     <ErrorBoundary>

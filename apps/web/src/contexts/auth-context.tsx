@@ -2,11 +2,16 @@ import {
   createContext,
   useContext,
   useState,
+  useEffect,
   useCallback,
   type ReactNode,
 } from "react";
 
-import { api } from "../lib/api.js";
+import {
+  api,
+  setAccessToken,
+  refreshAccessToken,
+} from "../lib/api.js";
 
 
 interface User {
@@ -34,6 +39,7 @@ interface AuthContextType {
   logout: () => void;
   isLoading: boolean;
   isLoading2fa: boolean;
+  isBootstrapping: boolean;
 }
 
 
@@ -46,17 +52,49 @@ export function AuthProvider({
 }: {
   children: ReactNode;
 }) {
-  const [user, setUser] = useState<User | null>(() => {
-    const saved = localStorage.getItem("user");
-    return saved ? JSON.parse(saved) : null;
-  });
+  const [user, setUser] = useState<User | null>(null);
 
-  const [token, setToken] = useState<string | null>(
-    () => localStorage.getItem("token"),
-  );
+  const [token, setToken] = useState<string | null>(null);
 
   const [isLoading, setIsLoading] = useState(false);
   const [isLoading2fa, setIsLoading2fa] = useState(false);
+  const [isBootstrapping, setIsBootstrapping] = useState(true);
+
+
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      try {
+        localStorage.removeItem("token");
+        localStorage.removeItem("refreshToken");
+        localStorage.removeItem("user");
+
+        const newToken = await refreshAccessToken();
+        if (cancelled) return;
+
+        setToken(newToken);
+
+        const { data } = await api.get("/auth/me");
+        if (!cancelled) setUser(data.data.user);
+      } catch {
+        if (!cancelled) setUser(null);
+      } finally {
+        if (!cancelled) setIsBootstrapping(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+
+  const applyAuth = useCallback((userData: User, tokenData: string) => {
+    setAccessToken(tokenData);
+    setToken(tokenData);
+    setUser(userData);
+  }, []);
 
 
   const login = useCallback(
@@ -73,20 +111,15 @@ export function AuthProvider({
         return data.data as { requiresTwoFactor: true; tempToken: string; userId: string };
       }
 
-      const { user: userData, token: tokenData, refreshToken } =
+      const { user: userData, token: tokenData } =
         data.data;
 
-      localStorage.setItem("token", tokenData);
-      localStorage.setItem("refreshToken", refreshToken);
-      localStorage.setItem("user", JSON.stringify(userData));
-
-        setToken(tokenData);
-        setUser(userData);
+      applyAuth(userData, tokenData);
       } finally {
         setIsLoading(false);
       }
     },
-    [],
+    [applyAuth],
   );
 
   const verify2fa = useCallback(
@@ -94,17 +127,13 @@ export function AuthProvider({
       setIsLoading2fa(true);
       try {
         const { data } = await api.post("/auth/2fa/verify", { tempToken, token });
-        const { user: userData, token: tokenData, refreshToken } = data.data;
-        localStorage.setItem("token", tokenData);
-        localStorage.setItem("refreshToken", refreshToken);
-        localStorage.setItem("user", JSON.stringify(userData));
-        setToken(tokenData);
-        setUser(userData);
+        const { user: userData, token: tokenData } = data.data;
+        applyAuth(userData, tokenData);
       } finally {
         setIsLoading2fa(false);
       }
     },
-    [],
+    [applyAuth],
   );
 
 
@@ -124,20 +153,15 @@ export function AuthProvider({
         data,
       );
 
-      const { user: userData, token: tokenData, refreshToken } =
+      const { user: userData, token: tokenData } =
         response.data;
 
-      localStorage.setItem("token", tokenData);
-      localStorage.setItem("refreshToken", refreshToken);
-      localStorage.setItem("user", JSON.stringify(userData));
-
-        setToken(tokenData);
-        setUser(userData);
+      applyAuth(userData, tokenData);
       } finally {
         setIsLoading(false);
       }
     },
-    [],
+    [applyAuth],
   );
 
 
@@ -146,10 +170,7 @@ export function AuthProvider({
       // best-effort revocation; local state is cleared regardless
     });
 
-    localStorage.removeItem("token");
-    localStorage.removeItem("refreshToken");
-    localStorage.removeItem("user");
-
+    setAccessToken(null);
     setToken(null);
     setUser(null);
   }, []);
@@ -157,7 +178,7 @@ export function AuthProvider({
 
   return (
     <AuthContext.Provider
-      value={{ user, token, login, verify2fa, register, logout, isLoading, isLoading2fa }}
+      value={{ user, token, login, verify2fa, register, logout, isLoading, isLoading2fa, isBootstrapping }}
     >
       {children}
     </AuthContext.Provider>
