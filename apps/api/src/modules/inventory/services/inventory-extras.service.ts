@@ -14,8 +14,7 @@ export class ProductBatchService {
   async list(companyId: string) { return this.repo.findByCompanyId(companyId); }
 
   async listByProduct(productId: string, companyId: string) {
-    const batches = await this.repo.findByProductId(productId);
-    return batches.filter((b) => b.companyId === companyId);
+    return this.repo.findByProductId(productId, companyId);
   }
 
   async create(data: CreateProductBatchDtoType & { companyId: string }) {
@@ -57,8 +56,7 @@ export class SerialNumberService {
   async list(companyId: string) { return this.repo.findByCompanyId(companyId); }
 
   async listByProduct(productId: string, companyId: string) {
-    const serials = await this.repo.findByProductId(productId);
-    return serials.filter((s) => s.companyId === companyId);
+    return this.repo.findByProductId(productId, companyId);
   }
 
   async lookup(serialNo: string, companyId: string) {

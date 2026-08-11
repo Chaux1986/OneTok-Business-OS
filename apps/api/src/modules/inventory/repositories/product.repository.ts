@@ -200,8 +200,10 @@ export class ProductBatchRepository {
   async findByCompanyId(companyId: string) {
     return db.select().from(productBatches).where(eq(productBatches.companyId, companyId)).orderBy(desc(productBatches.createdAt));
   }
-  async findByProductId(productId: string) {
-    return db.select().from(productBatches).where(eq(productBatches.productId, productId)).orderBy(desc(productBatches.createdAt));
+  async findByProductId(productId: string, companyId: string) {
+    return db.select().from(productBatches)
+      .where(and(eq(productBatches.productId, productId), eq(productBatches.companyId, companyId)))
+      .orderBy(desc(productBatches.createdAt));
   }
   async create(data: typeof productBatches.$inferInsert) {
     const [row] = await db.insert(productBatches).values(data).returning();
@@ -224,8 +226,10 @@ export class SerialNumberRepository {
   async findByCompanyId(companyId: string) {
     return db.select().from(serialNumbers).where(eq(serialNumbers.companyId, companyId)).orderBy(desc(serialNumbers.createdAt));
   }
-  async findByProductId(productId: string) {
-    return db.select().from(serialNumbers).where(eq(serialNumbers.productId, productId)).orderBy(desc(serialNumbers.createdAt));
+  async findByProductId(productId: string, companyId: string) {
+    return db.select().from(serialNumbers)
+      .where(and(eq(serialNumbers.productId, productId), eq(serialNumbers.companyId, companyId)))
+      .orderBy(desc(serialNumbers.createdAt));
   }
   async findBySerialNo(serialNo: string, companyId: string) {
     const [row] = await db.select().from(serialNumbers).where(and(eq(serialNumbers.serialNo, serialNo), eq(serialNumbers.companyId, companyId))).limit(1);
