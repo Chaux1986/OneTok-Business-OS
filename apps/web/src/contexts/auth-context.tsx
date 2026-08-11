@@ -142,6 +142,10 @@ export function AuthProvider({
 
 
   const logout = useCallback(() => {
+    void api.post("/auth/logout").catch(() => {
+      // best-effort revocation; local state is cleared regardless
+    });
+
     localStorage.removeItem("token");
     localStorage.removeItem("refreshToken");
     localStorage.removeItem("user");

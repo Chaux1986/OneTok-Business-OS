@@ -19,15 +19,17 @@ function useSSE(onNotification: (n: Notification) => void) {
   const reconnectRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
-    const stored = localStorage.getItem("token");
-    if (!stored) return;
-
-    const token: string = stored;
     let reconnectDelay = 3000;
     const base = (api.defaults.baseURL || "/api") as string;
 
-    function connect() {
-      const url = `${base}/notifications/stream?token=${encodeURIComponent(token)}`;
+    function scheduleReconnect() {
+      if (reconnectRef.current) clearTimeout(reconnectRef.current);
+      reconnectRef.current = setTimeout(connect, reconnectDelay);
+      reconnectDelay = Math.min(reconnectDelay * 2, 30000);
+    }
+
+    function openStream(ticket: string) {
+      const url = `${base}/notifications/stream?token=${encodeURIComponent(ticket)}`;
       const source = new EventSource(url);
       sourceRef.current = source;
 
@@ -46,9 +48,19 @@ function useSSE(onNotification: (n: Notification) => void) {
 
       source.onerror = () => {
         source.close();
-        reconnectRef.current = setTimeout(connect, reconnectDelay);
-        reconnectDelay = Math.min(reconnectDelay * 2, 30000);
+        scheduleReconnect();
       };
+    }
+
+    function connect() {
+      api
+        .post("/notifications/ticket")
+        .then(({ data }) => {
+          const ticket = data?.data?.token as string | undefined;
+          if (!ticket) throw new Error("No SSE ticket returned");
+          openStream(ticket);
+        })
+        .catch(scheduleReconnect);
     }
 
     connect();

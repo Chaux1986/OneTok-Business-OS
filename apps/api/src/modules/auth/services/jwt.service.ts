@@ -242,4 +242,44 @@ export class JwtService {
   }
 
 
+  async signSseTicket(
+    payload: JwtPayload,
+  ): Promise<string> {
+
+    return jwt.sign(
+      {
+        ...payload,
+        type: "sse",
+      },
+      env.JWT_SECRET,
+      {
+        algorithm: this.algorithm,
+        expiresIn: "1m",
+      },
+    );
+
+  }
+
+
+  async verifySse(
+    token: string,
+  ): Promise<JwtPayload & { type: "sse" }> {
+
+    const decoded = jwt.verify(
+      token,
+      env.JWT_SECRET,
+      {
+        algorithms: [this.algorithm],
+      },
+    ) as JwtPayload & { type?: string };
+
+    if (decoded.type !== "sse") {
+      throw new Error("Invalid SSE ticket");
+    }
+
+    return decoded as JwtPayload & { type: "sse" };
+
+  }
+
+
 }

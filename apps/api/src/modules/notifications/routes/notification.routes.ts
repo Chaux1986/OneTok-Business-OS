@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
+import { UnauthorizedError } from "@onetok/shared";
 import { container } from "../../../container/index.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 
@@ -6,17 +7,23 @@ interface AuthPayload { id: string; companyId: string }
 interface AuthServer extends FastifyInstance { authenticate: (req: FastifyRequest, reply?: FastifyReply) => Promise<void> }
 
 const authJwt = container.services.jwt;
+const sessions = container.repositories.sessions;
 
 async function sseAuth(request: FastifyRequest) {
   const queryToken = (request.query as Record<string, string>)?.token;
   if (queryToken) {
-    try {
-      const payload = await authJwt.verify(queryToken) as AuthPayload;
-      (request as unknown as { authUser?: AuthPayload }).authUser = { id: payload.id, companyId: payload.companyId };
-      return;
-    } catch {
-      // fall through
+    const payload = await authJwt.verifySse(queryToken);
+    const session = await sessions.findById(payload.sessionId);
+    if (
+      !session ||
+      session.isRevoked ||
+      session.expiresAt.getTime() < Date.now() ||
+      session.userId !== payload.id
+    ) {
+      throw new UnauthorizedError("SSE session is no longer active");
     }
+    (request as unknown as { authUser?: AuthPayload }).authUser = { id: payload.id, companyId: payload.companyId };
+    return;
   }
   await (request.server as AuthServer).authenticate(request);
 }
@@ -24,6 +31,17 @@ async function sseAuth(request: FastifyRequest) {
 export async function notificationRoutes(app: FastifyInstance) {
   const svc = container.services.notification;
   const sseService = container.services.sse;
+
+  app.post("/ticket", { preHandler: [app.authenticate] }, async (request) => {
+    const authUser = requireUser(request);
+    const token = await authJwt.signSseTicket({
+      id: authUser.id,
+      companyId: authUser.companyId,
+      branchId: authUser.branchId ?? null,
+      sessionId: authUser.sessionId,
+    });
+    return { success: true, data: { token } };
+  });
 
   app.get("/stream", { preHandler: [sseAuth] }, async (request, reply) => {
     const authUser = requireUser(request);

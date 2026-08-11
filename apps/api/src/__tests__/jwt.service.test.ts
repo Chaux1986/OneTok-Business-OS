@@ -81,4 +81,36 @@ describe("JwtService", () => {
     expect(ttl).toBeGreaterThan(4 * 60 * 1000);
     expect(ttl).toBeLessThanOrEqual(5 * 60 * 1000 + 1000);
   });
+
+  test("SSE tickets carry the sse type", async () => {
+    const ticket = await jwtService.signSseTicket(accessPayload);
+    const decoded = await jwtService.verifySse(ticket);
+    expect(decoded.id).toBe("user-1");
+    expect(decoded.companyId).toBe("company-1");
+    expect(decoded.sessionId).toBe("session-1");
+    expect(decoded.type).toBe("sse");
+  });
+
+  test("verifySse rejects access tokens", async () => {
+    const access = await jwtService.sign(accessPayload);
+    await expect(jwtService.verifySse(access)).rejects.toThrow();
+  });
+
+  test("verifySse rejects refresh tokens", async () => {
+    const refresh = await jwtService.signRefresh(accessPayload);
+    await expect(jwtService.verifySse(refresh)).rejects.toThrow();
+  });
+
+  test("verifySse rejects temp tokens", async () => {
+    const temp = await jwtService.signTemp({ id: "user-1", companyId: "company-1" });
+    await expect(jwtService.verifySse(temp)).rejects.toThrow();
+  });
+
+  test("SSE tickets expire quickly (1 minute)", async () => {
+    const decoded = jwt.decode(await jwtService.signSseTicket(accessPayload));
+    const exp = (decoded as { exp: number }).exp;
+    const ttl = exp * 1000 - Date.now();
+    expect(ttl).toBeGreaterThan(0);
+    expect(ttl).toBeLessThanOrEqual(60 * 1000 + 1000);
+  });
 });
