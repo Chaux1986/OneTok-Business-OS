@@ -13,7 +13,8 @@ const reg = await app.inject({
 
 console.log("register status:", reg.statusCode);
 const regBody = reg.json();
-console.log("register has access token:", !!regBody?.data?.token, "| has refreshToken in body:", !!regBody?.data?.refreshToken);
+console.log("register has access token:", !!regBody?.data?.token, "| refreshToken NOT in body:", !regBody?.data?.refreshToken);
+if (regBody?.data?.refreshToken) throw new Error("refreshToken leaked in register response body");
 
 const refreshCookie = reg.cookies.find((c) => c.name === "otk_refresh");
 console.log("register otk_refresh cookie:", refreshCookie ? JSON.stringify({

@@ -37,6 +37,9 @@ even if the signing secret were leaked.
 - The cookie is set on register, login, 2FA-verify, and refresh; it is cleared
   on logout. `POST /api/auth/refresh` reads the cookie first and still accepts
   a `refreshToken` body field for legacy clients.
+- The refresh token is **never returned in response bodies** — the HttpOnly
+  cookie is the only channel a browser gets it through. Login/register/2FA
+  responses return only `{ user, token }`; refresh returns only `{ token }`.
 - On boot the web app refreshes via the cookie, then calls `GET /api/auth/me`;
   legacy `localStorage` auth keys are purged.
 

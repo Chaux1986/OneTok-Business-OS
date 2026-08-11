@@ -157,7 +157,10 @@ export async function authRoutes(
         .code(201)
         .send({
           success: true,
-          data: result,
+          data: {
+            user: result.user,
+            token: result.token,
+          },
         });
 
     },
@@ -219,7 +222,10 @@ export async function authRoutes(
 
       return reply.send({
         success: true,
-        data: result,
+        data: {
+          user: r.user,
+          token: r.token,
+        },
       });
 
     },
@@ -402,7 +408,9 @@ export async function authRoutes(
 
       return reply.send({
         success: true,
-        data: result,
+        data: {
+          token: result.token,
+        },
       });
 
     },
@@ -598,7 +606,10 @@ export async function authRoutes(
 
       return reply.send({
         success: true,
-        data: result,
+        data: {
+          user: result.user,
+          token: result.token,
+        },
       });
 
     },
