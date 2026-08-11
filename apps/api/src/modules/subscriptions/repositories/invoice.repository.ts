@@ -1,0 +1,27 @@
+import { db, billingInvoices } from "@onetok/db";
+import { eq, desc } from "drizzle-orm";
+
+export class BillingInvoiceRepository {
+  async findById(id: string) {
+    const [row] = await db.select().from(billingInvoices).where(eq(billingInvoices.id, id)).limit(1);
+    return row ?? null;
+  }
+  async findByCompanyId(companyId: string) {
+    return db.select().from(billingInvoices).where(eq(billingInvoices.companyId, companyId)).orderBy(desc(billingInvoices.createdAt));
+  }
+  async findBySubscriptionId(subscriptionId: string) {
+    return db.select().from(billingInvoices).where(eq(billingInvoices.subscriptionId, subscriptionId)).orderBy(desc(billingInvoices.createdAt));
+  }
+  async create(data: typeof billingInvoices.$inferInsert) {
+    const [row] = await db.insert(billingInvoices).values(data).returning();
+    return row;
+  }
+  async update(id: string, data: Partial<typeof billingInvoices.$inferInsert>) {
+    const [row] = await db.update(billingInvoices).set(data).where(eq(billingInvoices.id, id)).returning();
+    return row ?? null;
+  }
+  async delete(id: string) {
+    const [row] = await db.delete(billingInvoices).where(eq(billingInvoices.id, id)).returning();
+    return row ?? null;
+  }
+}

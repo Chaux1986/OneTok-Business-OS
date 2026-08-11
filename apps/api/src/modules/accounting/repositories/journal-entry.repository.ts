@@ -1,0 +1,438 @@
+import {
+  db,
+  journalEntries,
+  journalLines,
+} from "@onetok/db";
+
+import {
+  eq,
+  and,
+  asc,
+  desc,
+  sql,
+  between,
+} from "drizzle-orm";
+
+import type {
+  PaginationQuery,
+} from "../../common/pagination.js";
+
+
+export class JournalEntryRepository {
+
+
+  async findById(
+    id: string,
+  ) {
+
+    const [entry] =
+      await db
+        .select()
+        .from(journalEntries)
+        .where(
+          eq(journalEntries.id, id),
+        )
+        .limit(1);
+
+
+    return entry ?? null;
+
+  }
+
+
+  async findLinesByEntryId(
+    entryId: string,
+  ) {
+
+    return db
+      .select()
+      .from(journalLines)
+      .where(
+        eq(
+          journalLines.journalEntryId,
+          entryId,
+        ),
+      );
+
+  }
+
+
+  async findByCompanyId(
+    companyId: string,
+    options?: PaginationQuery & {
+      fromDate?: string;
+      toDate?: string;
+    },
+  ) {
+
+    const conditions = [
+      eq(
+        journalEntries.companyId,
+        companyId,
+      ),
+    ];
+
+
+    if (options?.status) {
+      conditions.push(
+        eq(journalEntries.status, options.status),
+      );
+    }
+
+
+    if (options?.fromDate) {
+      conditions.push(
+        sql`${journalEntries.date} >= ${options.fromDate}`,
+      );
+    }
+
+
+    if (options?.toDate) {
+      conditions.push(
+        sql`${journalEntries.date} <= ${options.toDate}`,
+      );
+    }
+
+
+    const query = db
+      .select()
+      .from(journalEntries)
+      .where(and(...conditions));
+
+    if (options?.limit) {
+      const limit = options.limit;
+      const offset =
+        ((options.page || 1) - 1) * limit;
+      return query
+        .limit(limit)
+        .offset(offset)
+        .orderBy(desc(journalEntries.date));
+    }
+
+    return query
+      .orderBy(desc(journalEntries.date));
+
+  }
+
+
+  async countByCompanyId(
+    companyId: string,
+    options?: {
+      status?: string;
+      fromDate?: string;
+      toDate?: string;
+    },
+  ) {
+
+    const conditions = [
+      eq(
+        journalEntries.companyId,
+        companyId,
+      ),
+    ];
+
+
+    if (options?.status) {
+      conditions.push(
+        eq(journalEntries.status, options.status),
+      );
+    }
+
+
+    if (options?.fromDate) {
+      conditions.push(
+        sql`${journalEntries.date} >= ${options.fromDate}`,
+      );
+    }
+
+
+    if (options?.toDate) {
+      conditions.push(
+        sql`${journalEntries.date} <= ${options.toDate}`,
+      );
+    }
+
+
+    const [result] =
+      await db
+        .select({
+          count:
+            sql<number>`count(*)`,
+        })
+        .from(journalEntries)
+        .where(
+          and(...conditions),
+        );
+
+    return Number(result?.count ?? 0);
+
+  }
+
+
+  async create(
+    data: typeof journalEntries.$inferInsert,
+  ) {
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+
+      try {
+
+        const [entry] =
+          await db
+            .insert(journalEntries)
+            .values(data)
+            .returning();
+
+
+        return entry;
+
+      } catch (error) {
+
+        const code =
+          (error as { code?: string }).code;
+
+        if (
+          code === "23505" &&
+          attempt < 2 &&
+          data.companyId &&
+          data.type
+        ) {
+
+          data.number =
+            await this.getNextNumber(
+              data.companyId,
+              data.type,
+            );
+
+          continue;
+
+        }
+
+
+        throw error;
+
+      }
+
+    }
+
+
+    throw new Error(
+      "Failed to create journal entry: could not allocate a unique number",
+    );
+
+  }
+
+
+  async markPosted(
+    id: string,
+  ) {
+
+    const [entry] =
+      await db
+        .update(journalEntries)
+        .set({
+          status: "posted",
+          postedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(journalEntries.id, id),
+            eq(journalEntries.status, "draft"),
+          ),
+        )
+        .returning();
+
+
+    return entry ?? null;
+
+  }
+
+
+  async markVoided(
+    id: string,
+    userId: string,
+    reason: string,
+  ) {
+
+    const [entry] =
+      await db
+        .update(journalEntries)
+        .set({
+          status: "voided",
+          voidedAt: new Date(),
+          voidedBy: userId,
+          voidReason: reason,
+        })
+        .where(
+          and(
+            eq(journalEntries.id, id),
+            eq(journalEntries.status, "posted"),
+          ),
+        )
+        .returning();
+
+
+    return entry ?? null;
+
+  }
+
+
+  async update(
+    id: string,
+    data: Partial<typeof journalEntries.$inferInsert>,
+  ) {
+
+    const [entry] =
+      await db
+        .update(journalEntries)
+        .set(data)
+        .where(
+          eq(journalEntries.id, id),
+        )
+        .returning();
+
+
+    return entry ?? null;
+
+  }
+
+
+  async createLines(
+    lines: typeof journalLines.$inferInsert[],
+  ) {
+
+    return db
+      .insert(journalLines)
+      .values(lines)
+      .returning();
+
+  }
+
+
+  async getNextNumber(
+    companyId: string,
+    type: string,
+  ) {
+
+    const prefix =
+      type.slice(0, 2)
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, "");
+
+    const pattern =
+      sql.raw(`'^${prefix}-'`);
+
+
+    const result =
+      await db
+        .select({
+          maxNum: sql<string>`COALESCE(
+            NULLIF(
+              REGEXP_REPLACE(
+                ${journalEntries.number},
+                ${pattern},
+                '',
+                'g'
+              ),
+              ''
+            )::int,
+            0
+          )`,
+        })
+        .from(journalEntries)
+        .where(
+          and(
+            eq(
+              journalEntries.companyId,
+              companyId,
+            ),
+            eq(journalEntries.type, type),
+          ),
+        );
+
+
+    const nextNum =
+      (Number(result[0]?.maxNum ?? 0) + 1)
+        .toString()
+        .padStart(6, "0");
+
+
+    return `${prefix}-${nextNum}`;
+
+  }
+
+
+  async getTotalDebitAndCreditForPeriod(
+    companyId: string,
+    periodId: string,
+  ) {
+
+    return db
+      .select({
+        accountId: journalLines.accountId,
+        totalDebit: sql<string>`COALESCE(SUM(${journalLines.debit}::numeric), 0)`,
+        totalCredit: sql<string>`COALESCE(SUM(${journalLines.credit}::numeric), 0)`,
+      })
+      .from(journalLines)
+      .innerJoin(
+        journalEntries,
+        eq(
+          journalLines.journalEntryId,
+          journalEntries.id,
+        ),
+      )
+      .where(
+        and(
+          eq(
+            journalEntries.companyId,
+            companyId,
+          ),
+          eq(
+            journalEntries.periodId,
+            periodId,
+          ),
+          eq(journalEntries.status, "posted"),
+        ),
+      )
+      .groupBy(journalLines.accountId);
+
+  }
+
+
+  async getTotalDebitAndCreditForDateRange(
+    companyId: string,
+    fromDate: string,
+    toDate: string,
+  ) {
+
+    return db
+      .select({
+        accountId: journalLines.accountId,
+        totalDebit: sql<string>`COALESCE(SUM(${journalLines.debit}::numeric), 0)`,
+        totalCredit: sql<string>`COALESCE(SUM(${journalLines.credit}::numeric), 0)`,
+      })
+      .from(journalLines)
+      .innerJoin(
+        journalEntries,
+        eq(
+          journalLines.journalEntryId,
+          journalEntries.id,
+        ),
+      )
+      .where(
+        and(
+          eq(
+            journalEntries.companyId,
+            companyId,
+          ),
+          sql`${journalEntries.date} >= ${fromDate}`,
+          sql`${journalEntries.date} <= ${toDate}`,
+          eq(journalEntries.status, "posted"),
+        ),
+      )
+      .groupBy(journalLines.accountId);
+
+  }
+
+
+}

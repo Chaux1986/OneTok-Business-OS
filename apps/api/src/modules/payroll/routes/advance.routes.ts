@@ -1,0 +1,38 @@
+import type { FastifyInstance } from "fastify";
+import { container } from "../../../container/index.js";
+import { CreateAdvanceDto } from "../dto/advance.dto.js";
+import { requireUser } from "../../auth/guards/auth.guard.js";
+import { requirePermission } from "../../auth/guards/permission.guard.js";
+
+export async function advanceRoutes(app: FastifyInstance) {
+  const svc = container.services.advance;
+
+  app.get("/", { preHandler: app.authenticate }, async (request) => {
+    const authUser = requireUser(request);
+    const query = request.query as { employeeId?: string };
+    if (query.employeeId) return { success: true, data: await svc.listByEmployee(query.employeeId, authUser.companyId) };
+    const data = await svc.list(authUser.companyId);
+    return { success: true, data };
+  });
+
+  app.post("/", { preHandler: [app.authenticate, requirePermission("advances.create")] }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const body = CreateAdvanceDto.parse(request.body);
+    const data = await svc.create(body, authUser.companyId);
+    return reply.code(201).send({ success: true, data });
+  });
+
+  app.post("/:id/approve", { preHandler: [app.authenticate, requirePermission("advances.approve")] }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const { id } = request.params as { id: string };
+    const data = await svc.approve(id, authUser.companyId);
+    return reply.send({ success: true, data });
+  });
+
+  app.delete("/:id", { preHandler: [app.authenticate, requirePermission("advances.delete")] }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const { id } = request.params as { id: string };
+    await svc.delete(id, authUser.companyId);
+    return reply.send({ success: true });
+  });
+}

@@ -1,0 +1,99 @@
+import { ConflictError, NotFoundError, BadRequestError } from "@onetok/shared";
+import type { AccountingPeriodRepository } from "../repositories/accounting-period.repository.js";
+import type { CreatePeriodDtoType } from "../dto/period.dto.js";
+import type { AccountRepository } from "../repositories/account.repository.js";
+import type { AccountBalanceRepository } from "../repositories/account-balance.repository.js";
+import type { JournalEntryRepository } from "../repositories/journal-entry.repository.js";
+import type { PostingEngineService } from "./posting-engine.service.js";
+import {
+  addDecimal,
+  subDecimal,
+  absDecimal,
+  isPositive,
+} from "../money.js";
+
+export class PeriodService {
+  constructor(
+    private readonly periodRepo: AccountingPeriodRepository,
+    private readonly accountRepo?: AccountRepository,
+    private readonly balanceRepo?: AccountBalanceRepository,
+    private readonly journalRepo?: JournalEntryRepository,
+    private readonly postingEngine?: PostingEngineService,
+  ) {}
+
+  async list(companyId: string) {
+    return this.periodRepo.findByCompanyId(companyId);
+  }
+
+  async getById(id: string, companyId: string) {
+    const period = await this.periodRepo.findById(id);
+    if (!period || period.companyId !== companyId) throw new NotFoundError("Accounting period not found");
+    return period;
+  }
+
+  async create(data: CreatePeriodDtoType & { companyId: string }) {
+    const existing = await this.periodRepo.findOpenPeriodForDate(data.companyId, data.startDate);
+    if (existing) throw new ConflictError("A period already exists for this date range");
+    return this.periodRepo.create({
+      companyId: data.companyId, name: data.name, startDate: data.startDate,
+      endDate: data.endDate, isFiscalYear: data.isFiscalYear, status: "open",
+    });
+  }
+
+  async close(id: string, companyId: string, closedBy: string) {
+    const period = await this.periodRepo.findById(id);
+    if (!period || period.companyId !== companyId) throw new NotFoundError("Accounting period not found");
+    if (period.status === "closed") throw new ConflictError("Period is already closed");
+
+    if (this.journalRepo && this.accountRepo && this.balanceRepo && this.postingEngine) {
+      const unposted = await this.journalRepo.findByCompanyId(companyId, { status: "draft", fromDate: period.startDate, toDate: period.endDate });
+      if (unposted.length > 0) throw new BadRequestError("Cannot close period: there are unposted journal entries");
+
+      const incomeTypes = ["income", "other_income"];
+      const expenseTypes = ["expense", "cogs", "other_expense"];
+      const tempAccounts = await this.accountRepo.findByCompanyId(companyId);
+      const incomeAccounts = tempAccounts.filter((a) => incomeTypes.includes(a.type));
+      const expenseAccounts = tempAccounts.filter((a) => expenseTypes.includes(a.type));
+      const retainedEarningsAccount = tempAccounts.find((a) => a.type === "equity" && a.code === "300");
+      if (!retainedEarningsAccount) throw new BadRequestError("Retained earnings account (code 300) not found. Create it first.");
+
+      const balances = await this.balanceRepo.findByCompanyIdAndPeriod(companyId, id);
+      const totalIncome = balances.filter((b) => incomeAccounts.some((ia) => ia.id === b.accountId))
+        .reduce((sum, b) => addDecimal(sum, subDecimal(String(b.closingCredit), String(b.closingDebit))), "0");
+      const totalExpenses = balances.filter((b) => expenseAccounts.some((ea) => ea.id === b.accountId))
+        .reduce((sum, b) => addDecimal(sum, subDecimal(String(b.closingDebit), String(b.closingCredit))), "0");
+      const netIncome = subDecimal(totalIncome, totalExpenses);
+
+      const closingLines: { accountId: string; debit: string; credit: string }[] = [];
+      for (const ia of incomeAccounts) {
+        const bal = balances.find((b) => b.accountId === ia.id);
+        const amount = bal ? subDecimal(String(bal.closingCredit), String(bal.closingDebit)) : "0";
+        if (isPositive(amount)) {
+          closingLines.push({ accountId: ia.id, debit: amount, credit: "0" });
+        }
+      }
+      for (const ea of expenseAccounts) {
+        const bal = balances.find((b) => b.accountId === ea.id);
+        const amount = bal ? subDecimal(String(bal.closingDebit), String(bal.closingCredit)) : "0";
+        if (isPositive(amount)) {
+          closingLines.push({ accountId: ea.id, credit: amount, debit: "0" });
+        }
+      }
+      if (netIncome !== "0.0000") {
+        if (netIncome.startsWith("-")) {
+          closingLines.push({ accountId: retainedEarningsAccount.id, debit: absDecimal(netIncome), credit: "0" });
+        } else {
+          closingLines.push({ accountId: retainedEarningsAccount.id, debit: "0", credit: netIncome });
+        }
+      }
+
+      await this.postingEngine.createAndPost({
+        companyId, userId: closedBy, date: period.endDate,
+        type: "closing", description: `Closing entries for period ${period.name}`,
+        lines: closingLines,
+      });
+    }
+
+    return this.periodRepo.update(id, { status: "closed", closedAt: new Date(), closedBy });
+  }
+}

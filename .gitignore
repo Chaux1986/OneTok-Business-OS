@@ -1,0 +1,26 @@
+node_modules
+dist
+coverage
+.env
+.env.*
+!.env.example
+.turbo
+.vscode/settings.json
+.DS_Store
+
+# secrets / tokens
+token.txt
+*.token
+
+# ad-hoc lint/typecheck output artifacts
+*-out.txt
+lint*.txt
+tc*.txt
+
+# build artifacts
+*.tsbuildinfo
+
+# dev scratch / diagnostics
+**/query-cross-tenant.ts
+**/repro-login.ts
+packages/db/pg_hba.conf

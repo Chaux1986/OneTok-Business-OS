@@ -1,0 +1,50 @@
+import type { FastifyInstance } from "fastify";
+import { container } from "../../../container/index.js";
+import { CreateWorkflowTriggerDto } from "../dto/trigger.dto.js";
+import { requireUser } from "../../auth/guards/auth.guard.js";
+import { requirePermission } from "../../auth/guards/permission.guard.js";
+
+export async function workflowTriggerRoutes(app: FastifyInstance) {
+  const svc = container.services.workflowTrigger;
+
+  app.get("/", { preHandler: app.authenticate }, async (request) => {
+    const authUser = requireUser(request);
+    const data = await svc.list(authUser.companyId);
+    return { success: true, data };
+  });
+
+  app.get("/by-workflow/:workflowId", { preHandler: app.authenticate }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const { workflowId } = request.params as { workflowId: string };
+    const data = await svc.listByWorkflow(workflowId);
+    return reply.send({ success: true, data });
+  });
+
+  app.get("/:id", { preHandler: app.authenticate }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const { id } = request.params as { id: string };
+    const data = await svc.getById(id, authUser.companyId);
+    return reply.send({ success: true, data });
+  });
+
+  app.post("/", { preHandler: [app.authenticate, requirePermission("workflow_triggers.create")] }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const body = CreateWorkflowTriggerDto.parse(request.body);
+    const data = await svc.create({ ...body, companyId: authUser.companyId });
+    return reply.code(201).send({ success: true, data });
+  });
+
+  app.put("/:id", { preHandler: [app.authenticate, requirePermission("workflow_triggers.update")] }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const { id } = request.params as { id: string };
+    const data = await svc.update(id, request.body as Record<string, unknown>, authUser.companyId);
+    return reply.send({ success: true, data });
+  });
+
+  app.delete("/:id", { preHandler: [app.authenticate, requirePermission("workflow_triggers.delete")] }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const { id } = request.params as { id: string };
+    const data = await svc.delete(id, authUser.companyId);
+    return reply.send({ success: true, data });
+  });
+}
