@@ -154,4 +154,7 @@ rejected.
 - The refresh cookie is `secure` in production: the API must be served over
   HTTPS there, or the browser will silently drop the cookie and refresh will
   fail.
+- Cross-origin cookie auth needs the web app's origin in the API's CORS
+  allowlist (set `CORS_ORIGIN` in production; it defaults to the local dev
+  origins). A missing origin silently breaks `withCredentials` requests.
 - `DATABASE_URL` must point at the managed database.

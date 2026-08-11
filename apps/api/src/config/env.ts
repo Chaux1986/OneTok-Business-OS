@@ -40,6 +40,11 @@ const envSchema = z.object({
       "JWT_SECRET must be at least 16 characters",
     ),
 
+
+  CORS_ORIGIN: z
+    .string()
+    .optional(),
+
 });
 
 

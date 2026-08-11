@@ -16,6 +16,25 @@ import {
   errorHandlerPlugin,
 } from "../plugins/error-handler.plugin.js";
 
+import { env } from "../config/env.js";
+
+
+const DEFAULT_CORS_ORIGINS = [
+  "http://localhost:5173",
+  "http://localhost:3000",
+];
+
+
+function corsOrigins() {
+  if (!env.CORS_ORIGIN) {
+    return DEFAULT_CORS_ORIGINS;
+  }
+  return env.CORS_ORIGIN
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+}
+
 
 export async function createApp() {
 
@@ -36,10 +55,7 @@ export async function createApp() {
 
 
   await app.register(cors, {
-    origin: [
-      "http://localhost:5173",
-      "http://localhost:3000",
-    ],
+    origin: corsOrigins(),
     credentials: true,
   });
 
