@@ -11,6 +11,7 @@ import {
   api,
   setAccessToken,
   refreshAccessToken,
+  broadcastLogout,
 } from "../lib/api.js";
 
 
@@ -169,6 +170,8 @@ export function AuthProvider({
     void api.post("/auth/logout").catch(() => {
       // best-effort revocation; local state is cleared regardless
     });
+
+    broadcastLogout();
 
     setAccessToken(null);
     setToken(null);

@@ -44,6 +44,10 @@ even if the signing secret were leaked.
   responses return only `{ user, token }`; refresh returns only `{ token }`.
 - On boot the web app refreshes via the cookie, then calls `GET /api/auth/me`;
   legacy `localStorage` auth keys are purged.
+- Tabs coordinate over a `BroadcastChannel` (`otk_auth`): a tab that refreshes
+  shares the new access token, so sibling tabs adopt it instead of refreshing
+  (and rotating) themselves. Logout is also broadcast, so a session revoked in
+  one tab logs out the others.
 
 ## Session Lifecycle
 

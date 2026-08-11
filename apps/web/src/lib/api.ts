@@ -16,10 +16,20 @@ let refreshPromise: Promise<string> | null = null;
 
 let isRefreshing = false;
 
+let resolveRefresh: ((token: string) => void) | null = null;
+
 let failedQueue: Array<{
   resolve: (token: string) => void;
   reject: (error: unknown) => void;
 }> = [];
+
+
+const AUTH_CHANNEL = "otk_auth";
+
+const tokenChannel: BroadcastChannel | null =
+  typeof BroadcastChannel !== "undefined"
+    ? new BroadcastChannel(AUTH_CHANNEL)
+    : null;
 
 
 export function setAccessToken(token: string | null) {
@@ -30,18 +40,53 @@ export function getAccessToken() {
   return accessToken;
 }
 
+
+function broadcastToken(token: string) {
+  tokenChannel?.postMessage({ type: "token", token });
+}
+
+export function broadcastLogout() {
+  tokenChannel?.postMessage({ type: "logout" });
+}
+
+function handleChannelMessage(event: MessageEvent) {
+  const message = event.data as { type?: string; token?: unknown } | null;
+  if (!message || typeof message !== "object") return;
+
+  if (message.type === "token" && typeof message.token === "string") {
+    setAccessToken(message.token);
+    if (resolveRefresh) {
+      resolveRefresh(message.token);
+      resolveRefresh = null;
+    }
+  } else if (message.type === "logout") {
+    setAccessToken(null);
+    window.location.href = "/login";
+  }
+}
+
+tokenChannel?.addEventListener("message", handleChannelMessage);
+
+
 export function refreshAccessToken(): Promise<string> {
   if (!refreshPromise) {
-    refreshPromise = axios
-      .post("/api/auth/refresh", {}, { withCredentials: true })
-      .then(({ data }) => {
-        const token = data.data.token as string;
-        setAccessToken(token);
-        return token;
-      })
-      .finally(() => {
-        refreshPromise = null;
-      });
+    setAccessToken(null);
+    refreshPromise = new Promise<string>((resolve, reject) => {
+      resolveRefresh = resolve;
+      axios
+        .post("/api/auth/refresh", {}, { withCredentials: true })
+        .then(({ data }) => {
+          const token = data.data.token as string;
+          setAccessToken(token);
+          broadcastToken(token);
+          resolve(token);
+        })
+        .catch(reject)
+        .finally(() => {
+          refreshPromise = null;
+          resolveRefresh = null;
+        });
+    });
   }
   return refreshPromise;
 }
@@ -115,6 +160,13 @@ api.interceptors.response.use(
 
         return api(originalRequest);
       } catch (refreshError) {
+        if (accessToken) {
+          // Another tab rotated the session while we refreshed; adopt its token.
+          processQueue(null, accessToken);
+          originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+          return api(originalRequest);
+        }
+
         processQueue(refreshError, null);
 
         setAccessToken(null);
