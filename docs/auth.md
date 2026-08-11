@@ -37,8 +37,10 @@ even if the signing secret were leaked.
   refresh endpoint is blocked), `secure` in production (HTTPS required),
   `path: /api/auth` (only sent to auth routes), `maxAge: 30d`.
 - The cookie is set on register, login, 2FA-verify, and refresh; it is cleared
-  on logout. `POST /api/auth/refresh` reads the cookie first and still accepts
-  a `refreshToken` body field for legacy clients.
+  on logout. `POST /api/auth/refresh` accepts the refresh token **only via
+  the `otk_refresh` cookie** — a body field is rejected. Refresh is therefore
+  CSRF-protected by `SameSite=Lax`, and a refresh token stolen from an old
+  response body can no longer be redeemed.
 - The refresh token is **never returned in response bodies** — the HttpOnly
   cookie is the only channel a browser gets it through. Login/register/2FA
   responses return only `{ user, token }`; refresh returns only `{ token }`.

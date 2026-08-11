@@ -73,6 +73,14 @@ const noToken = await app.inject({
 console.log("refresh without cookie/body status:", noToken.statusCode);
 if (noToken.statusCode !== 400) throw new Error("Refresh without token should be 400");
 
+const bodyTokenOnly = await app.inject({
+  method: "POST",
+  url: "/api/auth/refresh",
+  payload: { refreshToken: refreshCookie.value },
+});
+console.log("refresh with body-only refreshToken status:", bodyTokenOnly.statusCode);
+if (bodyTokenOnly.statusCode !== 400) throw new Error("Body refreshToken should be rejected");
+
 const out = await app.inject({
   method: "POST",
   url: "/api/auth/logout",

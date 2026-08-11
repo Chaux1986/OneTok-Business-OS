@@ -369,17 +369,8 @@ export async function authRoutes(
       reply,
     ) => {
 
-      const cookieToken =
-        request.cookies?.[REFRESH_COOKIE];
-
-      const body =
-        (request.body ?? {}) as {
-          refreshToken?: string;
-        };
-
       const refreshToken =
-        cookieToken ??
-        body.refreshToken;
+        request.cookies?.[REFRESH_COOKIE];
 
       if (!refreshToken) {
 
