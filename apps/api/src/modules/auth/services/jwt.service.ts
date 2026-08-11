@@ -44,7 +44,7 @@ export class JwtService {
       env.JWT_SECRET,
       {
         algorithm: this.algorithm,
-        expiresIn: "7d",
+        expiresIn: "15m",
       },
     );
 

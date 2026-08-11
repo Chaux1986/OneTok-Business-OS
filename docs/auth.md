@@ -11,7 +11,7 @@ Login, logout, refresh, session lifecycle, user/role/permission management,
 
 | Token | Payload extras | Lifetime | Purpose |
 | --- | --- | --- | --- |
-| Access | `sessionId` | 7d | Authorizes every authenticated request |
+| Access | `sessionId` | 15m | Authorizes every authenticated request |
 | Refresh | `sessionId`, `type: "refresh"` | 30d | Issued/rotated by `POST /api/auth/refresh`; stored in an HttpOnly cookie |
 | SSE | `sessionId`, `type: "sse"` | 1m | Per-connection auth for `GET /api/notifications/stream` |
 | Invite | `type: "invite"` | 7d | One-time user invitation (`/api/auth/invitations/accept-invite`) |
@@ -28,8 +28,10 @@ even if the signing secret were leaked.
 ## Browser Token Storage (HttpOnly cookie)
 
 - The **access token lives only in JS memory** (`apps/web/src/lib/api.ts`
-  module variable). It is never written to `localStorage`/`sessionStorage`, so
-  a stored-XSS payload cannot read it.
+  module variable) with a **15-minute lifetime**. It is never written to
+  `localStorage`/`sessionStorage`, so a stored-XSS payload cannot read it, and
+  if one is stolen it expires quickly. The web client transparently refreshes
+  via the cookie on 401.
 - The **refresh token is set in the `otk_refresh` HttpOnly cookie**:
   `httpOnly` (JS can't read it), `sameSite: "lax"` (CSRF on the cookie-based
   refresh endpoint is blocked), `secure` in production (HTTPS required),
