@@ -16,7 +16,7 @@ const allPermissions = [
   "quotes.create", "quotes.accept", "quotes.void",
   "invoices.create", "invoices.post", "invoices.void",
   "bank_accounts.create", "bank_accounts.update", "bank_accounts.delete", "bank_accounts.reconcile",
-  "bank_transactions.create",
+  "bank_transactions.create", "bank_transactions.void",
   "tax_returns.create", "tax_returns.calculate", "tax_returns.file",
   "exchange_rates.create",
   "fixed_assets.create", "fixed_assets.update", "fixed_assets.depreciate",

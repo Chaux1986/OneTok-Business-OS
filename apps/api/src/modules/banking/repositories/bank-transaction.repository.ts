@@ -1,9 +1,15 @@
 import { db, bankTransactions } from "@onetok/db";
-import { eq, desc, sql } from "drizzle-orm";
+import { eq, and, isNull, desc, sql } from "drizzle-orm";
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export class BankTransactionRepository {
-  async findById(id: string) {
-    const [row] = await db.select().from(bankTransactions).where(eq(bankTransactions.id, id)).limit(1);
+  async withTransaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+    return db.transaction(fn);
+  }
+  async findById(id: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.select().from(bankTransactions).where(eq(bankTransactions.id, id)).limit(1);
     return row ?? null;
   }
   async findByBankAccountId(bankAccountId: string) {
@@ -18,6 +24,18 @@ export class BankTransactionRepository {
   }
   async update(id: string, data: Partial<typeof bankTransactions.$inferInsert>) {
     const [row] = await db.update(bankTransactions).set(data).where(eq(bankTransactions.id, id)).returning();
+    return row ?? null;
+  }
+  async markVoided(id: string, data: { voidedBy: string; voidReason: string | null }, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(bankTransactions)
+      .set({
+        voidedAt: new Date(),
+        voidedBy: data.voidedBy,
+        voidReason: data.voidReason,
+      })
+      .where(and(eq(bankTransactions.id, id), isNull(bankTransactions.voidedAt)))
+      .returning();
     return row ?? null;
   }
   async getNextNumber(companyId: string) {

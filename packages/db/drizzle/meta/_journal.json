@@ -57,6 +57,13 @@
       "when": 1786506371451,
       "tag": "0007_public_luckman",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1786506807738,
+      "tag": "0008_redundant_frightful_four",
+      "breakpoints": true
     }
   ]
 }

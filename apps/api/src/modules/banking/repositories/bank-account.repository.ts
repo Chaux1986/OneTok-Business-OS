@@ -1,5 +1,7 @@
 import { db, bankAccounts, bankTransactions } from "@onetok/db";
-import { eq, and, asc } from "drizzle-orm";
+import { eq, and, asc, sql } from "drizzle-orm";
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export class BankAccountRepository {
   async findById(id: string) {
@@ -37,6 +39,16 @@ export class BankAccountRepository {
       await tx.update(bankAccounts).set({ currentBalance: newBalance }).where(eq(bankAccounts.id, bankAccountId));
       return txRow;
     });
+  }
+  async adjustBalance(bankAccountId: string, companyId: string, delta: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(bankAccounts)
+      .set({
+        currentBalance: sql`GREATEST(${bankAccounts.currentBalance}::numeric + ${delta}::numeric, 0)`,
+      })
+      .where(and(eq(bankAccounts.id, bankAccountId), eq(bankAccounts.companyId, companyId)))
+      .returning();
+    return row ?? null;
   }
   async delete(id: string) {
     await db.delete(bankAccounts).where(eq(bankAccounts.id, id));

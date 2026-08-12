@@ -19,6 +19,10 @@ import {
   bankAccounts,
 } from "./bankAccounts.js";
 
+import {
+  users,
+} from "../core/users.js";
+
 
 export const bankTransactions = pgTable(
   "bank_transactions",
@@ -98,6 +102,21 @@ export const bankTransactions = pgTable(
     journalEntryId: uuid(
       "journal_entry_id",
     ),
+
+
+    voidedAt: timestamp("voided_at", {
+      withTimezone: true,
+    }),
+
+
+    voidedBy: uuid("voided_by")
+      .references(
+        () => users.id,
+        { onDelete: "set null" },
+      ),
+
+
+    voidReason: text("void_reason"),
 
 
     createdAt: timestamp("created_at", {

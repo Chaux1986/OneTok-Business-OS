@@ -842,6 +842,8 @@ export const services = {
     repositories.bankAccounts,
     repositories.bankTransactions,
     repositories.bankTransfers,
+    postingEngineService,
+    repositories.journalEntries,
   ),
 
   employee: new EmployeeService(

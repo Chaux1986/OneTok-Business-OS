@@ -1,8 +1,10 @@
 import { ConflictError, NotFoundError, BadRequestError } from "@onetok/shared";
-import { addDecimal, subDecimal } from "../../accounting/money.js";
+import { addDecimal, subDecimal, negateDecimal } from "../../accounting/money.js";
 import type { BankAccountRepository } from "../repositories/bank-account.repository.js";
 import type { BankTransactionRepository } from "../repositories/bank-transaction.repository.js";
 import type { BankTransferRepository } from "../repositories/bank-transfer.repository.js";
+import type { JournalEntryRepository } from "../../accounting/repositories/journal-entry.repository.js";
+import type { PostingEngineService } from "../../accounting/services/posting-engine.service.js";
 import type { CreateBankAccountDtoType, CreateBankTransactionDtoType, UpdateBankAccountDtoType } from "../dto/bank.dto.js";
 import { sanitizeUpdate } from "../../common/sanitize.js";
 
@@ -11,6 +13,8 @@ export class BankAccountService {
     private readonly accountRepo: BankAccountRepository,
     private readonly txRepo: BankTransactionRepository,
     private readonly transferRepo: BankTransferRepository,
+    private readonly postingEngine?: PostingEngineService,
+    private readonly journalEntryRepo?: JournalEntryRepository,
   ) {}
 
   async list(companyId: string) {
@@ -93,5 +97,65 @@ export class BankAccountService {
     }, newBal);
     if (!tx) throw new NotFoundError("Bank account not found");
     return tx;
+  }
+
+  async voidTransaction(id: string, companyId: string, userId: string, reason?: string) {
+    const transaction = await this.txRepo.findById(id);
+    if (!transaction || transaction.companyId !== companyId) throw new NotFoundError("Transaction not found");
+
+    const postingEngine = this.postingEngine;
+    const journalEntryRepo = this.journalEntryRepo;
+
+    if (!postingEngine || !journalEntryRepo) {
+      await this.restoreBalanceForVoid(transaction);
+      const updated = await this.txRepo.markVoided(id, { voidedBy: userId, voidReason: reason ?? null });
+      if (!updated) throw new BadRequestError("Transaction is already voided");
+      return this.getTransaction(id, companyId);
+    }
+
+    await this.txRepo.withTransaction(async (txn) => {
+      const current = await this.txRepo.findById(id, txn);
+      if (!current || current.companyId !== companyId) throw new NotFoundError("Transaction not found");
+      if (current.voidedAt) throw new BadRequestError("Transaction is already voided");
+      if (current.reconciled) throw new BadRequestError("Cannot void a reconciled bank transaction");
+
+      if (current.journalEntryId) {
+        const original = await journalEntryRepo.findById(current.journalEntryId, txn);
+        if (!original) throw new NotFoundError("Original journal entry not found");
+        if (original.status !== "posted") throw new BadRequestError("Cannot void: original journal entry is not posted");
+
+        const lines = await journalEntryRepo.findLinesByEntryId(original.id, txn);
+        await postingEngine.createAndPost({
+          companyId,
+          userId,
+          date: new Date().toISOString().slice(0, 10),
+          type: "bank_transaction_void",
+          description: `Void of bank transaction ${current.number} — reverses journal entry ${original.number}`,
+          reference: current.number,
+          lines: lines.map((l) => ({
+            accountId: l.accountId,
+            debit: String(l.credit),
+            credit: String(l.debit),
+            description: l.description ?? undefined,
+          })),
+        }, txn);
+      }
+
+      await this.restoreBalanceForVoid(current, txn);
+
+      const updated = await this.txRepo.markVoided(id, { voidedBy: userId, voidReason: reason ?? null }, txn);
+      if (!updated) throw new BadRequestError("Transaction is already voided");
+    });
+
+    return this.getTransaction(id, companyId);
+  }
+
+  private async restoreBalanceForVoid(
+    transaction: { bankAccountId: string; companyId: string; type: string; amount: string },
+    txn?: Parameters<Parameters<BankTransactionRepository["withTransaction"]>[0]>[0],
+  ) {
+    const isDebit = ["withdrawal", "fee"].includes(transaction.type);
+    const delta = isDebit ? String(transaction.amount) : negateDecimal(String(transaction.amount));
+    await this.accountRepo.adjustBalance(transaction.bankAccountId, transaction.companyId, delta, txn);
   }
 }
