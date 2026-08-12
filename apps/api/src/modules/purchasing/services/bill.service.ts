@@ -2,7 +2,7 @@ import { NotFoundError, BadRequestError } from "@onetok/shared";
 import type { BillRepository } from "../repositories/bill.repository.js";
 import type { SupplierRepository } from "../repositories/supplier.repository.js";
 import type { CreateBillDtoType } from "../dto/bill.dto.js";
-import { addDecimal, divDecimal, mulDecimal, subDecimal, isZeroDecimal } from "../../accounting/money.js";
+import { addDecimal, divDecimal, mulDecimal, subDecimal, isZeroDecimal, gtDecimal } from "../../accounting/money.js";
 import type { AccountRepository } from "../../accounting/repositories/account.repository.js";
 import type { JournalEntryRepository } from "../../accounting/repositories/journal-entry.repository.js";
 import type { PostingEngineService } from "../../accounting/services/posting-engine.service.js";
@@ -166,6 +166,10 @@ export class BillService {
       const current = await this.repo.findById(id, tx);
       if (!current || current.companyId !== companyId) throw new NotFoundError("Bill not found");
       if (current.status === "voided") throw new BadRequestError("Bill is already voided");
+
+      if (gtDecimal(current.amountPaid, "0")) {
+        throw new BadRequestError("Cannot void a bill that has payments applied. Void the related supplier payments first.");
+      }
 
       if (current.status === "draft") {
         const updated = await this.repo.markVoided(id, { voidedBy: userId, voidReason: reason ?? null }, tx);

@@ -42,6 +42,9 @@ export class ReceiptService {
       const invoice = await this.invoiceRepo.findByIdInCompany(data.invoiceId, data.companyId);
       if (!invoice) throw new NotFoundError("Invoice not found");
       if (invoice.customerId !== data.customerId) throw new BadRequestError("Invoice does not belong to the receipt customer");
+      if (invoice.status !== "posted" && invoice.status !== "overdue") {
+        throw new BadRequestError("Only posted invoices can be paid");
+      }
     }
     const number = await this.repo.getNextNumber(data.companyId);
     const amount = String(data.amount);

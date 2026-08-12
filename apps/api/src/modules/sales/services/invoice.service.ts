@@ -7,7 +7,7 @@ import type { InvoiceRepository } from "../repositories/invoice.repository.js";
 import type { CustomerRepository } from "../repositories/customer.repository.js";
 import type { CreateInvoiceDtoType } from "../dto/invoice.dto.js";
 import type { PaginationQuery } from "../../common/pagination.js";
-import { addDecimal, divDecimal, mulDecimal, subDecimal, isZeroDecimal } from "../../accounting/money.js";
+import { addDecimal, divDecimal, mulDecimal, subDecimal, isZeroDecimal, gtDecimal } from "../../accounting/money.js";
 import type { AccountRepository } from "../../accounting/repositories/account.repository.js";
 import type { JournalEntryRepository } from "../../accounting/repositories/journal-entry.repository.js";
 import type { PostingEngineService } from "../../accounting/services/posting-engine.service.js";
@@ -182,6 +182,10 @@ export class InvoiceService {
       const current = await this.repo.findById(id, tx);
       if (!current || current.companyId !== companyId) throw new NotFoundError("Invoice not found");
       if (current.status === "voided") throw new BadRequestError("Invoice is already voided");
+
+      if (gtDecimal(current.amountPaid, "0")) {
+        throw new BadRequestError("Cannot void an invoice that has payments applied. Void the related receipts first.");
+      }
 
       if (current.status === "draft") {
         const updated = await this.repo.markVoided(id, { voidedBy: userId, voidReason: reason ?? null }, tx);

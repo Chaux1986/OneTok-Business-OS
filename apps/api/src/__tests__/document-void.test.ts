@@ -22,6 +22,7 @@ type DocLike = {
   companyId: string;
   status: string;
   number: string;
+  amountPaid: string;
   journalEntryId: string | null;
   voidedAt: Date | null;
   voidedBy: string | null;
@@ -34,6 +35,7 @@ function makeDoc(overrides: Partial<DocLike> = {}): DocLike {
     companyId: COMPANY,
     status: "posted",
     number: "DOC-001",
+    amountPaid: "0",
     journalEntryId: "je-original",
     voidedAt: null,
     voidedBy: null,
@@ -84,6 +86,7 @@ type ServiceBuilder = {
   name: string;
   voidType: string;
   linesMethod: string;
+  hasPayments: boolean;
   build: (repo: unknown, engine: unknown, journalEntryRepo: unknown) => unknown;
   buildFallback: (repo: unknown) => unknown;
 };
@@ -93,6 +96,7 @@ const SERVICES: ServiceBuilder[] = [
     name: "invoice",
     voidType: "sales_void",
     linesMethod: "findLinesByInvoiceId",
+    hasPayments: true,
     build: (repo, engine, journalEntryRepo) =>
       new InvoiceService(repo as never, {} as never, undefined, engine as never, journalEntryRepo as never),
     buildFallback: (repo) => new InvoiceService(repo as never, {} as never),
@@ -101,6 +105,7 @@ const SERVICES: ServiceBuilder[] = [
     name: "bill",
     voidType: "purchases_void",
     linesMethod: "findLinesByBillId",
+    hasPayments: true,
     build: (repo, engine, journalEntryRepo) =>
       new BillService(repo as never, {} as never, undefined, engine as never, journalEntryRepo as never),
     buildFallback: (repo) => new BillService(repo as never, {} as never),
@@ -109,6 +114,7 @@ const SERVICES: ServiceBuilder[] = [
     name: "credit note",
     voidType: "credit_note_void",
     linesMethod: "findLinesByCreditNoteId",
+    hasPayments: false,
     build: (repo, engine, journalEntryRepo) =>
       new CreditNoteService(repo as never, {} as never, undefined, engine as never, journalEntryRepo as never),
     buildFallback: (repo) => new CreditNoteService(repo as never, {} as never),
@@ -117,6 +123,7 @@ const SERVICES: ServiceBuilder[] = [
     name: "debit note",
     voidType: "debit_note_void",
     linesMethod: "findLinesByDebitNoteId",
+    hasPayments: false,
     build: (repo, engine, journalEntryRepo) =>
       new DebitNoteService(repo as never, {} as never, undefined, engine as never, journalEntryRepo as never),
     buildFallback: (repo) => new DebitNoteService(repo as never, {} as never),
@@ -125,6 +132,7 @@ const SERVICES: ServiceBuilder[] = [
     name: "vendor credit",
     voidType: "vendor_credit_void",
     linesMethod: "findLinesByVendorCreditId",
+    hasPayments: false,
     build: (repo, engine, journalEntryRepo) =>
       new VendorCreditService(repo as never, {} as never, {} as never, undefined, engine as never, journalEntryRepo as never),
     buildFallback: (repo) => new VendorCreditService(repo as never, {} as never, {} as never),
@@ -168,6 +176,20 @@ describe("document void GL reversal", () => {
       await expect(svc.void(DOC_ID, COMPANY, USER, "oops")).rejects.toBeInstanceOf(BadRequestError);
       expect(engine.calls).toHaveLength(0);
     });
+
+    if (spec.hasPayments) {
+      test(`${spec.name}: rejects voiding a document that has payments applied`, async () => {
+        const doc = makeDoc({ status: "posted", amountPaid: "100.0000" });
+        const repo = makeDocRepo(doc, spec.linesMethod);
+        const engine = makePostingEngine();
+        const journalEntryRepo = makeJournalEntryRepo({ id: "je-original", number: "JE-000001", status: "posted" }, ORIGINAL_LINES);
+        const svc = spec.build(repo, engine, journalEntryRepo) as { void: (id: string, companyId: string, userId: string, reason?: string) => Promise<unknown> };
+
+        await expect(svc.void(DOC_ID, COMPANY, USER, "oops")).rejects.toThrow("payments applied");
+        expect(engine.calls).toHaveLength(0);
+        expect(doc.status).not.toBe("voided");
+      });
+    }
 
     test(`${spec.name}: rejects a posted document with no journal entry`, async () => {
       const doc = makeDoc({ journalEntryId: null });
