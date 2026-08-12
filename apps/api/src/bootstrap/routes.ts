@@ -533,7 +533,9 @@ import {
 import {
   generalLedgerRoutes,
 } from "../modules/accounting/routes/general-ledger.routes.js";
-
+import {
+  journalReconciliationRoutes,
+} from "../modules/accounting/routes/journal-reconciliation.routes.js";
 import {
   financialRatiosRoutes,
 } from "../modules/accounting/routes/financial-ratios.routes.js";
@@ -1321,6 +1323,11 @@ export async function registerRoutes(
 
   await app.register(generalLedgerRoutes, {
   prefix: "/api/general-ledger",
+  });
+
+
+  await app.register(journalReconciliationRoutes, {
+  prefix: "/api/accounting/reconciliation",
   });
 
 

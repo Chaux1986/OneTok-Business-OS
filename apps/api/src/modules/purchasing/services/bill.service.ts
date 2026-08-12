@@ -4,6 +4,7 @@ import type { SupplierRepository } from "../repositories/supplier.repository.js"
 import type { CreateBillDtoType } from "../dto/bill.dto.js";
 import { addDecimal, divDecimal, mulDecimal, subDecimal, isZeroDecimal } from "../../accounting/money.js";
 import type { AccountRepository } from "../../accounting/repositories/account.repository.js";
+import type { JournalEntryRepository } from "../../accounting/repositories/journal-entry.repository.js";
 import type { PostingEngineService } from "../../accounting/services/posting-engine.service.js";
 
 
@@ -18,6 +19,7 @@ export class BillService {
     private readonly supplierRepo: SupplierRepository,
     private readonly accountRepo?: AccountRepository,
     private readonly postingEngine?: PostingEngineService,
+    private readonly journalEntryRepo?: JournalEntryRepository,
   ) {}
 
   async list(companyId: string, options?: { status?: string }) {
@@ -147,11 +149,58 @@ export class BillService {
     return this.getById(id, companyId);
   }
 
-  async void(id: string, companyId: string) {
+  async void(id: string, companyId: string, userId: string, reason?: string) {
     const bill = await this.repo.findById(id);
     if (!bill || bill.companyId !== companyId) throw new NotFoundError("Bill not found");
-    const updated = await this.repo.updateStatusIf(id, "draft", "voided");
-    if (!updated) throw new BadRequestError("Only draft bills can be voided");
+
+    const postingEngine = this.postingEngine;
+    const journalEntryRepo = this.journalEntryRepo;
+
+    if (!postingEngine || !journalEntryRepo) {
+      const updated = await this.repo.updateStatusIf(id, "draft", "voided");
+      if (!updated) throw new BadRequestError("Only draft bills can be voided");
+      return this.getById(id, companyId);
+    }
+
+    await this.repo.withTransaction(async (tx) => {
+      const current = await this.repo.findById(id, tx);
+      if (!current || current.companyId !== companyId) throw new NotFoundError("Bill not found");
+      if (current.status === "voided") throw new BadRequestError("Bill is already voided");
+
+      if (current.status === "draft") {
+        const updated = await this.repo.markVoided(id, { voidedBy: userId, voidReason: reason ?? null }, tx);
+        if (!updated) throw new BadRequestError("Bill is already voided");
+        return;
+      }
+
+      if (!current.journalEntryId) {
+        throw new BadRequestError("Cannot void a posted bill that has no journal entry");
+      }
+
+      const original = await journalEntryRepo.findById(current.journalEntryId, tx);
+      if (!original) throw new NotFoundError("Original journal entry not found");
+      if (original.status !== "posted") throw new BadRequestError("Cannot void: original journal entry is not posted");
+
+      const lines = await journalEntryRepo.findLinesByEntryId(original.id, tx);
+      await postingEngine.createAndPost({
+        companyId,
+        userId,
+        date: new Date().toISOString().slice(0, 10),
+        type: "purchases_void",
+        description: `Void of bill ${current.number} — reverses journal entry ${original.number}`,
+        reference: current.number,
+        lines: lines.map((l) => ({
+          accountId: l.accountId,
+          debit: String(l.credit),
+          credit: String(l.debit),
+          description: l.description ?? undefined,
+        })),
+      }, tx);
+
+      const updated = await this.repo.markVoided(id, { voidedBy: userId, voidReason: reason ?? null }, tx);
+      if (!updated) throw new BadRequestError("Bill is already voided");
+    });
+
     return this.getById(id, companyId);
   }
 }

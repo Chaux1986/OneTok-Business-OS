@@ -39,6 +39,14 @@ export async function creditNoteRoutes(app: FastifyInstance) {
     return reply.send({ success: true, data });
   });
 
+  app.post("/:id/void", { preHandler: [app.authenticate, requirePermission("credit_notes.void")] }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const { id } = request.params as { id: string };
+    const body = (request.body ?? {}) as { reason?: string };
+    const data = await svc.void(id, authUser.companyId, authUser.id, body.reason);
+    return reply.send({ success: true, data });
+  });
+
   app.put("/:id", { preHandler: [app.authenticate, requirePermission("credit_notes.update")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };

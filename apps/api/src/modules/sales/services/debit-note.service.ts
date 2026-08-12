@@ -9,6 +9,7 @@ import type { CreateDebitNoteDtoType, UpdateDebitNoteDtoType } from "../dto/debi
 import { addDecimal, divDecimal, mulDecimal, isZeroDecimal } from "../../accounting/money.js";
 import { sanitizeUpdate } from "../../common/sanitize.js";
 import type { AccountRepository } from "../../accounting/repositories/account.repository.js";
+import type { JournalEntryRepository } from "../../accounting/repositories/journal-entry.repository.js";
 import type { PostingEngineService } from "../../accounting/services/posting-engine.service.js";
 
 const AR_ACCOUNT_CODE = "1100";
@@ -21,6 +22,7 @@ export class DebitNoteService {
     private readonly customerRepo: CustomerRepository,
     private readonly accountRepo?: AccountRepository,
     private readonly postingEngine?: PostingEngineService,
+    private readonly journalEntryRepo?: JournalEntryRepository,
   ) {}
 
   async list(companyId: string) {
@@ -155,6 +157,61 @@ export class DebitNoteService {
       }, tx);
 
       await this.repo.update(id, { journalEntryId: entry.id }, tx);
+    });
+
+    return this.getById(id, companyId);
+  }
+
+  async void(id: string, companyId: string, userId: string, reason?: string) {
+    const note = await this.repo.findById(id);
+    if (!note || note.companyId !== companyId) throw new NotFoundError("Debit note not found");
+
+    const postingEngine = this.postingEngine;
+    const journalEntryRepo = this.journalEntryRepo;
+
+    if (!postingEngine || !journalEntryRepo) {
+      const updated = await this.repo.updateStatusIf(id, "draft", "voided");
+      if (!updated) throw new BadRequestError("Only draft debit notes can be voided");
+      return this.getById(id, companyId);
+    }
+
+    await this.repo.withTransaction(async (tx) => {
+      const current = await this.repo.findById(id, tx);
+      if (!current || current.companyId !== companyId) throw new NotFoundError("Debit note not found");
+      if (current.status === "voided") throw new BadRequestError("Debit note is already voided");
+
+      if (current.status === "draft") {
+        const updated = await this.repo.markVoided(id, { voidedBy: userId, voidReason: reason ?? null }, tx);
+        if (!updated) throw new BadRequestError("Debit note is already voided");
+        return;
+      }
+
+      if (!current.journalEntryId) {
+        throw new BadRequestError("Cannot void a posted debit note that has no journal entry");
+      }
+
+      const original = await journalEntryRepo.findById(current.journalEntryId, tx);
+      if (!original) throw new NotFoundError("Original journal entry not found");
+      if (original.status !== "posted") throw new BadRequestError("Cannot void: original journal entry is not posted");
+
+      const lines = await journalEntryRepo.findLinesByEntryId(original.id, tx);
+      await postingEngine.createAndPost({
+        companyId,
+        userId,
+        date: new Date().toISOString().slice(0, 10),
+        type: "debit_note_void",
+        description: `Void of debit note ${current.number} — reverses journal entry ${original.number}`,
+        reference: current.number,
+        lines: lines.map((l) => ({
+          accountId: l.accountId,
+          debit: String(l.credit),
+          credit: String(l.debit),
+          description: l.description ?? undefined,
+        })),
+      }, tx);
+
+      const updated = await this.repo.markVoided(id, { voidedBy: userId, voidReason: reason ?? null }, tx);
+      if (!updated) throw new BadRequestError("Debit note is already voided");
     });
 
     return this.getById(id, companyId);

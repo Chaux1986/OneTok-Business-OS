@@ -153,4 +153,117 @@ describe("PayrollJournalService", () => {
 
     await expect(svc.post({ payRunId: PAY_RUN, journalDate: "2026-01-31", companyId: COMPANY, userId: USER })).rejects.toThrow(NotFoundError);
   });
+
+  describe("recap", () => {
+    const RECAP_JOURNAL_LINES = [
+      { accountId: "acct-5000", debit: "15000.0000", credit: "0", description: "Salary Expense" },
+      { accountId: "acct-2100", debit: "0", credit: "13050.0000", description: "Net Pay Liability" },
+      { accountId: "acct-2200", debit: "0", credit: "1650.0000", description: "PAYG/Tax Payable" },
+      { accountId: "acct-2300", debit: "0", credit: "300.0000", description: "Superannuation Payable" },
+    ];
+
+    function makeRecapJournalEntryRepo(entry: Record<string, unknown> | null, lines: Array<Record<string, unknown>> = RECAP_JOURNAL_LINES) {
+      return {
+        findById: async () => entry,
+        findLinesByEntryId: async () => lines,
+      };
+    }
+
+    function build(payRunRepo: unknown, journalEntryRepo: unknown) {
+      return new PayrollJournalService(
+        payRunRepo as never,
+        makePaySlipRepo() as never,
+        makeAccountRepo() as never,
+        makePostingEngine() as never,
+        journalEntryRepo as never,
+      );
+    }
+
+    test("reports a pay run with no journal entry as not posted", async () => {
+      const payRunRepo = makePayRunRepo();
+      const svc = build(payRunRepo, makeRecapJournalEntryRepo(null));
+      const recap = await svc.recap(PAY_RUN, COMPANY);
+      expect(recap.status).toBe("not_posted");
+      expect(recap.posted).toBe(false);
+      expect(recap.matches).toBe(false);
+      expect(recap.journal).toBeNull();
+      expect(recap.recomputed).toEqual({ gross: "15000.0000", tax: "1650.0000", superannuation: "300.0000", net: "13050.0000", expense: "15000.0000" });
+    });
+
+    test("reports a matching posted journal entry as posted and matching", async () => {
+      const payRunRepo = makePayRunRepo({ journalEntryId: "je-payroll" });
+      const journalEntryRepo = makeRecapJournalEntryRepo({ id: "je-payroll", number: "JE-000010", date: "2026-01-31", status: "posted", reference: "Jan Pay" });
+      const svc = build(payRunRepo, journalEntryRepo);
+      const recap = await svc.recap(PAY_RUN, COMPANY);
+      expect(recap.status).toBe("posted");
+      expect(recap.posted).toBe(true);
+      expect(recap.matches).toBe(true);
+      expect(recap.issues).toEqual([]);
+      expect(recap.journal).toMatchObject({ id: "je-payroll", number: "JE-000010", status: "posted", reference: "Jan Pay" });
+      expect(recap.journal.lines).toHaveLength(4);
+    });
+
+    test("flags amount mismatches against the payslip totals", async () => {
+      const payRunRepo = makePayRunRepo({ journalEntryId: "je-payroll" });
+      const journalEntryRepo = makeRecapJournalEntryRepo(
+        { id: "je-payroll", number: "JE-000010", date: "2026-01-31", status: "posted", reference: "Jan Pay" },
+        [
+          { accountId: "acct-5000", debit: "15000.0000", credit: "0", description: "Salary Expense" },
+          { accountId: "acct-2100", debit: "0", credit: "13000.0000", description: "Net Pay Liability" },
+          { accountId: "acct-2200", debit: "0", credit: "1700.0000", description: "PAYG/Tax Payable" },
+        ],
+      );
+      const svc = build(payRunRepo, journalEntryRepo);
+      const recap = await svc.recap(PAY_RUN, COMPANY);
+      expect(recap.status).toBe("posted");
+      expect(recap.posted).toBe(true);
+      expect(recap.matches).toBe(false);
+      expect(recap.issues).toEqual(expect.arrayContaining([
+        "Net pay credit does not match payslip totals",
+        "Tax credit does not match payslip totals",
+      ]));
+    });
+
+    test("flags an unbalanced journal entry", async () => {
+      const payRunRepo = makePayRunRepo({ journalEntryId: "je-payroll" });
+      const journalEntryRepo = makeRecapJournalEntryRepo(
+        { id: "je-payroll", number: "JE-000010", date: "2026-01-31", status: "posted", reference: "Jan Pay" },
+        [
+          { accountId: "acct-5000", debit: "15000.0000", credit: "0", description: "Salary Expense" },
+          { accountId: "acct-2100", debit: "0", credit: "13000.0000", description: "Net Pay Liability" },
+          { accountId: "acct-2200", debit: "0", credit: "1650.0000", description: "PAYG/Tax Payable" },
+          { accountId: "acct-2300", debit: "0", credit: "300.0000", description: "Superannuation Payable" },
+        ],
+      );
+      const svc = build(payRunRepo, journalEntryRepo);
+      const recap = await svc.recap(PAY_RUN, COMPANY);
+      expect(recap.matches).toBe(false);
+      expect(recap.issues).toContain("Journal entry is unbalanced");
+    });
+
+    test("reports a missing referenced entry as broken", async () => {
+      const payRunRepo = makePayRunRepo({ journalEntryId: "je-gone" });
+      const svc = build(payRunRepo, makeRecapJournalEntryRepo(null));
+      const recap = await svc.recap(PAY_RUN, COMPANY);
+      expect(recap.status).toBe("broken");
+      expect(recap.posted).toBe(false);
+      expect(recap.issues).toContain("Referenced journal entry not found");
+    });
+
+    test("reports a non-posted referenced entry as broken", async () => {
+      const payRunRepo = makePayRunRepo({ journalEntryId: "je-draft" });
+      const journalEntryRepo = makeRecapJournalEntryRepo({ id: "je-draft", number: "JE-000010", date: "2026-01-31", status: "draft", reference: "Jan Pay" });
+      const svc = build(payRunRepo, journalEntryRepo);
+      const recap = await svc.recap(PAY_RUN, COMPANY);
+      expect(recap.status).toBe("broken");
+      expect(recap.posted).toBe(false);
+      expect(recap.issues).toContain("Journal entry is not posted");
+    });
+
+    test("rejects a pay run from another company", async () => {
+      const payRunRepo = makePayRunRepo({ companyId: OTHER_COMPANY, journalEntryId: "je-payroll" });
+      const svc = build(payRunRepo, makeRecapJournalEntryRepo({ id: "je-payroll", status: "posted" }));
+      await expect(svc.recap(PAY_RUN, COMPANY)).rejects.toThrow(NotFoundError);
+    });
+  });
 });

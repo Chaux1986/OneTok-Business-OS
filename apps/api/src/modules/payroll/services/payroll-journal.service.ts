@@ -2,6 +2,7 @@ import { BadRequestError, ConflictError, NotFoundError } from "@onetok/shared";
 import type { PayRunRepository, PaySlipRepository } from "../repositories/pay-run.repository.js";
 import type { PostingEngineService } from "../../accounting/services/posting-engine.service.js";
 import type { AccountRepository } from "../../accounting/repositories/account.repository.js";
+import type { JournalEntryRepository } from "../../accounting/repositories/journal-entry.repository.js";
 import type { CreatePayrollJournalDtoType } from "../dto/payroll-journal.dto.js";
 import { addDecimal, subDecimal, isZeroDecimal, isPositive } from "../../accounting/money.js";
 
@@ -16,6 +17,7 @@ export class PayrollJournalService {
     private readonly paySlipRepo: PaySlipRepository,
     private readonly accountRepo: AccountRepository,
     private readonly postingEngine: PostingEngineService,
+    private readonly journalEntryRepo?: JournalEntryRepository,
   ) {}
 
   async post(dto: CreatePayrollJournalDtoType & { companyId: string; userId: string }) {
@@ -100,5 +102,153 @@ export class PayrollJournalService {
 
       return entry;
     });
+  }
+
+  async recap(payRunId: string, companyId: string) {
+    const payRun = await this.payRunRepo.findById(payRunId);
+    if (!payRun || payRun.companyId !== companyId) throw new NotFoundError("Pay run not found");
+
+    const payslips = await this.paySlipRepo.findByPayRunId(payRunId);
+
+    let totalGross = "0";
+    let totalTax = "0";
+    let totalSuper = "0";
+    let totalNet = "0";
+
+    for (const ps of payslips) {
+      totalGross = addDecimal(totalGross, ps.grossPay || "0");
+      totalTax = addDecimal(totalTax, ps.tax || "0");
+      totalSuper = addDecimal(totalSuper, ps.superannuation || "0");
+      totalNet = addDecimal(totalNet, ps.netPay || "0");
+    }
+
+    const recomputed = {
+      gross: totalGross,
+      tax: totalTax,
+      superannuation: totalSuper,
+      net: totalNet,
+      expense: addDecimal(addDecimal(totalNet, totalTax), totalSuper),
+    };
+
+    const journalEntryRepo = this.journalEntryRepo;
+
+    if (!payRun.journalEntryId) {
+      return {
+        payRunId,
+        number: payRun.number,
+        status: "not_posted",
+        posted: false,
+        recomputed,
+        journal: null,
+        matches: false,
+        issues: ["Pay run has not been posted to the general ledger"],
+      };
+    }
+
+    if (!journalEntryRepo) {
+      return {
+        payRunId,
+        number: payRun.number,
+        status: "broken",
+        posted: false,
+        recomputed,
+        journal: null,
+        matches: false,
+        issues: ["Journal entry repository unavailable; cannot verify the posting"],
+      };
+    }
+
+    const entry = await journalEntryRepo.findById(payRun.journalEntryId);
+    if (!entry) {
+      return {
+        payRunId,
+        number: payRun.number,
+        status: "broken",
+        posted: false,
+        recomputed,
+        journal: null,
+        matches: false,
+        issues: ["Referenced journal entry not found"],
+      };
+    }
+
+    const lines = await journalEntryRepo.findLinesByEntryId(entry.id);
+    const issues: string[] = [];
+
+    if (entry.status !== "posted") {
+      issues.push("Journal entry is not posted");
+    }
+
+    let totalDebit = "0";
+    let totalCredit = "0";
+    for (const line of lines) {
+      totalDebit = addDecimal(totalDebit, String(line.debit));
+      totalCredit = addDecimal(totalCredit, String(line.credit));
+    }
+    if (!isZeroDecimal(subDecimal(totalDebit, totalCredit))) {
+      issues.push("Journal entry is unbalanced");
+    }
+
+    const lineForAccount = (accountId: string) => lines.find((l) => l.accountId === accountId);
+    const amountOn = (accountId: string, side: "debit" | "credit") => {
+      const line = lineForAccount(accountId);
+      return line ? String(line[side]) : "0";
+    };
+
+    const salaryExpenseAccount = await this.accountRepo.findByCodeAndCompany(SALARY_EXPENSE_ACCOUNT_CODE, companyId);
+    const netPayLiabilityAccount = await this.accountRepo.findByCodeAndCompany(NET_PAY_LIABILITY_ACCOUNT_CODE, companyId);
+    const taxPayableAccount = await this.accountRepo.findByCodeAndCompany(TAX_PAYABLE_ACCOUNT_CODE, companyId);
+    const superPayableAccount = await this.accountRepo.findByCodeAndCompany(SUPER_PAYABLE_ACCOUNT_CODE, companyId);
+
+    if (!salaryExpenseAccount) {
+      issues.push(`Salary expense account (${SALARY_EXPENSE_ACCOUNT_CODE}) is not configured`);
+    } else if (!isZeroDecimal(subDecimal(amountOn(salaryExpenseAccount.id, "debit"), recomputed.expense))) {
+      issues.push("Salary expense debit does not match payslip totals");
+    }
+
+    if (!netPayLiabilityAccount) {
+      issues.push(`Net pay liability account (${NET_PAY_LIABILITY_ACCOUNT_CODE}) is not configured`);
+    } else if (!isZeroDecimal(subDecimal(amountOn(netPayLiabilityAccount.id, "credit"), recomputed.net))) {
+      issues.push("Net pay credit does not match payslip totals");
+    }
+
+    if (!isZeroDecimal(totalTax)) {
+      if (!taxPayableAccount) {
+        issues.push(`Tax payable account (${TAX_PAYABLE_ACCOUNT_CODE}) is not configured`);
+      } else if (!isZeroDecimal(subDecimal(amountOn(taxPayableAccount.id, "credit"), totalTax))) {
+        issues.push("Tax credit does not match payslip totals");
+      }
+    }
+
+    if (!isZeroDecimal(totalSuper)) {
+      if (!superPayableAccount) {
+        issues.push(`Superannuation payable account (${SUPER_PAYABLE_ACCOUNT_CODE}) is not configured`);
+      } else if (!isZeroDecimal(subDecimal(amountOn(superPayableAccount.id, "credit"), totalSuper))) {
+        issues.push("Superannuation credit does not match payslip totals");
+      }
+    }
+
+    return {
+      payRunId,
+      number: payRun.number,
+      status: entry.status === "posted" ? "posted" : "broken",
+      posted: entry.status === "posted",
+      recomputed,
+      journal: {
+        id: entry.id,
+        number: entry.number,
+        date: entry.date,
+        status: entry.status,
+        reference: entry.reference,
+        lines: lines.map((l) => ({
+          accountId: l.accountId,
+          debit: String(l.debit),
+          credit: String(l.credit),
+          description: l.description,
+        })),
+      },
+      matches: issues.length === 0,
+      issues,
+    };
   }
 }

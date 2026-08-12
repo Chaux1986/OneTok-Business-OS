@@ -1,5 +1,5 @@
 import { db, bills, billLines } from "@onetok/db";
-import { eq, and, asc, desc, sql } from "drizzle-orm";
+import { eq, and, ne, asc, desc, sql } from "drizzle-orm";
 
 
 type Tx =
@@ -17,8 +17,9 @@ export class BillRepository {
 
   }
 
-  async findById(id: string) {
-    const [row] = await db.select().from(bills).where(eq(bills.id, id)).limit(1);
+  async findById(id: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.select().from(bills).where(eq(bills.id, id)).limit(1);
     return row ?? null;
   }
 
@@ -67,6 +68,20 @@ export class BillRepository {
     const [row] = await client.update(bills)
       .set({ status: toStatus })
       .where(and(eq(bills.id, id), eq(bills.status, fromStatus)))
+      .returning();
+    return row ?? null;
+  }
+
+  async markVoided(id: string, data: { voidedBy: string; voidReason: string | null }, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(bills)
+      .set({
+        status: "voided",
+        voidedAt: new Date(),
+        voidedBy: data.voidedBy,
+        voidReason: data.voidReason,
+      })
+      .where(and(eq(bills.id, id), ne(bills.status, "voided")))
       .returning();
     return row ?? null;
   }

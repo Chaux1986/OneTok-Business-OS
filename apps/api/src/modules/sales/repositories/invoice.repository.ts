@@ -7,6 +7,7 @@ import {
 import {
   eq,
   and,
+  ne,
   asc,
   desc,
   sql,
@@ -35,8 +36,9 @@ export class InvoiceRepository {
   }
 
 
-  async findById(id: string) {
-    const [row] = await db.select().from(invoices).where(eq(invoices.id, id)).limit(1);
+  async findById(id: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.select().from(invoices).where(eq(invoices.id, id)).limit(1);
     return row ?? null;
   }
 
@@ -103,6 +105,20 @@ export class InvoiceRepository {
     const [row] = await client.update(invoices)
       .set({ status: toStatus })
       .where(and(eq(invoices.id, id), eq(invoices.status, fromStatus)))
+      .returning();
+    return row ?? null;
+  }
+
+  async markVoided(id: string, data: { voidedBy: string; voidReason: string | null }, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(invoices)
+      .set({
+        status: "voided",
+        voidedAt: new Date(),
+        voidedBy: data.voidedBy,
+        voidReason: data.voidReason,
+      })
+      .where(and(eq(invoices.id, id), ne(invoices.status, "voided")))
       .returning();
     return row ?? null;
   }

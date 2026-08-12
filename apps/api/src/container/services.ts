@@ -418,6 +418,10 @@ import {
 } from "../modules/accounting/services/general-ledger.service.js";
 
 import {
+  JournalReconciliationService,
+} from "../modules/accounting/services/journal-reconciliation.service.js";
+
+import {
   FinancialRatiosService,
 } from "../modules/accounting/services/financial-ratios.service.js";
 
@@ -760,6 +764,10 @@ export const services = {
     repositories.accountBalances,
   ),
 
+  journalReconciliation: new JournalReconciliationService(
+    repositories.journalReconciliation,
+  ),
+
   financialRatios: new FinancialRatiosService(
     repositories.accountBalances,
     repositories.accounts,
@@ -810,6 +818,7 @@ export const services = {
     repositories.customers,
     repositories.accounts,
     postingEngineService,
+    repositories.journalEntries,
   ),
 
   quote: new QuoteService(
@@ -826,6 +835,7 @@ export const services = {
     repositories.suppliers,
     repositories.accounts,
     postingEngineService,
+    repositories.journalEntries,
   ),
 
   bankAccount: new BankAccountService(
@@ -876,6 +886,7 @@ export const services = {
     repositories.customers,
     repositories.accounts,
     postingEngineService,
+    repositories.journalEntries,
   ),
 
   debitNote: new DebitNoteService(
@@ -883,6 +894,7 @@ export const services = {
     repositories.customers,
     repositories.accounts,
     postingEngineService,
+    repositories.journalEntries,
   ),
 
   collection: new CollectionService(
@@ -981,6 +993,7 @@ export const services = {
     repositories.bills,
     repositories.accounts,
     postingEngineService,
+    repositories.journalEntries,
   ),
 
   approvalWorkflow: new ApprovalWorkflowService(
@@ -1137,6 +1150,7 @@ export const services = {
     new PostingEngineService(
       journalService,
     ),
+    repositories.journalEntries,
   ),
 
   workOrder: new WorkOrderService(

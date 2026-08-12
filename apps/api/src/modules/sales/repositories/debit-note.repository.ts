@@ -7,6 +7,7 @@ import {
 import {
   eq,
   and,
+  ne,
   desc,
   sql,
 } from "drizzle-orm";
@@ -26,8 +27,9 @@ export class DebitNoteRepository {
     return db.transaction(fn);
   }
 
-  async findById(id: string) {
-    const [row] = await db.select().from(debitNotes).where(eq(debitNotes.id, id)).limit(1);
+  async findById(id: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.select().from(debitNotes).where(eq(debitNotes.id, id)).limit(1);
     return row ?? null;
   }
 
@@ -58,6 +60,20 @@ export class DebitNoteRepository {
     const [row] = await client.update(debitNotes)
       .set({ status: toStatus })
       .where(and(eq(debitNotes.id, id), eq(debitNotes.status, fromStatus)))
+      .returning();
+    return row ?? null;
+  }
+
+  async markVoided(id: string, data: { voidedBy: string; voidReason: string | null }, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(debitNotes)
+      .set({
+        status: "voided",
+        voidedAt: new Date(),
+        voidedBy: data.voidedBy,
+        voidReason: data.voidReason,
+      })
+      .where(and(eq(debitNotes.id, id), ne(debitNotes.status, "voided")))
       .returning();
     return row ?? null;
   }
