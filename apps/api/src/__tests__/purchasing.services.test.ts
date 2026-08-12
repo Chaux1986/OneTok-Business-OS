@@ -414,8 +414,88 @@ describe("atomic status transitions", () => {
       findLinesByBillId: async () => [],
     };
     const svc = new BillService(repo as never, makeSupplierRepo(ownSupplier as never));
-    await expect(svc.post(BILL, COMPANY)).rejects.toThrow(BadRequestError);
+    await expect(svc.post(BILL, COMPANY, USER)).rejects.toThrow(BadRequestError);
   });
+
+  test("bill post creates a balanced GL entry and stores journalEntryId", async () => {
+    const billRow = {
+      id: BILL,
+      companyId: COMPANY,
+      status: "draft",
+      number: "BILL-0001",
+      date: "2026-01-05",
+      subtotal: "100.0000",
+      taxAmount: "10.0000",
+      total: "110.0000",
+    };
+    const updates: Array<{ id: string; data: Record<string, unknown> }> = [];
+    const posted: Array<{ data: any; tx: unknown }> = [];
+    let row = { ...billRow };
+    const repo = {
+      findById: async () => row,
+      updateStatusIf: async () => { row = { ...row, status: "posted" }; return row; },
+      update: async (id: string, data: Record<string, unknown>) => { updates.push({ id, data }); row = { ...row, ...data }; return row; },
+      findLinesByBillId: async () => [],
+      withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
+    };
+    const accountRepo = {
+      findByCodeAndCompany: async (code: string) => ({ id: `acct-${code}`, code, companyId: COMPANY }),
+    };
+    const postingEngine = {
+      createAndPost: async (data: any, tx: unknown) => { posted.push({ data, tx }); return { id: "je-3", ...data }; },
+    };
+    const svc = new BillService(repo as never, makeSupplierRepo(ownSupplier as never), accountRepo as never, postingEngine as never);
+
+    const result = await svc.post(BILL, COMPANY, USER);
+
+    expect(posted).toHaveLength(1);
+    expect(posted[0].tx).toBe("tx");
+    expect(posted[0].data.companyId).toBe(COMPANY);
+    expect(posted[0].data.userId).toBe(USER);
+    expect(posted[0].data.type).toBe("purchases");
+    expect(posted[0].data.reference).toBe("BILL-0001");
+    const lines = posted[0].data.lines;
+    const debit = lines.filter((l: any) => l.debit !== "0").reduce((s: number, l: any) => s + Number(l.debit), 0);
+    const credit = lines.filter((l: any) => l.credit !== "0").reduce((s: number, l: any) => s + Number(l.credit), 0);
+    expect(debit).toBe(credit);
+    expect(lines).toEqual(expect.arrayContaining([
+      expect.objectContaining({ accountId: "acct-5100", debit: "100.0000", credit: "0" }),
+      expect.objectContaining({ accountId: "acct-1200", debit: "10.0000", credit: "0" }),
+      expect.objectContaining({ accountId: "acct-2000", debit: "0", credit: "110.0000" }),
+    ]));
+    expect(updates).toEqual([{ id: BILL, data: { journalEntryId: "je-3" } }]);
+    expect(result.status).toBe("posted");
+  });
+
+  test("bill post rejects when a required account is missing from the chart", async () => {
+    const billRow = {
+      id: BILL,
+      companyId: COMPANY,
+      status: "draft",
+      number: "BILL-0001",
+      date: "2026-01-05",
+      subtotal: "100.0000",
+      taxAmount: "10.0000",
+      total: "110.0000",
+    };
+    const repo = {
+      findById: async () => billRow,
+      updateStatusIf: async () => ({ ...billRow, status: "posted" }),
+      update: async () => ({ ...billRow, status: "posted" }),
+      findLinesByBillId: async () => [],
+      withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
+    };
+    const accountRepo = {
+      findByCodeAndCompany: async (code: string) => code === "2000" ? null : ({ id: `acct-${code}`, code, companyId: COMPANY }),
+    };
+    const postingEngine = {
+      createAndPost: async () => { throw new Error("should not post"); },
+    };
+    const svc = new BillService(repo as never, makeSupplierRepo(ownSupplier as never), accountRepo as never, postingEngine as never);
+
+    await expect(svc.post(BILL, COMPANY, USER)).rejects.toThrow(NotFoundError);
+  });
+
 
   test("purchase order draft -> confirmed is allowed", async () => {
     let status = "draft";

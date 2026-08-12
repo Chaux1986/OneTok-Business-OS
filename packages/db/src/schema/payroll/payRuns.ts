@@ -16,6 +16,10 @@ import {
   companies,
 } from "../core/companies.js";
 
+import {
+  journalEntries,
+} from "../finance/journalEntries.js";
+
 
 export const payRuns = pgTable(
   "pay_runs",
@@ -98,6 +102,13 @@ export const payRuns = pgTable(
     )
       .notNull()
       .default(0),
+
+
+    journalEntryId: uuid("journal_entry_id")
+      .references(
+        () => journalEntries.id,
+        { onDelete: "set null" },
+      ),
 
 
     notes: text("notes"),

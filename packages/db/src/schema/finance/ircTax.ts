@@ -1,8 +1,10 @@
 import { pgTable, uuid, varchar, text, decimal, timestamp, date, boolean } from "drizzle-orm/pg-core";
+import { companies } from "../core/companies.js";
+import { users } from "../core/users.js";
 
 export const ircTaxRecords = pgTable("irc_tax_records", {
   id: uuid("id").defaultRandom().primaryKey(),
-  companyId: uuid("company_id").notNull(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
   filingPeriod: varchar("filing_period", { length: 10 }).notNull(),
   filingYear: varchar("filing_year", { length: 4 }).notNull(),
   taxType: varchar("tax_type", { length: 20 }).notNull().default("SWT"),
@@ -13,7 +15,7 @@ export const ircTaxRecords = pgTable("irc_tax_records", {
   dueDate: date("due_date"),
   status: varchar("status", { length: 20 }).notNull().default("draft"),
   notes: text("notes"),
-  submittedBy: uuid("submitted_by"),
+  submittedBy: uuid("submitted_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

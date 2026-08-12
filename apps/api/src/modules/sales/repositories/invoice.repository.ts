@@ -17,7 +17,22 @@ import type {
 } from "../../common/pagination.js";
 
 
+type Tx =
+  Parameters<
+    Parameters<typeof db.transaction>[0]
+  >[0];
+
+
 export class InvoiceRepository {
+
+
+  async withTransaction<T>(
+    fn: (tx: Tx) => Promise<T>,
+  ): Promise<T> {
+
+    return db.transaction(fn);
+
+  }
 
 
   async findById(id: string) {
@@ -77,13 +92,15 @@ export class InvoiceRepository {
   }
 
 
-  async update(id: string, data: Partial<typeof invoices.$inferInsert>) {
-    const [row] = await db.update(invoices).set(data).where(eq(invoices.id, id)).returning();
+  async update(id: string, data: Partial<typeof invoices.$inferInsert>, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(invoices).set(data).where(eq(invoices.id, id)).returning();
     return row ?? null;
   }
 
-  async updateStatusIf(id: string, fromStatus: string, toStatus: string) {
-    const [row] = await db.update(invoices)
+  async updateStatusIf(id: string, fromStatus: string, toStatus: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(invoices)
       .set({ status: toStatus })
       .where(and(eq(invoices.id, id), eq(invoices.status, fromStatus)))
       .returning();

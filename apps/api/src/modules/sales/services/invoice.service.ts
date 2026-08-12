@@ -7,13 +7,22 @@ import type { InvoiceRepository } from "../repositories/invoice.repository.js";
 import type { CustomerRepository } from "../repositories/customer.repository.js";
 import type { CreateInvoiceDtoType } from "../dto/invoice.dto.js";
 import type { PaginationQuery } from "../../common/pagination.js";
-import { addDecimal, divDecimal, mulDecimal, subDecimal } from "../../accounting/money.js";
+import { addDecimal, divDecimal, mulDecimal, subDecimal, isZeroDecimal } from "../../accounting/money.js";
+import type { AccountRepository } from "../../accounting/repositories/account.repository.js";
+import type { PostingEngineService } from "../../accounting/services/posting-engine.service.js";
+
+
+const AR_ACCOUNT_CODE = "1100";
+const SALES_REVENUE_ACCOUNT_CODE = "4000";
+const GST_COLLECTED_ACCOUNT_CODE = "2210";
 
 
 export class InvoiceService {
   constructor(
     private readonly repo: InvoiceRepository,
     private readonly customerRepo: CustomerRepository,
+    private readonly accountRepo?: AccountRepository,
+    private readonly postingEngine?: PostingEngineService,
   ) {}
 
   async list(companyId: string, pagination?: PaginationQuery) {
@@ -97,11 +106,60 @@ export class InvoiceService {
     return this.getById(invoice.id, data.companyId);
   }
 
-  async post(id: string, companyId: string) {
+  async post(id: string, companyId: string, userId: string) {
     const invoice = await this.repo.findById(id);
     if (!invoice || invoice.companyId !== companyId) throw new NotFoundError("Invoice not found");
-    const updated = await this.repo.updateStatusIf(id, "draft", "posted");
-    if (!updated) throw new BadRequestError("Only draft invoices can be posted");
+
+    const accountRepo = this.accountRepo;
+    const postingEngine = this.postingEngine;
+
+    if (!accountRepo || !postingEngine) {
+      const updated = await this.repo.updateStatusIf(id, "draft", "posted");
+      if (!updated) throw new BadRequestError("Only draft invoices can be posted");
+      return this.getById(id, companyId);
+    }
+
+    await this.repo.withTransaction(async (tx) => {
+      const updated = await this.repo.updateStatusIf(id, "draft", "posted", tx);
+      if (!updated) throw new BadRequestError("Only draft invoices can be posted");
+
+      const arAccount = await accountRepo.findByCodeAndCompany(AR_ACCOUNT_CODE, companyId, tx);
+      const revenueAccount = await accountRepo.findByCodeAndCompany(SALES_REVENUE_ACCOUNT_CODE, companyId, tx);
+      const taxAccount = await accountRepo.findByCodeAndCompany(GST_COLLECTED_ACCOUNT_CODE, companyId, tx);
+
+      if (!arAccount) {
+        throw new NotFoundError(`Accounts Receivable account (${AR_ACCOUNT_CODE}) not found. Create it in the chart of accounts before posting invoices.`);
+      }
+      if (!revenueAccount) {
+        throw new NotFoundError(`Sales Revenue account (${SALES_REVENUE_ACCOUNT_CODE}) not found. Create it in the chart of accounts before posting invoices.`);
+      }
+
+      const lines: { accountId: string; debit: string; credit: string; description?: string }[] = [
+        { accountId: arAccount.id, debit: String(invoice.total), credit: "0", description: "Accounts Receivable" },
+        { accountId: revenueAccount.id, debit: "0", credit: String(invoice.subtotal), description: "Sales Revenue" },
+      ];
+
+      const tax = String(invoice.taxAmount);
+      if (!isZeroDecimal(tax)) {
+        if (!taxAccount) {
+          throw new NotFoundError(`GST Collected account (${GST_COLLECTED_ACCOUNT_CODE}) not found. Create it in the chart of accounts before posting invoices.`);
+        }
+        lines.push({ accountId: taxAccount.id, debit: "0", credit: tax, description: "GST Collected" });
+      }
+
+      const entry = await postingEngine.createAndPost({
+        companyId,
+        userId,
+        date: String(invoice.date),
+        type: "sales",
+        description: `Sales invoice ${invoice.number}`,
+        reference: invoice.number,
+        lines,
+      }, tx);
+
+      await this.repo.update(id, { journalEntryId: entry.id }, tx);
+    });
+
     return this.getById(id, companyId);
   }
 

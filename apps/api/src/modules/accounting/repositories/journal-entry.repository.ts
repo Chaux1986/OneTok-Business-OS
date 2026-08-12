@@ -18,15 +18,33 @@ import type {
 } from "../../common/pagination.js";
 
 
+type Tx =
+  Parameters<
+    Parameters<typeof db.transaction>[0]
+  >[0];
+
+
 export class JournalEntryRepository {
+
+
+  async withTransaction<T>(
+    fn: (tx: Tx) => Promise<T>,
+  ): Promise<T> {
+
+    return db.transaction(fn);
+
+  }
 
 
   async findById(
     id: string,
+    tx?: Tx,
   ) {
 
+    const client = tx ?? db;
+
     const [entry] =
-      await db
+      await client
         .select()
         .from(journalEntries)
         .where(
@@ -42,9 +60,12 @@ export class JournalEntryRepository {
 
   async findLinesByEntryId(
     entryId: string,
+    tx?: Tx,
   ) {
 
-    return db
+    const client = tx ?? db;
+
+    return client
       .select()
       .from(journalLines)
       .where(
@@ -171,14 +192,17 @@ export class JournalEntryRepository {
 
   async create(
     data: typeof journalEntries.$inferInsert,
+    tx?: Tx,
   ) {
+
+    const client = tx ?? db;
 
     for (let attempt = 0; attempt < 3; attempt++) {
 
       try {
 
         const [entry] =
-          await db
+          await client
             .insert(journalEntries)
             .values(data)
             .returning();
@@ -193,6 +217,7 @@ export class JournalEntryRepository {
 
         if (
           code === "23505" &&
+          !tx &&
           attempt < 2 &&
           data.companyId &&
           data.type
@@ -202,6 +227,7 @@ export class JournalEntryRepository {
             await this.getNextNumber(
               data.companyId,
               data.type,
+              tx,
             );
 
           continue;
@@ -225,10 +251,13 @@ export class JournalEntryRepository {
 
   async markPosted(
     id: string,
+    tx?: Tx,
   ) {
 
+    const client = tx ?? db;
+
     const [entry] =
-      await db
+      await client
         .update(journalEntries)
         .set({
           status: "posted",
@@ -252,10 +281,13 @@ export class JournalEntryRepository {
     id: string,
     userId: string,
     reason: string,
+    tx?: Tx,
   ) {
 
+    const client = tx ?? db;
+
     const [entry] =
-      await db
+      await client
         .update(journalEntries)
         .set({
           status: "voided",
@@ -299,9 +331,12 @@ export class JournalEntryRepository {
 
   async createLines(
     lines: typeof journalLines.$inferInsert[],
+    tx?: Tx,
   ) {
 
-    return db
+    const client = tx ?? db;
+
+    return client
       .insert(journalLines)
       .values(lines)
       .returning();
@@ -312,7 +347,10 @@ export class JournalEntryRepository {
   async getNextNumber(
     companyId: string,
     type: string,
+    tx?: Tx,
   ) {
+
+    const client = tx ?? db;
 
     const prefix =
       type.slice(0, 2)
@@ -324,7 +362,7 @@ export class JournalEntryRepository {
 
 
     const result =
-      await db
+      await client
         .select({
           maxNum: sql<string>`COALESCE(
             NULLIF(

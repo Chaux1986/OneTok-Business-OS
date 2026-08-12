@@ -1,9 +1,11 @@
 import { pgTable, uuid, varchar, text, decimal, timestamp, date, boolean } from "drizzle-orm/pg-core";
+import { companies } from "../core/companies.js";
+import { suppliers } from "../purchasing/suppliers.js";
 
 export const withholdingTaxRecords = pgTable("withholding_tax_records", {
   id: uuid("id").defaultRandom().primaryKey(),
-  companyId: uuid("company_id").notNull(),
-  supplierId: uuid("supplier_id"),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  supplierId: uuid("supplier_id").references(() => suppliers.id, { onDelete: "set null" }),
   recipientName: varchar("recipient_name", { length: 100 }),
   recipientTaxNumber: varchar("recipient_tax_number", { length: 50 }),
   invoiceNumber: varchar("invoice_number", { length: 50 }),

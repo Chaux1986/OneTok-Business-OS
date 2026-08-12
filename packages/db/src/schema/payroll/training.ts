@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, date, uuid, boolean, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, date, uuid, boolean, integer, decimal } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { companies } from "../core/companies.js";
 import { employees } from "./employees.js";
@@ -10,7 +10,7 @@ export const trainingCourses = pgTable("training_courses", {
   description: text("description"),
   provider: text("provider"),
   duration: text("duration"),
-  cost: text("cost"),
+  cost: decimal("cost", { precision: 19, scale: 4 }),
   category: text("category"),
   status: text("status").notNull().default("active"),
   isMandatory: boolean("is_mandatory").default(false),

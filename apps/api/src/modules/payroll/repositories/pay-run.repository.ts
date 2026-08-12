@@ -1,9 +1,16 @@
 import { db, payRuns, paySlips, paySlipLines } from "@onetok/db";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, sql, isNull } from "drizzle-orm";
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export class PayRunRepository {
-  async findById(id: string) {
-    const [row] = await db.select().from(payRuns).where(eq(payRuns.id, id)).limit(1);
+  async withTransaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+    return db.transaction(fn);
+  }
+
+  async findById(id: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.select().from(payRuns).where(eq(payRuns.id, id)).limit(1);
     return row ?? null;
   }
   async findByIdInCompany(id: string, companyId: string) {
@@ -17,8 +24,17 @@ export class PayRunRepository {
     const [row] = await db.insert(payRuns).values(data).returning();
     return row;
   }
-  async update(id: string, data: Partial<typeof payRuns.$inferInsert>) {
-    const [row] = await db.update(payRuns).set(data).where(eq(payRuns.id, id)).returning();
+  async update(id: string, data: Partial<typeof payRuns.$inferInsert>, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(payRuns).set(data).where(eq(payRuns.id, id)).returning();
+    return row ?? null;
+  }
+  async claimJournalEntry(id: string, journalEntryId: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(payRuns)
+      .set({ journalEntryId })
+      .where(and(eq(payRuns.id, id), isNull(payRuns.journalEntryId)))
+      .returning();
     return row ?? null;
   }
   async getNextNumber(companyId: string) {

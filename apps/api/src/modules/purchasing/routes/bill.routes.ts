@@ -36,7 +36,7 @@ export async function billRoutes(app: FastifyInstance) {
   app.post("/:id/post", { preHandler: [app.authenticate, requirePermission("bills.post")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };
-    const data = await svc.post(id, authUser.companyId);
+    const data = await svc.post(id, authUser.companyId, authUser.id);
     return reply.send({ success: true, data });
   });
 

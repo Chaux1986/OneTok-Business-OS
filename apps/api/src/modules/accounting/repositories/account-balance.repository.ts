@@ -10,6 +10,12 @@ import {
 } from "drizzle-orm";
 
 
+type Tx =
+  Parameters<
+    Parameters<typeof db.transaction>[0]
+  >[0];
+
+
 export class AccountBalanceRepository {
 
 
@@ -75,7 +81,10 @@ export class AccountBalanceRepository {
       credit: string;
       isDebitNormal: boolean;
     },
+    tx?: Tx,
   ) {
+
+    const client = tx ?? db;
 
     const { companyId, accountId, periodId, debit, credit } =
       data;
@@ -83,7 +92,7 @@ export class AccountBalanceRepository {
     const debitDelta = sql`${debit}::numeric`;
     const creditDelta = sql`${credit}::numeric`;
 
-    return db
+    return client
       .insert(accountBalances)
       .values({
         companyId,

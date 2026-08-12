@@ -1,8 +1,13 @@
 import { db, companies, users, branches, permissions, roles, rolePermissions, userRoles, accountingPeriods } from "@onetok/db";
 import { eq, and, inArray } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
 import { PasswordService } from "./modules/auth/services/password.service.js";
 
 const passwordService = new PasswordService();
+
+const SEED_ADMIN_PASSWORD =
+  process.env.SEED_ADMIN_PASSWORD ||
+  randomBytes(16).toString("base64url");
 
 const allPermissions = [
   "accounts.create", "accounts.update", "accounts.delete",
@@ -209,7 +214,7 @@ const allPermissions = [
 ];
 
 async function seed() {
-  const passwordHash = await passwordService.hash("admin123");
+  const passwordHash = await passwordService.hash(SEED_ADMIN_PASSWORD);
 
   const [existingCompany] = await db
     .select()
@@ -314,7 +319,10 @@ async function seed() {
 
   console.log("Company:", company.id);
   console.log("Branch:", branch.id);
-  console.log("User:", user.email, "(password: admin123)");
+  console.log("User:", user.email, "(password from SEED_ADMIN_PASSWORD env)");
+  if (!process.env.SEED_ADMIN_PASSWORD) {
+    console.log("Generated admin password:", SEED_ADMIN_PASSWORD);
+  }
   console.log("Role:", adminRole.name);
   console.log("Permissions:", allPermissions.length);
   process.exit(0);

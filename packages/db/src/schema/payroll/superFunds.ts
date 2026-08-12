@@ -1,9 +1,10 @@
 import { pgTable, uuid, varchar, text, decimal, timestamp, boolean, index } from "drizzle-orm/pg-core";
 import { employees } from "./employees.js";
+import { companies } from "../core/companies.js";
 
 export const superFunds = pgTable("super_funds", {
   id: uuid("id").defaultRandom().primaryKey(),
-  companyId: uuid("company_id").notNull(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
   code: varchar("code", { length: 20 }).notNull(),
   name: varchar("name", { length: 100 }).notNull(),
   defaultRate: decimal("default_rate", { precision: 5, scale: 2 }).notNull().default("6"),

@@ -695,6 +695,11 @@ const journalService =
     repositories.accountBalances,
   );
 
+const postingEngineService =
+  new PostingEngineService(
+    journalService,
+  );
+
 export const services = {
 
   sse,
@@ -737,9 +742,7 @@ export const services = {
 
   journal: journalService,
 
-  postingEngine: new PostingEngineService(
-    journalService,
-  ),
+  postingEngine: postingEngineService,
 
   period: new PeriodService(
     repositories.accountingPeriods,
@@ -805,6 +808,8 @@ export const services = {
   invoice: new InvoiceService(
     repositories.invoices,
     repositories.customers,
+    repositories.accounts,
+    postingEngineService,
   ),
 
   quote: new QuoteService(
@@ -819,6 +824,8 @@ export const services = {
   bill: new BillService(
     repositories.bills,
     repositories.suppliers,
+    repositories.accounts,
+    postingEngineService,
   ),
 
   bankAccount: new BankAccountService(

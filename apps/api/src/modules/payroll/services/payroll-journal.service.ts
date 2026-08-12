@@ -1,8 +1,14 @@
-import { BadRequestError, NotFoundError } from "@onetok/shared";
+import { BadRequestError, ConflictError, NotFoundError } from "@onetok/shared";
 import type { PayRunRepository, PaySlipRepository } from "../repositories/pay-run.repository.js";
 import type { PostingEngineService } from "../../accounting/services/posting-engine.service.js";
 import type { AccountRepository } from "../../accounting/repositories/account.repository.js";
 import type { CreatePayrollJournalDtoType } from "../dto/payroll-journal.dto.js";
+import { addDecimal, subDecimal, isZeroDecimal, isPositive } from "../../accounting/money.js";
+
+const SALARY_EXPENSE_ACCOUNT_CODE = "5000";
+const NET_PAY_LIABILITY_ACCOUNT_CODE = "2100";
+const TAX_PAYABLE_ACCOUNT_CODE = "2200";
+const SUPER_PAYABLE_ACCOUNT_CODE = "2300";
 
 export class PayrollJournalService {
   constructor(
@@ -19,40 +25,80 @@ export class PayrollJournalService {
 
     const payslips = await this.paySlipRepo.findByPayRunId(dto.payRunId);
 
-    const totalGross = payslips.reduce((sum, ps) => sum + parseFloat(ps.grossPay || "0"), 0);
-    const totalDeductions = payslips.reduce((sum, ps) => sum + parseFloat(ps.totalDeductions || "0"), 0);
-    const totalNet = payslips.reduce((sum, ps) => sum + parseFloat(ps.netPay || "0"), 0);
+    let totalGross = "0";
+    let totalTax = "0";
+    let totalSuper = "0";
+    let totalNet = "0";
 
-    if (totalGross <= 0) throw new BadRequestError("Pay run has no calculated payslips to post");
+    for (const ps of payslips) {
+      totalGross = addDecimal(totalGross, ps.grossPay || "0");
+      totalTax = addDecimal(totalTax, ps.tax || "0");
+      totalSuper = addDecimal(totalSuper, ps.superannuation || "0");
+      totalNet = addDecimal(totalNet, ps.netPay || "0");
+    }
+
+    if (!isPositive(totalGross)) throw new BadRequestError("Pay run has no calculated payslips to post");
 
     const description = dto.description || `Payroll posting for ${payRun.name}`;
 
-    const salaryExpenseAccount = await this.accountRepo.findByCodeAndCompany("5000", dto.companyId);
-    const netPayLiabilityAccount = await this.accountRepo.findByCodeAndCompany("2100", dto.companyId);
-    const taxPayableAccount = await this.accountRepo.findByCodeAndCompany("2200", dto.companyId);
+    return this.payRunRepo.withTransaction(async (tx) => {
+      const current = await this.payRunRepo.findById(dto.payRunId, tx);
+      if (!current || current.journalEntryId) {
+        throw new ConflictError("Pay run has already been posted to the general ledger");
+      }
 
-    if (!salaryExpenseAccount) throw new NotFoundError("Salary expense account (5000) not found");
+      const salaryExpenseAccount = await this.accountRepo.findByCodeAndCompany(SALARY_EXPENSE_ACCOUNT_CODE, dto.companyId, tx);
+      const netPayLiabilityAccount = await this.accountRepo.findByCodeAndCompany(NET_PAY_LIABILITY_ACCOUNT_CODE, dto.companyId, tx);
+      const taxPayableAccount = await this.accountRepo.findByCodeAndCompany(TAX_PAYABLE_ACCOUNT_CODE, dto.companyId, tx);
+      const superPayableAccount = await this.accountRepo.findByCodeAndCompany(SUPER_PAYABLE_ACCOUNT_CODE, dto.companyId, tx);
 
-    const lines: { accountId: string; debit: string; credit: string; description?: string }[] = [
-      { accountId: salaryExpenseAccount.id, debit: totalGross.toString(), credit: "0", description: "Salary Expense" },
-    ];
+      if (!salaryExpenseAccount) {
+        throw new NotFoundError(`Salary expense account (${SALARY_EXPENSE_ACCOUNT_CODE}) not found. Create it in the chart of accounts before posting payroll.`);
+      }
+      if (!netPayLiabilityAccount) {
+        throw new NotFoundError(`Net pay liability account (${NET_PAY_LIABILITY_ACCOUNT_CODE}) not found. Create it in the chart of accounts before posting payroll.`);
+      }
 
-    if (netPayLiabilityAccount) {
-      lines.push({ accountId: netPayLiabilityAccount.id, debit: "0", credit: totalNet.toString(), description: "Net Pay Liability" });
-    }
+      const lines: { accountId: string; debit: string; credit: string; description?: string }[] = [];
 
-    if (taxPayableAccount && totalDeductions > 0) {
-      lines.push({ accountId: taxPayableAccount.id, debit: "0", credit: totalDeductions.toString(), description: "PAYG/Tax Payable" });
-    }
+      const netPayCredit = totalNet;
+      const taxCredit = totalTax;
+      const superCredit = totalSuper;
+      const expenseDebit = addDecimal(addDecimal(netPayCredit, taxCredit), superCredit);
 
-    return this.postingEngine.createAndPost({
-      companyId: dto.companyId,
-      userId: dto.userId,
-      date: dto.journalDate,
-      type: "payroll",
-      description,
-      reference: payRun.name,
-      lines,
+      lines.push({ accountId: salaryExpenseAccount.id, debit: expenseDebit, credit: "0", description: "Salary Expense" });
+      lines.push({ accountId: netPayLiabilityAccount.id, debit: "0", credit: netPayCredit, description: "Net Pay Liability" });
+
+      if (!isZeroDecimal(taxCredit)) {
+        if (!taxPayableAccount) {
+          throw new NotFoundError(`Tax payable account (${TAX_PAYABLE_ACCOUNT_CODE}) not found. Create it in the chart of accounts before posting payroll.`);
+        }
+        lines.push({ accountId: taxPayableAccount.id, debit: "0", credit: taxCredit, description: "PAYG/Tax Payable" });
+      }
+
+      if (!isZeroDecimal(superCredit)) {
+        if (!superPayableAccount) {
+          throw new NotFoundError(`Superannuation payable account (${SUPER_PAYABLE_ACCOUNT_CODE}) not found. Create it in the chart of accounts before posting payroll.`);
+        }
+        lines.push({ accountId: superPayableAccount.id, debit: "0", credit: superCredit, description: "Superannuation Payable" });
+      }
+
+      const entry = await this.postingEngine.createAndPost({
+        companyId: dto.companyId,
+        userId: dto.userId,
+        date: dto.journalDate,
+        type: "payroll",
+        description,
+        reference: payRun.name,
+        lines,
+      }, tx);
+
+      const claimed = await this.payRunRepo.claimJournalEntry(dto.payRunId, entry.id, tx);
+      if (!claimed) {
+        throw new ConflictError("Pay run has already been posted to the general ledger");
+      }
+
+      return entry;
     });
   }
 }

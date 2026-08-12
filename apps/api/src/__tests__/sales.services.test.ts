@@ -317,7 +317,118 @@ describe("atomic status transitions (C3)", () => {
       findLinesByInvoiceId: async () => [],
     };
     const svc = new InvoiceService(repo as never, makeCustomerRepo(ownCustomer as never));
-    await expect(svc.post(INVOICE, COMPANY)).rejects.toThrow(BadRequestError);
+    await expect(svc.post(INVOICE, COMPANY, USER)).rejects.toThrow(BadRequestError);
+  });
+
+  test("invoice post creates a balanced GL entry and stores journalEntryId", async () => {
+    const invoiceRow = {
+      id: INVOICE,
+      companyId: COMPANY,
+      status: "draft",
+      number: "INV-0001",
+      date: "2026-01-05",
+      subtotal: "100.0000",
+      taxAmount: "10.0000",
+      total: "110.0000",
+    };
+    const updates: Array<{ id: string; data: Record<string, unknown> }> = [];
+    const posted: Array<{ data: any; tx: unknown }> = [];
+    let row = { ...invoiceRow };
+    const repo = {
+      findById: async () => row,
+      updateStatusIf: async () => { row = { ...row, status: "posted" }; return row; },
+      update: async (id: string, data: Record<string, unknown>) => { updates.push({ id, data }); row = { ...row, ...data }; return row; },
+      findLinesByInvoiceId: async () => [],
+      withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
+    };
+    const accountRepo = {
+      findByCodeAndCompany: async (code: string) => ({ id: `acct-${code}`, code, companyId: COMPANY }),
+    };
+    const postingEngine = {
+      createAndPost: async (data: any, tx: unknown) => { posted.push({ data, tx }); return { id: "je-1", ...data }; },
+    };
+    const svc = new InvoiceService(repo as never, makeCustomerRepo(ownCustomer as never), accountRepo as never, postingEngine as never);
+
+    const result = await svc.post(INVOICE, COMPANY, USER);
+
+    expect(posted).toHaveLength(1);
+    expect(posted[0].tx).toBe("tx");
+    expect(posted[0].data.companyId).toBe(COMPANY);
+    expect(posted[0].data.userId).toBe(USER);
+    expect(posted[0].data.type).toBe("sales");
+    expect(posted[0].data.reference).toBe("INV-0001");
+    const lines = posted[0].data.lines;
+    const debit = lines.filter((l: any) => l.debit !== "0").reduce((s: number, l: any) => s + Number(l.debit), 0);
+    const credit = lines.filter((l: any) => l.credit !== "0").reduce((s: number, l: any) => s + Number(l.credit), 0);
+    expect(debit).toBe(credit);
+    expect(lines).toEqual(expect.arrayContaining([
+      expect.objectContaining({ accountId: "acct-1100", debit: "110.0000", credit: "0" }),
+      expect.objectContaining({ accountId: "acct-4000", debit: "0", credit: "100.0000" }),
+      expect.objectContaining({ accountId: "acct-2210", debit: "0", credit: "10.0000" }),
+    ]));
+    expect(updates).toEqual([{ id: INVOICE, data: { journalEntryId: "je-1" } }]);
+    expect(result.status).toBe("posted");
+  });
+
+  test("invoice post omits the tax line when taxAmount is zero", async () => {
+    const invoiceRow = {
+      id: INVOICE,
+      companyId: COMPANY,
+      status: "draft",
+      number: "INV-0001",
+      date: "2026-01-05",
+      subtotal: "100.0000",
+      taxAmount: "0.0000",
+      total: "100.0000",
+    };
+    const posted: Array<{ data: any }> = [];
+    const repo = {
+      findById: async () => invoiceRow,
+      updateStatusIf: async () => ({ ...invoiceRow, status: "posted" }),
+      update: async () => ({ ...invoiceRow, status: "posted" }),
+      findLinesByInvoiceId: async () => [],
+      withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
+    };
+    const accountRepo = {
+      findByCodeAndCompany: async (code: string) => ({ id: `acct-${code}`, code, companyId: COMPANY }),
+    };
+    const postingEngine = {
+      createAndPost: async (data: any, tx: unknown) => { posted.push({ data }); return { id: "je-2", ...data }; },
+    };
+    const svc = new InvoiceService(repo as never, makeCustomerRepo(ownCustomer as never), accountRepo as never, postingEngine as never);
+
+    await svc.post(INVOICE, COMPANY, USER);
+
+    expect(posted[0].data.lines).toHaveLength(2);
+  });
+
+  test("invoice post rejects when a required account is missing from the chart", async () => {
+    const invoiceRow = {
+      id: INVOICE,
+      companyId: COMPANY,
+      status: "draft",
+      number: "INV-0001",
+      date: "2026-01-05",
+      subtotal: "100.0000",
+      taxAmount: "10.0000",
+      total: "110.0000",
+    };
+    const repo = {
+      findById: async () => invoiceRow,
+      updateStatusIf: async () => ({ ...invoiceRow, status: "posted" }),
+      update: async () => ({ ...invoiceRow, status: "posted" }),
+      findLinesByInvoiceId: async () => [],
+      withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
+    };
+    const accountRepo = {
+      findByCodeAndCompany: async (code: string) => code === "4000" ? null : ({ id: `acct-${code}`, code, companyId: COMPANY }),
+    };
+    const postingEngine = {
+      createAndPost: async () => { throw new Error("should not post"); },
+    };
+    const svc = new InvoiceService(repo as never, makeCustomerRepo(ownCustomer as never), accountRepo as never, postingEngine as never);
+
+    await expect(svc.post(INVOICE, COMPANY, USER)).rejects.toThrow(NotFoundError);
   });
 
   test("quote accept only succeeds from draft", async () => {

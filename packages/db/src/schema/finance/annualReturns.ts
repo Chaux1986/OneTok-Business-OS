@@ -1,8 +1,10 @@
 import { pgTable, uuid, varchar, text, decimal, timestamp, date } from "drizzle-orm/pg-core";
+import { companies } from "../core/companies.js";
+import { users } from "../core/users.js";
 
 export const annualReturns = pgTable("annual_returns", {
   id: uuid("id").defaultRandom().primaryKey(),
-  companyId: uuid("company_id").notNull(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
   returnYear: varchar("return_year", { length: 4 }).notNull(),
   returnType: varchar("return_type", { length: 30 }).notNull().default("annual_tax"),
   totalRevenue: decimal("total_revenue", { precision: 19, scale: 4 }).default("0"),
@@ -14,7 +16,7 @@ export const annualReturns = pgTable("annual_returns", {
   status: varchar("status", { length: 20 }).notNull().default("draft"),
   filingDate: date("filing_date"),
   dueDate: date("due_date"),
-  submittedBy: uuid("submitted_by"),
+  submittedBy: uuid("submitted_by").references(() => users.id, { onDelete: "set null" }),
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

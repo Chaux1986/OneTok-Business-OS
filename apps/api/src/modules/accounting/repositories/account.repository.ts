@@ -16,6 +16,12 @@ import type {
 } from "../../common/pagination.js";
 
 
+type Tx =
+  Parameters<
+    Parameters<typeof db.transaction>[0]
+  >[0];
+
+
 export class AccountRepository {
 
 
@@ -68,10 +74,13 @@ export class AccountRepository {
   async findByCodeAndCompany(
     code: string,
     companyId: string,
+    tx?: Tx,
   ) {
 
+    const client = tx ?? db;
+
     const [account] =
-      await db
+      await client
         .select()
         .from(accounts)
         .where(
@@ -129,6 +138,7 @@ export class AccountRepository {
   async findByIdsInCompany(
     ids: string[],
     companyId: string,
+    tx?: Tx,
   ) {
 
     if (ids.length === 0) {
@@ -136,7 +146,9 @@ export class AccountRepository {
     }
 
 
-    return db
+    const client = tx ?? db;
+
+    return client
       .select()
       .from(accounts)
       .where(

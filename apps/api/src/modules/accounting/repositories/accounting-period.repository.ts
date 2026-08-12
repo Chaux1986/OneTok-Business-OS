@@ -11,15 +11,24 @@ import {
 } from "drizzle-orm";
 
 
+type Tx =
+  Parameters<
+    Parameters<typeof db.transaction>[0]
+  >[0];
+
+
 export class AccountingPeriodRepository {
 
 
   async findById(
     id: string,
+    tx?: Tx,
   ) {
 
+    const client = tx ?? db;
+
     const [period] =
-      await db
+      await client
         .select()
         .from(accountingPeriods)
         .where(
@@ -54,10 +63,13 @@ export class AccountingPeriodRepository {
   async findOpenPeriodForDate(
     companyId: string,
     date: string,
+    tx?: Tx,
   ) {
 
+    const client = tx ?? db;
+
     const [period] =
-      await db
+      await client
         .select()
         .from(accountingPeriods)
         .where(
@@ -98,10 +110,13 @@ export class AccountingPeriodRepository {
   async update(
     id: string,
     data: Partial<typeof accountingPeriods.$inferInsert>,
+    tx?: Tx,
   ) {
 
+    const client = tx ?? db;
+
     const [period] =
-      await db
+      await client
         .update(accountingPeriods)
         .set(data)
         .where(
@@ -111,6 +126,15 @@ export class AccountingPeriodRepository {
 
 
     return period ?? null;
+
+  }
+
+
+  async withTransaction<T>(
+    fn: (tx: Tx) => Promise<T>,
+  ): Promise<T> {
+
+    return db.transaction(fn);
 
   }
 

@@ -6,6 +6,18 @@ import type {
   CreateJournalEntryDtoType,
 } from "../dto/journal.dto.js";
 
+import type {
+  JournalEntryRepository,
+} from "../repositories/journal-entry.repository.js";
+
+
+type Tx =
+  Parameters<
+    Parameters<
+      JournalEntryRepository["withTransaction"]
+    >[0]
+  >[0];
+
 
 export class PostingEngineService {
 
@@ -76,6 +88,7 @@ export class PostingEngineService {
         description?: string;
       }[];
     },
+    tx?: Tx,
   ) {
 
     const created =
@@ -87,16 +100,18 @@ export class PostingEngineService {
         description: data.description,
         reference: data.reference,
         lines: data.lines,
-      });
+      }, tx);
 
     await this.journal.post(
       created.id,
       data.companyId,
+      tx,
     );
 
     return this.journal.getById(
       created.id,
       data.companyId,
+      tx,
     );
 
   }

@@ -47,7 +47,7 @@ export async function invoiceRoutes(app: FastifyInstance) {
   app.post("/:id/post", { preHandler: [app.authenticate, requirePermission("invoices.post")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };
-    const data = await svc.post(id, authUser.companyId);
+    const data = await svc.post(id, authUser.companyId, authUser.id);
     await notifSvc.create({
       companyId: authUser.companyId,
       userId: authUser.id,

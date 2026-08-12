@@ -70,8 +70,9 @@ is `onetok` / `onetok_dev`, matching `DATABASE_URL` in `.env`.
 ## Seeding
 
 `apps/api/src/seed.ts` bootstraps a company, head-office branch, admin user
-(password `admin123`), all permissions, and the Admin role. It is idempotent —
-safe to run repeatedly.
+(password from the `SEED_ADMIN_PASSWORD` env var; a random password is
+generated and printed when the var is unset), all permissions, and the Admin
+role. It is idempotent — safe to run repeatedly.
 
 ## Testing
 

@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, date, uuid, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, date, uuid, boolean, decimal } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { companies } from "../core/companies.js";
 import { employees } from "./employees.js";
@@ -13,7 +13,7 @@ export const employeeContracts = pgTable("employee_contracts", {
   probationEndDate: date("probation_end_date"),
   position: text("position"),
   department: text("department"),
-  salary: text("salary"),
+  salary: decimal("salary", { precision: 19, scale: 4 }),
   salaryFrequency: text("salary_frequency").default("monthly"),
   workingHours: text("working_hours"),
   terms: text("terms"),

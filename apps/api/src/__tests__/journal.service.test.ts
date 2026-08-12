@@ -66,6 +66,7 @@ function makeFakes() {
   const applyCalls: ApplyCall[] = [];
 
   const journalRepo = {
+    withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
     findById: async (id: string) => entries.find((e) => e.id === id) ?? null,
     findLinesByEntryId: async (entryId: string) => lines.filter((l) => l.journalEntryId === entryId),
     findByCompanyId: async () => [],
@@ -305,6 +306,21 @@ describe("JournalService", () => {
       { companyId: COMPANY, accountId: "a1", periodId: "p1", debit: "-100.0000", credit: "0.0000", isDebitNormal: true },
       { companyId: COMPANY, accountId: "a2", periodId: "p1", debit: "0.0000", credit: "-100.0000", isDebitNormal: false },
     ]);
+  });
+
+  test("void rejects an entry in a closed period", async () => {
+    const { service, journalRepo, entries } = makeFakes();
+    const created = await service.create({
+      companyId: COMPANY,
+      userId: USER,
+      date: "2026-03-01",
+      type: "general",
+      lines: validLines(),
+    });
+    await service.post(created.id, COMPANY);
+    await journalRepo.update(created.id, { periodId: "p2" });
+    await expect(service.void(created.id, COMPANY, USER, "too late")).rejects.toThrow("closed period");
+    expect(entries[0].status).toBe("posted");
   });
 
   test("getById hides entries of another company", async () => {

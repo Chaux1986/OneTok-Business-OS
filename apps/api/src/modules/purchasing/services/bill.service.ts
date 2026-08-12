@@ -2,13 +2,22 @@ import { NotFoundError, BadRequestError } from "@onetok/shared";
 import type { BillRepository } from "../repositories/bill.repository.js";
 import type { SupplierRepository } from "../repositories/supplier.repository.js";
 import type { CreateBillDtoType } from "../dto/bill.dto.js";
-import { addDecimal, divDecimal, mulDecimal, subDecimal } from "../../accounting/money.js";
+import { addDecimal, divDecimal, mulDecimal, subDecimal, isZeroDecimal } from "../../accounting/money.js";
+import type { AccountRepository } from "../../accounting/repositories/account.repository.js";
+import type { PostingEngineService } from "../../accounting/services/posting-engine.service.js";
+
+
+const AP_ACCOUNT_CODE = "2000";
+const PURCHASES_ACCOUNT_CODE = "5100";
+const GST_PAID_ACCOUNT_CODE = "1200";
 
 
 export class BillService {
   constructor(
     private readonly repo: BillRepository,
     private readonly supplierRepo: SupplierRepository,
+    private readonly accountRepo?: AccountRepository,
+    private readonly postingEngine?: PostingEngineService,
   ) {}
 
   async list(companyId: string, options?: { status?: string }) {
@@ -81,11 +90,60 @@ export class BillService {
     return this.getById(bill.id, data.companyId);
   }
 
-  async post(id: string, companyId: string) {
+  async post(id: string, companyId: string, userId: string) {
     const bill = await this.repo.findById(id);
     if (!bill || bill.companyId !== companyId) throw new NotFoundError("Bill not found");
-    const updated = await this.repo.updateStatusIf(id, "draft", "posted");
-    if (!updated) throw new BadRequestError("Only draft bills can be posted");
+
+    const accountRepo = this.accountRepo;
+    const postingEngine = this.postingEngine;
+
+    if (!accountRepo || !postingEngine) {
+      const updated = await this.repo.updateStatusIf(id, "draft", "posted");
+      if (!updated) throw new BadRequestError("Only draft bills can be posted");
+      return this.getById(id, companyId);
+    }
+
+    await this.repo.withTransaction(async (tx) => {
+      const updated = await this.repo.updateStatusIf(id, "draft", "posted", tx);
+      if (!updated) throw new BadRequestError("Only draft bills can be posted");
+
+      const apAccount = await accountRepo.findByCodeAndCompany(AP_ACCOUNT_CODE, companyId, tx);
+      const purchasesAccount = await accountRepo.findByCodeAndCompany(PURCHASES_ACCOUNT_CODE, companyId, tx);
+      const taxAccount = await accountRepo.findByCodeAndCompany(GST_PAID_ACCOUNT_CODE, companyId, tx);
+
+      if (!apAccount) {
+        throw new NotFoundError(`Accounts Payable account (${AP_ACCOUNT_CODE}) not found. Create it in the chart of accounts before posting bills.`);
+      }
+      if (!purchasesAccount) {
+        throw new NotFoundError(`Purchases account (${PURCHASES_ACCOUNT_CODE}) not found. Create it in the chart of accounts before posting bills.`);
+      }
+
+      const lines: { accountId: string; debit: string; credit: string; description?: string }[] = [
+        { accountId: purchasesAccount.id, debit: String(bill.subtotal), credit: "0", description: "Purchases" },
+        { accountId: apAccount.id, debit: "0", credit: String(bill.total), description: "Accounts Payable" },
+      ];
+
+      const tax = String(bill.taxAmount);
+      if (!isZeroDecimal(tax)) {
+        if (!taxAccount) {
+          throw new NotFoundError(`GST Paid account (${GST_PAID_ACCOUNT_CODE}) not found. Create it in the chart of accounts before posting bills.`);
+        }
+        lines.push({ accountId: taxAccount.id, debit: tax, credit: "0", description: "GST Paid" });
+      }
+
+      const entry = await postingEngine.createAndPost({
+        companyId,
+        userId,
+        date: String(bill.date),
+        type: "purchases",
+        description: `Supplier bill ${bill.number}`,
+        reference: bill.number,
+        lines,
+      }, tx);
+
+      await this.repo.update(id, { journalEntryId: entry.id }, tx);
+    });
+
     return this.getById(id, companyId);
   }
 

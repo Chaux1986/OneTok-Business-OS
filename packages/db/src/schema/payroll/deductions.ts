@@ -1,5 +1,6 @@
 import { pgTable, uuid, varchar, text, decimal, timestamp, boolean, index } from "drizzle-orm/pg-core";
 import { employees } from "./employees.js";
+import { companies } from "../core/companies.js";
 
 export const deductions = pgTable("deductions", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -20,8 +21,7 @@ export const deductions = pgTable("deductions", {
 
 export const deductionTypes = pgTable("deduction_types", {
   id: uuid("id").defaultRandom().primaryKey(),
-  companyId: uuid("company_id").notNull(),
-  name: varchar("name", { length: 100 }).notNull(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),  name: varchar("name", { length: 100 }).notNull(),
   category: varchar("category", { length: 30 }).notNull(),
   isMandatory: boolean("is_mandatory").notNull().default(false),
   isPercentage: boolean("is_percentage").notNull().default(false),

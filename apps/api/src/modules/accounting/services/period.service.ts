@@ -45,52 +45,68 @@ export class PeriodService {
     if (!period || period.companyId !== companyId) throw new NotFoundError("Accounting period not found");
     if (period.status === "closed") throw new ConflictError("Period is already closed");
 
-    if (this.journalRepo && this.accountRepo && this.balanceRepo && this.postingEngine) {
-      const unposted = await this.journalRepo.findByCompanyId(companyId, { status: "draft", fromDate: period.startDate, toDate: period.endDate });
-      if (unposted.length > 0) throw new BadRequestError("Cannot close period: there are unposted journal entries");
+    const startDate = period.startDate;
+    const endDate = period.endDate;
+    const periodName = period.name;
 
-      const incomeTypes = ["income", "other_income"];
-      const expenseTypes = ["expense", "cogs", "other_expense"];
-      const tempAccounts = await this.accountRepo.findByCompanyId(companyId);
-      const incomeAccounts = tempAccounts.filter((a) => incomeTypes.includes(a.type));
-      const expenseAccounts = tempAccounts.filter((a) => expenseTypes.includes(a.type));
-      const retainedEarningsAccount = tempAccounts.find((a) => a.type === "equity" && a.code === "300");
-      if (!retainedEarningsAccount) throw new BadRequestError("Retained earnings account (code 300) not found. Create it first.");
+    const journalRepo = this.journalRepo;
+    const accountRepo = this.accountRepo;
+    const balanceRepo = this.balanceRepo;
+    const postingEngine = this.postingEngine;
 
-      const balances = await this.balanceRepo.findByCompanyIdAndPeriod(companyId, id);
-      const totalIncome = balances.filter((b) => incomeAccounts.some((ia) => ia.id === b.accountId))
-        .reduce((sum, b) => addDecimal(sum, subDecimal(String(b.closingCredit), String(b.closingDebit))), "0");
-      const totalExpenses = balances.filter((b) => expenseAccounts.some((ea) => ea.id === b.accountId))
-        .reduce((sum, b) => addDecimal(sum, subDecimal(String(b.closingDebit), String(b.closingCredit))), "0");
-      const netIncome = subDecimal(totalIncome, totalExpenses);
+    if (journalRepo && accountRepo && balanceRepo && postingEngine) {
+      return this.periodRepo.withTransaction(async (tx) => {
+        const latest = await this.periodRepo.findById(id, tx);
+        if (!latest || latest.status === "closed") throw new ConflictError("Period is already closed");
 
-      const closingLines: { accountId: string; debit: string; credit: string }[] = [];
-      for (const ia of incomeAccounts) {
-        const bal = balances.find((b) => b.accountId === ia.id);
-        const amount = bal ? subDecimal(String(bal.closingCredit), String(bal.closingDebit)) : "0";
-        if (isPositive(amount)) {
-          closingLines.push({ accountId: ia.id, debit: amount, credit: "0" });
+        const unposted = await journalRepo.findByCompanyId(companyId, { status: "draft", fromDate: startDate, toDate: endDate });
+        if (unposted.length > 0) throw new BadRequestError("Cannot close period: there are unposted journal entries");
+
+        const incomeTypes = ["income", "other_income"];
+        const expenseTypes = ["expense", "cogs", "other_expense"];
+        const tempAccounts = await accountRepo.findByCompanyId(companyId);
+        const incomeAccounts = tempAccounts.filter((a) => incomeTypes.includes(a.type));
+        const expenseAccounts = tempAccounts.filter((a) => expenseTypes.includes(a.type));
+        const retainedEarningsAccount = tempAccounts.find((a) => a.type === "equity" && a.code === "300");
+        if (!retainedEarningsAccount) throw new BadRequestError("Retained earnings account (code 300) not found. Create it first.");
+
+        const balances = await balanceRepo.findByCompanyIdAndPeriod(companyId, id);
+        const totalIncome = balances.filter((b) => incomeAccounts.some((ia) => ia.id === b.accountId))
+          .reduce((sum, b) => addDecimal(sum, subDecimal(String(b.closingCredit), String(b.closingDebit))), "0");
+        const totalExpenses = balances.filter((b) => expenseAccounts.some((ea) => ea.id === b.accountId))
+          .reduce((sum, b) => addDecimal(sum, subDecimal(String(b.closingDebit), String(b.closingCredit))), "0");
+        const netIncome = subDecimal(totalIncome, totalExpenses);
+
+        const closingLines: { accountId: string; debit: string; credit: string }[] = [];
+        for (const ia of incomeAccounts) {
+          const bal = balances.find((b) => b.accountId === ia.id);
+          const amount = bal ? subDecimal(String(bal.closingCredit), String(bal.closingDebit)) : "0";
+          if (isPositive(amount)) {
+            closingLines.push({ accountId: ia.id, debit: amount, credit: "0" });
+          }
         }
-      }
-      for (const ea of expenseAccounts) {
-        const bal = balances.find((b) => b.accountId === ea.id);
-        const amount = bal ? subDecimal(String(bal.closingDebit), String(bal.closingCredit)) : "0";
-        if (isPositive(amount)) {
-          closingLines.push({ accountId: ea.id, credit: amount, debit: "0" });
+        for (const ea of expenseAccounts) {
+          const bal = balances.find((b) => b.accountId === ea.id);
+          const amount = bal ? subDecimal(String(bal.closingDebit), String(bal.closingCredit)) : "0";
+          if (isPositive(amount)) {
+            closingLines.push({ accountId: ea.id, credit: amount, debit: "0" });
+          }
         }
-      }
-      if (netIncome !== "0.0000") {
-        if (netIncome.startsWith("-")) {
-          closingLines.push({ accountId: retainedEarningsAccount.id, debit: absDecimal(netIncome), credit: "0" });
-        } else {
-          closingLines.push({ accountId: retainedEarningsAccount.id, debit: "0", credit: netIncome });
+        if (netIncome !== "0.0000") {
+          if (netIncome.startsWith("-")) {
+            closingLines.push({ accountId: retainedEarningsAccount.id, debit: absDecimal(netIncome), credit: "0" });
+          } else {
+            closingLines.push({ accountId: retainedEarningsAccount.id, debit: "0", credit: netIncome });
+          }
         }
-      }
 
-      await this.postingEngine.createAndPost({
-        companyId, userId: closedBy, date: period.endDate,
-        type: "closing", description: `Closing entries for period ${period.name}`,
-        lines: closingLines,
+        await postingEngine.createAndPost({
+          companyId, userId: closedBy, date: endDate,
+          type: "closing", description: `Closing entries for period ${periodName}`,
+          lines: closingLines,
+        }, tx);
+
+        return this.periodRepo.update(id, { status: "closed", closedAt: new Date(), closedBy }, tx);
       });
     }
 

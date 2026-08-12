@@ -35,6 +35,14 @@ import {
 } from "../money.js";
 
 
+type Tx =
+  Parameters<
+    Parameters<
+      typeof import("@onetok/db").db.transaction
+    >[0]
+  >[0];
+
+
 export class JournalService {
 
 
@@ -97,10 +105,11 @@ export class JournalService {
   async getById(
     id: string,
     companyId: string,
+    tx?: Tx,
   ) {
 
     const entry =
-      await this.journalRepo.findById(id);
+      await this.journalRepo.findById(id, tx);
 
 
     if (
@@ -118,6 +127,7 @@ export class JournalService {
     const lines =
       await this.journalRepo.findLinesByEntryId(
         id,
+        tx,
       );
 
 
@@ -132,6 +142,7 @@ export class JournalService {
       companyId: string;
       userId: string;
     },
+    tx?: Tx,
   ) {
 
     this.validateLines(
@@ -145,6 +156,7 @@ export class JournalService {
     await this.assertAccountsInCompany(
       data.lines.map((l) => l.accountId),
       data.companyId,
+      tx,
     );
 
 
@@ -152,44 +164,100 @@ export class JournalService {
       await this.periodRepo.findOpenPeriodForDate(
         data.companyId,
         data.date,
+        tx,
       );
 
 
-    const number =
-      await this.journalRepo.getNextNumber(
+    const runCreate =
+      async (client: Tx) => {
+
+        const number =
+          await this.journalRepo.getNextNumber(
+            data.companyId,
+            data.type,
+            client,
+          );
+
+        const created =
+          await this.journalRepo.create({
+            companyId: data.companyId,
+            periodId: period?.id || null,
+            number,
+            date: data.date,
+            type: data.type,
+            status: "draft",
+            description: data.description || null,
+            reference: data.reference || null,
+            createdBy: data.userId,
+          }, client);
+
+        await this.journalRepo.createLines(
+          data.lines.map((line) => ({
+            journalEntryId: created.id,
+            accountId: line.accountId,
+            debit: line.debit,
+            credit: line.credit,
+            description: line.description || null,
+          })),
+          client,
+        );
+
+        return created;
+
+      };
+
+
+    if (tx) {
+
+      const entry = await runCreate(tx);
+
+      return this.getById(
+        entry.id,
         data.companyId,
-        data.type,
+        tx,
       );
 
-
-    const entry =
-      await this.journalRepo.create({
-        companyId: data.companyId,
-        periodId: period?.id || null,
-        number,
-        date: data.date,
-        type: data.type,
-        status: "draft",
-        description: data.description || null,
-        reference: data.reference || null,
-        createdBy: data.userId,
-      });
+    }
 
 
-    await this.journalRepo.createLines(
-      data.lines.map((line) => ({
-        journalEntryId: entry.id,
-        accountId: line.accountId,
-        debit: line.debit,
-        credit: line.credit,
-        description: line.description || null,
-      })),
-    );
+    for (let attempt = 0; attempt < 3; attempt++) {
+
+      try {
+
+        const entry =
+          await this.journalRepo.withTransaction(
+            runCreate,
+          );
+
+        return this.getById(
+          entry.id,
+          data.companyId,
+        );
+
+      } catch (error) {
+
+        const code =
+          (error as { code?: string }).code;
+
+        if (
+          code === "23505" &&
+          attempt < 2
+        ) {
+
+          continue;
+
+        }
 
 
-    return this.getById(
-      entry.id,
-      data.companyId,
+        throw error;
+
+      }
+
+    }
+
+
+    throw new Error(
+      "Failed to create journal entry: could not allocate a unique number",
     );
 
   }
@@ -199,10 +267,11 @@ export class JournalService {
   async post(
     id: string,
     companyId: string,
+    tx?: Tx,
   ) {
 
     const entry =
-      await this.journalRepo.findById(id);
+      await this.journalRepo.findById(id, tx);
 
 
     if (
@@ -235,117 +304,122 @@ export class JournalService {
     }
 
 
-    const period =
-      await this.periodRepo.findById(
-        entry.periodId,
-      );
+    const periodId = entry.periodId;
 
+    const runPost =
+      async (client: Tx) => {
 
-    if (
-      !period ||
-      period.status !== "open"
-    ) {
-
-      throw new BadRequestError(
-        "Cannot post to a closed period",
-      );
-
-    }
-
-
-    const lines =
-      await this.journalRepo.findLinesByEntryId(
-        id,
-      );
-
-
-    this.validateLines(lines.map((l) => ({
-      accountId: l.accountId,
-      debit: String(l.debit),
-      credit: String(l.credit),
-    })));
-
-
-    const accounts =
-      await this.assertAccountsInCompany(
-        lines.map((l) => l.accountId),
-        companyId,
-      );
-
-
-    for (const line of lines) {
-
-      const account =
-        accounts.find(
-          (a) => a.id === line.accountId,
-        );
-
-      if (!account) continue;
-
-      if (!account.isActive) {
-
-        throw new BadRequestError(
-          `Account ${account.code} is inactive`,
-        );
-
-      }
-
-    }
-
-
-    const claimed =
-      await this.journalRepo.markPosted(id);
-
-
-    if (!claimed) {
-
-      throw new BadRequestError(
-        "Only draft entries can be posted",
-      );
-
-    }
-
-
-    try {
-
-      for (const line of lines) {
-
-        const account =
-          accounts.find(
-            (a) => a.id === line.accountId,
+        const period =
+          await this.periodRepo.findById(
+            periodId,
+            client,
           );
 
-        if (!account) continue;
 
-        await this.balanceRepo.applyActivity({
-          companyId,
-          accountId: line.accountId,
-          periodId: entry.periodId,
-          debit: String(line.debit),
-          credit: String(line.credit),
-          isDebitNormal:
-            this.isDebitNormalBalance(
-              account.type,
-            ),
-        });
+        if (
+          !period ||
+          period.status !== "open"
+        ) {
 
-      }
+          throw new BadRequestError(
+            "Cannot post to a closed period",
+          );
 
-    } catch (error) {
+        }
 
-      await this.journalRepo.update(id, {
-        status: "draft",
-        postedAt: null,
-      }).catch(() => undefined);
 
-      throw error;
+        const lines =
+          await this.journalRepo.findLinesByEntryId(
+            id,
+            client,
+          );
 
-    }
+
+        this.validateLines(
+          lines.map((l) => ({
+            accountId: l.accountId,
+            debit: String(l.debit),
+            credit: String(l.credit),
+          })),
+        );
+
+
+        const accounts =
+          await this.assertAccountsInCompany(
+            lines.map((l) => l.accountId),
+            companyId,
+            client,
+          );
+
+
+        for (const line of lines) {
+
+          const account =
+            accounts.find(
+              (a) => a.id === line.accountId,
+            );
+
+          if (!account) continue;
+
+          if (!account.isActive) {
+
+            throw new BadRequestError(
+              `Account ${account.code} is inactive`,
+            );
+
+          }
+
+        }
+
+
+        const claimed =
+          await this.journalRepo.markPosted(
+            id,
+            client,
+          );
+
+
+        if (!claimed) {
+
+          throw new BadRequestError(
+            "Only draft entries can be posted",
+          );
+
+        }
+
+
+        for (const line of lines) {
+
+          const account =
+            accounts.find(
+              (a) => a.id === line.accountId,
+            );
+
+          if (!account) continue;
+
+          await this.balanceRepo.applyActivity({
+            companyId,
+            accountId: line.accountId,
+            periodId,
+            debit: String(line.debit),
+            credit: String(line.credit),
+            isDebitNormal:
+              this.isDebitNormalBalance(
+                account.type,
+              ),
+          }, client);
+
+        }
+
+      };
+
+    await this.runInTx(runPost, tx);
 
 
     return this.getById(
       id,
       companyId,
+      tx,
     );
 
   }
@@ -393,73 +467,88 @@ export class JournalService {
     }
 
 
-    const lines =
-      await this.journalRepo.findLinesByEntryId(
-        id,
-      );
+    const periodId = entry.periodId;
 
+    await this.journalRepo.withTransaction(
+      async (tx) => {
 
-    const accounts =
-      await this.assertAccountsInCompany(
-        lines.map((l) => l.accountId),
-        companyId,
-      );
-
-
-    const claimed =
-      await this.journalRepo.markVoided(
-        id,
-        userId,
-        reason,
-      );
-
-
-    if (!claimed) {
-
-      throw new BadRequestError(
-        "Only posted entries can be voided",
-      );
-
-    }
-
-
-    try {
-
-      for (const line of lines) {
-
-        const account =
-          accounts.find(
-            (a) => a.id === line.accountId,
+        const period =
+          await this.periodRepo.findById(
+            periodId,
+            tx,
           );
 
-        if (!account) continue;
 
-        await this.balanceRepo.applyActivity({
-          companyId,
-          accountId: line.accountId,
-          periodId: entry.periodId,
-          debit: negateDecimal(String(line.debit)),
-          credit: negateDecimal(String(line.credit)),
-          isDebitNormal:
-            this.isDebitNormalBalance(
-              account.type,
-            ),
-        });
+        if (
+          !period ||
+          period.status === "closed"
+        ) {
 
-      }
+          throw new BadRequestError(
+            "Cannot void an entry in a closed period",
+          );
 
-    } catch (error) {
+        }
 
-      await this.journalRepo.update(id, {
-        status: "posted",
-        voidedAt: null,
-        voidedBy: null,
-        voidReason: null,
-      }).catch(() => undefined);
 
-      throw error;
+        const lines =
+          await this.journalRepo.findLinesByEntryId(
+            id,
+            tx,
+          );
 
-    }
+
+        const accounts =
+          await this.assertAccountsInCompany(
+            lines.map((l) => l.accountId),
+            companyId,
+            tx,
+          );
+
+
+        const claimed =
+          await this.journalRepo.markVoided(
+            id,
+            userId,
+            reason,
+            tx,
+          );
+
+
+        if (!claimed) {
+
+          throw new BadRequestError(
+            "Only posted entries can be voided",
+          );
+
+        }
+
+
+        for (const line of lines) {
+
+          const account =
+            accounts.find(
+              (a) => a.id === line.accountId,
+            );
+
+          if (!account) continue;
+
+          await this.balanceRepo.applyActivity({
+            companyId,
+            accountId: line.accountId,
+            periodId,
+            debit: negateDecimal(String(line.debit)),
+            credit: negateDecimal(String(line.credit)),
+            isDebitNormal:
+              this.isDebitNormalBalance(
+                account.type,
+              ),
+          }, tx);
+
+        }
+
+      },
+    );
 
 
     return this.getById(id, companyId);
@@ -471,6 +560,7 @@ export class JournalService {
   private async assertAccountsInCompany(
     accountIds: string[],
     companyId: string,
+    tx?: Tx,
   ) {
 
     const uniqueIds =
@@ -480,9 +570,8 @@ export class JournalService {
       await this.accountRepo.findByIdsInCompany(
         uniqueIds,
         companyId,
-      );
-
-    const foundIds =
+        tx,
+      );    const foundIds =
       new Set(accounts.map((a) => a.id));
 
     const missing =
@@ -577,6 +666,23 @@ export class JournalService {
       );
 
     }
+
+  }
+
+
+  private async runInTx<T>(
+    fn: (tx: Tx) => Promise<T>,
+    tx?: Tx,
+  ): Promise<T> {
+
+    if (tx) {
+
+      return fn(tx);
+
+    }
+
+
+    return this.journalRepo.withTransaction(fn);
 
   }
 

@@ -2,7 +2,21 @@ import { db, bills, billLines } from "@onetok/db";
 import { eq, and, asc, desc, sql } from "drizzle-orm";
 
 
+type Tx =
+  Parameters<
+    Parameters<typeof db.transaction>[0]
+  >[0];
+
+
 export class BillRepository {
+  async withTransaction<T>(
+    fn: (tx: Tx) => Promise<T>,
+  ): Promise<T> {
+
+    return db.transaction(fn);
+
+  }
+
   async findById(id: string) {
     const [row] = await db.select().from(bills).where(eq(bills.id, id)).limit(1);
     return row ?? null;
@@ -37,8 +51,9 @@ export class BillRepository {
     return row;
   }
 
-  async update(id: string, data: Partial<typeof bills.$inferInsert>) {
-    const [row] = await db.update(bills).set(data).where(eq(bills.id, id)).returning();
+  async update(id: string, data: Partial<typeof bills.$inferInsert>, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(bills).set(data).where(eq(bills.id, id)).returning();
     return row ?? null;
   }
 
@@ -47,8 +62,9 @@ export class BillRepository {
     return row ?? null;
   }
 
-  async updateStatusIf(id: string, fromStatus: string, toStatus: string) {
-    const [row] = await db.update(bills)
+  async updateStatusIf(id: string, fromStatus: string, toStatus: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(bills)
       .set({ status: toStatus })
       .where(and(eq(bills.id, id), eq(bills.status, fromStatus)))
       .returning();

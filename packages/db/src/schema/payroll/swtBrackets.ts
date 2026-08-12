@@ -1,8 +1,9 @@
 import { pgTable, uuid, varchar, decimal, timestamp, boolean, integer } from "drizzle-orm/pg-core";
+import { companies } from "../core/companies.js";
 
 export const swtBrackets = pgTable("swt_brackets", {
   id: uuid("id").defaultRandom().primaryKey(),
-  companyId: uuid("company_id").notNull(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
   bracketOrder: integer("bracket_order").notNull(),
   fromAmount: decimal("from_amount", { precision: 19, scale: 4 }).notNull().default("0"),
   toAmount: decimal("to_amount", { precision: 19, scale: 4 }).notNull().default("999999"),

@@ -1,0 +1,11 @@
+ALTER TABLE "training_courses" ALTER COLUMN "cost" SET DATA TYPE numeric(19, 4) USING "cost"::numeric;--> statement-breakpoint
+ALTER TABLE "employee_contracts" ALTER COLUMN "salary" SET DATA TYPE numeric(19, 4) USING "salary"::numeric;--> statement-breakpoint
+ALTER TABLE "annual_returns" ADD CONSTRAINT "annual_returns_company_id_companies_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."companies"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "annual_returns" ADD CONSTRAINT "annual_returns_submitted_by_users_id_fk" FOREIGN KEY ("submitted_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "irc_tax_records" ADD CONSTRAINT "irc_tax_records_company_id_companies_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."companies"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "irc_tax_records" ADD CONSTRAINT "irc_tax_records_submitted_by_users_id_fk" FOREIGN KEY ("submitted_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "withholding_tax_records" ADD CONSTRAINT "withholding_tax_records_company_id_companies_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."companies"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "withholding_tax_records" ADD CONSTRAINT "withholding_tax_records_supplier_id_suppliers_id_fk" FOREIGN KEY ("supplier_id") REFERENCES "public"."suppliers"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "deduction_types" ADD CONSTRAINT "deduction_types_company_id_companies_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."companies"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "swt_brackets" ADD CONSTRAINT "swt_brackets_company_id_companies_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."companies"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "super_funds" ADD CONSTRAINT "super_funds_company_id_companies_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."companies"("id") ON DELETE cascade ON UPDATE no action;
