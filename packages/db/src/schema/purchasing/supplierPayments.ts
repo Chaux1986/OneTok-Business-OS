@@ -94,6 +94,21 @@ export const supplierPayments = pgTable(
     ),
 
 
+    voidedAt: timestamp("voided_at", {
+      withTimezone: true,
+    }),
+
+
+    voidedBy: uuid("voided_by")
+      .references(
+        () => users.id,
+        { onDelete: "set null" },
+      ),
+
+
+    voidReason: text("void_reason"),
+
+
     createdBy: uuid("created_by")
       .references(
         () => users.id,

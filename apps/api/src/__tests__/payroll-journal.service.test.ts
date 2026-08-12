@@ -199,8 +199,10 @@ describe("PayrollJournalService", () => {
       expect(recap.posted).toBe(true);
       expect(recap.matches).toBe(true);
       expect(recap.issues).toEqual([]);
-      expect(recap.journal).toMatchObject({ id: "je-payroll", number: "JE-000010", status: "posted", reference: "Jan Pay" });
-      expect(recap.journal.lines).toHaveLength(4);
+      const journal = recap.journal;
+      expect(journal).not.toBeNull();
+      expect(journal).toMatchObject({ id: "je-payroll", number: "JE-000010", status: "posted", reference: "Jan Pay" });
+      expect(journal!.lines).toHaveLength(4);
     });
 
     test("flags amount mismatches against the payslip totals", async () => {

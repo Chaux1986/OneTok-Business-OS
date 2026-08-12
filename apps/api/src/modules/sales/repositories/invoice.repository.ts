@@ -135,6 +135,18 @@ export class InvoiceRepository {
     return row ?? null;
   }
 
+  async reversePayment(id: string, companyId: string, amount: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(invoices)
+      .set({
+        amountPaid: sql`GREATEST(${invoices.amountPaid}::numeric - ${amount}::numeric, 0)`,
+        status: sql`CASE WHEN ${invoices.amountPaid}::numeric - ${amount}::numeric <= 0 THEN 'posted' WHEN ${invoices.amountPaid}::numeric - ${amount}::numeric >= ${invoices.total}::numeric THEN 'paid' ELSE 'posted' END`,
+      })
+      .where(and(eq(invoices.id, id), eq(invoices.companyId, companyId)))
+      .returning();
+    return row ?? null;
+  }
+
 
   async createLines(lines: typeof invoiceLines.$inferInsert[]) {
     return db.insert(invoiceLines).values(lines).returning();

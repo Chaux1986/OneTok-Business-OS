@@ -1,5 +1,5 @@
 import { db, supplierPayments } from "@onetok/db";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, isNull, desc, sql } from "drizzle-orm";
 
 
 type Tx =
@@ -15,8 +15,9 @@ export class SupplierPaymentRepository {
     return db.transaction(fn);
   }
 
-  async findById(id: string) {
-    const [row] = await db.select().from(supplierPayments).where(eq(supplierPayments.id, id)).limit(1);
+  async findById(id: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.select().from(supplierPayments).where(eq(supplierPayments.id, id)).limit(1);
     return row ?? null;
   }
 
@@ -39,6 +40,19 @@ export class SupplierPaymentRepository {
   async update(id: string, data: Partial<typeof supplierPayments.$inferInsert>, tx?: Tx) {
     const client = tx ?? db;
     const [row] = await client.update(supplierPayments).set(data).where(eq(supplierPayments.id, id)).returning();
+    return row ?? null;
+  }
+
+  async markVoided(id: string, data: { voidedBy: string; voidReason: string | null }, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(supplierPayments)
+      .set({
+        voidedAt: new Date(),
+        voidedBy: data.voidedBy,
+        voidReason: data.voidReason,
+      })
+      .where(and(eq(supplierPayments.id, id), isNull(supplierPayments.voidedAt)))
+      .returning();
     return row ?? null;
   }
 

@@ -6,6 +6,7 @@ import {
 import {
   eq,
   and,
+  isNull,
   desc,
   sql,
 } from "drizzle-orm";
@@ -29,8 +30,9 @@ export class ReceiptRepository {
   }
 
 
-  async findById(id: string) {
-    const [row] = await db.select().from(receipts).where(eq(receipts.id, id)).limit(1);
+  async findById(id: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.select().from(receipts).where(eq(receipts.id, id)).limit(1);
     return row ?? null;
   }
 
@@ -60,6 +62,19 @@ export class ReceiptRepository {
   async update(id: string, data: Partial<typeof receipts.$inferInsert>, tx?: Tx) {
     const client = tx ?? db;
     const [row] = await client.update(receipts).set(data).where(eq(receipts.id, id)).returning();
+    return row ?? null;
+  }
+
+  async markVoided(id: string, data: { voidedBy: string; voidReason: string | null }, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(receipts)
+      .set({
+        voidedAt: new Date(),
+        voidedBy: data.voidedBy,
+        voidReason: data.voidReason,
+      })
+      .where(and(eq(receipts.id, id), isNull(receipts.voidedAt)))
+      .returning();
     return row ?? null;
   }
 

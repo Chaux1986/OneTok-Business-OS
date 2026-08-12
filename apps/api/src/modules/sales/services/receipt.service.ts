@@ -3,6 +3,7 @@ import type { ReceiptRepository } from "../repositories/receipt.repository.js";
 import type { CustomerRepository } from "../repositories/customer.repository.js";
 import type { InvoiceRepository } from "../repositories/invoice.repository.js";
 import type { AccountRepository } from "../../accounting/repositories/account.repository.js";
+import type { JournalEntryRepository } from "../../accounting/repositories/journal-entry.repository.js";
 import type { PostingEngineService } from "../../accounting/services/posting-engine.service.js";
 import { z } from "zod";
 import { CreateReceiptDto } from "../dto/invoice.dto.js";
@@ -19,6 +20,7 @@ export class ReceiptService {
     private readonly invoiceRepo: InvoiceRepository,
     private readonly accountRepo?: AccountRepository,
     private readonly postingEngine?: PostingEngineService,
+    private readonly journalEntryRepo?: JournalEntryRepository,
   ) {}
 
   async list(companyId: string, customerId?: string) {
@@ -113,5 +115,58 @@ export class ReceiptService {
     });
 
     return created;
+  }
+
+  async void(id: string, companyId: string, userId: string, reason?: string) {
+    const receipt = await this.repo.findById(id);
+    if (!receipt || receipt.companyId !== companyId) throw new NotFoundError("Receipt not found");
+
+    const postingEngine = this.postingEngine;
+    const journalEntryRepo = this.journalEntryRepo;
+
+    if (!postingEngine || !journalEntryRepo) {
+      const updated = await this.repo.markVoided(id, { voidedBy: userId, voidReason: reason ?? null });
+      if (!updated) throw new BadRequestError("Receipt is already voided");
+      return this.getById(id, companyId);
+    }
+
+    await this.repo.withTransaction(async (tx) => {
+      const current = await this.repo.findById(id, tx);
+      if (!current || current.companyId !== companyId) throw new NotFoundError("Receipt not found");
+      if (current.voidedAt) throw new BadRequestError("Receipt is already voided");
+
+      if (!current.journalEntryId) {
+        throw new BadRequestError("Cannot void a receipt that has no journal entry");
+      }
+
+      const original = await journalEntryRepo.findById(current.journalEntryId, tx);
+      if (!original) throw new NotFoundError("Original journal entry not found");
+      if (original.status !== "posted") throw new BadRequestError("Cannot void: original journal entry is not posted");
+
+      const lines = await journalEntryRepo.findLinesByEntryId(original.id, tx);
+      await postingEngine.createAndPost({
+        companyId,
+        userId,
+        date: new Date().toISOString().slice(0, 10),
+        type: "receipt_void",
+        description: `Void of receipt ${current.number} — reverses journal entry ${original.number}`,
+        reference: current.number,
+        lines: lines.map((l) => ({
+          accountId: l.accountId,
+          debit: String(l.credit),
+          credit: String(l.debit),
+          description: l.description ?? undefined,
+        })),
+      }, tx);
+
+      if (current.invoiceId) {
+        await this.invoiceRepo.reversePayment(current.invoiceId, companyId, String(current.amount), tx);
+      }
+
+      const updated = await this.repo.markVoided(id, { voidedBy: userId, voidReason: reason ?? null }, tx);
+      if (!updated) throw new BadRequestError("Receipt is already voided");
+    });
+
+    return this.getById(id, companyId);
   }
 }

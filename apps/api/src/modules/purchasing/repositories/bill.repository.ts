@@ -98,6 +98,18 @@ export class BillRepository {
     return row ?? null;
   }
 
+  async reversePayment(id: string, companyId: string, amount: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(bills)
+      .set({
+        amountPaid: sql`GREATEST(${bills.amountPaid}::numeric - ${amount}::numeric, 0)`,
+        status: sql`CASE WHEN ${bills.amountPaid}::numeric - ${amount}::numeric <= 0 THEN 'posted' WHEN ${bills.amountPaid}::numeric - ${amount}::numeric >= ${bills.total}::numeric THEN 'paid' ELSE 'posted' END`,
+      })
+      .where(and(eq(bills.id, id), eq(bills.companyId, companyId)))
+      .returning();
+    return row ?? null;
+  }
+
   async createLines(lines: typeof billLines.$inferInsert[]) {
     return db.insert(billLines).values(lines).returning();
   }

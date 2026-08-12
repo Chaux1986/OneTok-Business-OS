@@ -3,6 +3,7 @@ import type { SupplierPaymentRepository } from "../repositories/supplier-payment
 import type { SupplierRepository } from "../repositories/supplier.repository.js";
 import type { BillRepository } from "../repositories/bill.repository.js";
 import type { AccountRepository } from "../../accounting/repositories/account.repository.js";
+import type { JournalEntryRepository } from "../../accounting/repositories/journal-entry.repository.js";
 import type { PostingEngineService } from "../../accounting/services/posting-engine.service.js";
 import { z } from "zod";
 import { CreateSupplierPaymentDto } from "../dto/bill.dto.js";
@@ -19,6 +20,7 @@ export class SupplierPaymentService {
     private readonly billRepo: BillRepository,
     private readonly accountRepo?: AccountRepository,
     private readonly postingEngine?: PostingEngineService,
+    private readonly journalEntryRepo?: JournalEntryRepository,
   ) {}
 
   async list(companyId: string) {
@@ -117,5 +119,58 @@ export class SupplierPaymentService {
     });
 
     return created;
+  }
+
+  async void(id: string, companyId: string, userId: string, reason?: string) {
+    const payment = await this.repo.findById(id);
+    if (!payment || payment.companyId !== companyId) throw new NotFoundError("Supplier payment not found");
+
+    const postingEngine = this.postingEngine;
+    const journalEntryRepo = this.journalEntryRepo;
+
+    if (!postingEngine || !journalEntryRepo) {
+      const updated = await this.repo.markVoided(id, { voidedBy: userId, voidReason: reason ?? null });
+      if (!updated) throw new BadRequestError("Supplier payment is already voided");
+      return this.getById(id, companyId);
+    }
+
+    await this.repo.withTransaction(async (tx) => {
+      const current = await this.repo.findById(id, tx);
+      if (!current || current.companyId !== companyId) throw new NotFoundError("Supplier payment not found");
+      if (current.voidedAt) throw new BadRequestError("Supplier payment is already voided");
+
+      if (!current.journalEntryId) {
+        throw new BadRequestError("Cannot void a supplier payment that has no journal entry");
+      }
+
+      const original = await journalEntryRepo.findById(current.journalEntryId, tx);
+      if (!original) throw new NotFoundError("Original journal entry not found");
+      if (original.status !== "posted") throw new BadRequestError("Cannot void: original journal entry is not posted");
+
+      const lines = await journalEntryRepo.findLinesByEntryId(original.id, tx);
+      await postingEngine.createAndPost({
+        companyId,
+        userId,
+        date: new Date().toISOString().slice(0, 10),
+        type: "supplier_payment_void",
+        description: `Void of supplier payment ${current.number} — reverses journal entry ${original.number}`,
+        reference: current.number,
+        lines: lines.map((l) => ({
+          accountId: l.accountId,
+          debit: String(l.credit),
+          credit: String(l.debit),
+          description: l.description ?? undefined,
+        })),
+      }, tx);
+
+      if (current.billId) {
+        await this.billRepo.reversePayment(current.billId, companyId, String(current.amount), tx);
+      }
+
+      const updated = await this.repo.markVoided(id, { voidedBy: userId, voidReason: reason ?? null }, tx);
+      if (!updated) throw new BadRequestError("Supplier payment is already voided");
+    });
+
+    return this.getById(id, companyId);
   }
 }

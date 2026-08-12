@@ -33,4 +33,12 @@ export async function supplierPaymentRoutes(app: FastifyInstance) {
     const data = await svc.create({ ...body, companyId: authUser.companyId, createdBy: authUser.id });
     return reply.code(201).send({ success: true, data });
   });
+
+  app.post("/:id/void", { preHandler: [app.authenticate, requirePermission("supplier_payments.void")] }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const { id } = request.params as { id: string };
+    const body = (request.body ?? {}) as { reason?: string };
+    const data = await svc.void(id, authUser.companyId, authUser.id, body.reason);
+    return reply.send({ success: true, data });
+  });
 }

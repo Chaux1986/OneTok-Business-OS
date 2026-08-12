@@ -870,6 +870,7 @@ export const services = {
     repositories.invoices,
     repositories.accounts,
     postingEngineService,
+    repositories.journalEntries,
   ),
 
   customerGroup: new CustomerGroupService(
@@ -985,6 +986,7 @@ export const services = {
     repositories.bills,
     repositories.accounts,
     postingEngineService,
+    repositories.journalEntries,
   ),
 
   vendorCredit: new VendorCreditService(

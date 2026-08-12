@@ -17,7 +17,18 @@ const ORIGINAL_LINES = [
   { accountId: "a3", debit: "0", credit: "100.0000", description: "GST" },
 ];
 
-function makeDoc(overrides: Record<string, unknown> = {}) {
+type DocLike = {
+  id: string;
+  companyId: string;
+  status: string;
+  number: string;
+  journalEntryId: string | null;
+  voidedAt: Date | null;
+  voidedBy: string | null;
+  voidReason: string | null;
+};
+
+function makeDoc(overrides: Partial<DocLike> = {}): DocLike {
   return {
     id: DOC_ID,
     companyId: COMPANY,
@@ -31,7 +42,7 @@ function makeDoc(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function makeDocRepo(doc: Record<string, unknown>, linesMethod: string) {
+function makeDocRepo(doc: DocLike, linesMethod: string) {
   return {
     findById: async () => doc,
     withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
