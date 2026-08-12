@@ -43,7 +43,7 @@ const ownGroup = { id: GROUP, companyId: COMPANY } as never;
 const otherGroup = { id: OTHER_GROUP, companyId: OTHER_COMPANY } as never;
 const ownUser = { id: USER, companyId: COMPANY } as never;
 const otherUser = { id: OTHER_USER, companyId: OTHER_COMPANY } as never;
-const ownInvoice = { id: INVOICE, companyId: COMPANY, customerId: CUSTOMER, status: "posted" } as never;
+const ownInvoice = { id: INVOICE, companyId: COMPANY, customerId: CUSTOMER, status: "posted", total: "100.0000", amountPaid: "0.0000" } as never;
 const otherInvoice = { id: OTHER_INVOICE, companyId: OTHER_COMPANY, customerId: OTHER_CUSTOMER } as never;
 
 function makeCustomerRepo(...rows: Array<{ id: string; companyId: string }>): never {
@@ -371,7 +371,7 @@ describe("receipt payment write-back (C5/C6)", () => {
   test("receipt rejects an invoice that is not posted", async () => {
     const invoiceRepo = {
       findByIdInCompany: async (id: string, companyId: string) =>
-        id === INVOICE && companyId === COMPANY ? ({ id: INVOICE, companyId: COMPANY, customerId: CUSTOMER, status: "draft" } as never) : (null as never),
+        id === INVOICE && companyId === COMPANY ? ({ id: INVOICE, companyId: COMPANY, customerId: CUSTOMER, status: "draft", total: "100.0000", amountPaid: "0.0000" } as never) : (null as never),
       applyPayment: async () => ({} as never),
     };
     const repo = { getNextNumber: async () => "RCP-000001", create: async () => ({}), findById: async () => null };
@@ -384,7 +384,36 @@ describe("receipt payment write-back (C5/C6)", () => {
     const applied: string[] = [];
     const invoiceRepo = {
       findByIdInCompany: async (id: string, companyId: string) =>
-        id === INVOICE && companyId === COMPANY ? ({ id: INVOICE, companyId: COMPANY, customerId: CUSTOMER, status: "overdue" } as never) : (null as never),
+        id === INVOICE && companyId === COMPANY ? ({ id: INVOICE, companyId: COMPANY, customerId: CUSTOMER, status: "overdue", total: "100.0000", amountPaid: "0.0000" } as never) : (null as never),
+      applyPayment: async (invoiceId: string, companyId: string, amount: string) => {
+        applied.push(`${invoiceId}:${companyId}:${amount}`);
+        return {} as never;
+      },
+    };
+    const repo = { getNextNumber: async () => "RCP-000001", create: async () => ({}), findById: async () => null };
+    const svc = new ReceiptService(repo as never, makeCustomerRepo(ownCustomer as never), invoiceRepo as never);
+    const body = CreateReceiptDto.parse({ customerId: CUSTOMER, invoiceId: INVOICE, date: "2026-01-05", amount: "25.0000" });
+    const result = await svc.create({ ...body, companyId: COMPANY, createdBy: USER });
+    expect(applied).toEqual([`${INVOICE}:${COMPANY}:25.0000`]);
+  });
+
+  test("receipt rejects an amount exceeding the invoice's remaining balance", async () => {
+    const invoiceRepo = {
+      findByIdInCompany: async (id: string, companyId: string) =>
+        id === INVOICE && companyId === COMPANY ? ({ id: INVOICE, companyId: COMPANY, customerId: CUSTOMER, status: "posted", total: "100.0000", amountPaid: "60.0000" } as never) : (null as never),
+      applyPayment: async () => ({} as never),
+    };
+    const repo = { getNextNumber: async () => "RCP-000001", create: async () => ({}), findById: async () => null };
+    const svc = new ReceiptService(repo as never, makeCustomerRepo(ownCustomer as never), invoiceRepo as never);
+    const body = CreateReceiptDto.parse({ customerId: CUSTOMER, invoiceId: INVOICE, date: "2026-01-05", amount: "50.0000" });
+    await expect(svc.create({ ...body, companyId: COMPANY, createdBy: USER })).rejects.toThrow("exceeds the invoice's outstanding balance");
+  });
+
+  test("receipt accepts a full-settlement amount", async () => {
+    const applied: string[] = [];
+    const invoiceRepo = {
+      findByIdInCompany: async (id: string, companyId: string) =>
+        id === INVOICE && companyId === COMPANY ? ({ id: INVOICE, companyId: COMPANY, customerId: CUSTOMER, status: "posted", total: "100.0000", amountPaid: "75.0000" } as never) : (null as never),
       applyPayment: async (invoiceId: string, companyId: string, amount: string) => {
         applied.push(`${invoiceId}:${companyId}:${amount}`);
         return {} as never;

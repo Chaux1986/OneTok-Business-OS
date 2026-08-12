@@ -400,7 +400,7 @@ describe("supplier payment write-back", () => {
     const applied: string[] = [];
     const billRepo = {
       findByIdInCompany: async (id: string, companyId: string) =>
-        id === BILL && companyId === COMPANY ? ({ id: BILL, companyId: COMPANY, supplierId: SUPPLIER, status: "posted" } as never) : (null as never),
+        id === BILL && companyId === COMPANY ? ({ id: BILL, companyId: COMPANY, supplierId: SUPPLIER, status: "posted", total: "100.0000", amountPaid: "0.0000" } as never) : (null as never),
       applyPayment: async (billId: string, companyId: string, amount: string) => {
         applied.push(`${billId}:${companyId}:${amount}`);
         return {} as never;
@@ -417,6 +417,18 @@ describe("supplier payment write-back", () => {
     expect(result.billId).toBe(BILL);
     expect(applied).toEqual([`${BILL}:${COMPANY}:25.0000`]);
   });
+
+  test("payment rejects an amount exceeding the bill's remaining balance", async () => {
+    const billRepo = {
+      findByIdInCompany: async (id: string, companyId: string) =>
+        id === BILL && companyId === COMPANY ? ({ id: BILL, companyId: COMPANY, supplierId: SUPPLIER, status: "posted", total: "100.0000", amountPaid: "80.0000" } as never) : (null as never),
+      applyPayment: async () => ({} as never),
+    };
+    const repo = { getNextNumber: async () => "SHP-000001", create: async () => ({}), findById: async () => null };
+    const svc = new SupplierPaymentService(repo as never, makeSupplierRepo(ownSupplier as never), billRepo as never);
+    const body = CreateSupplierPaymentDto.parse({ supplierId: SUPPLIER, billId: BILL, date: "2026-01-05", amount: "30.0000" });
+    await expect(svc.create({ ...body, companyId: COMPANY, createdBy: USER })).rejects.toThrow("exceeds the bill's outstanding balance");
+  });
 });
 
 describe("supplier payment GL posting", () => {
@@ -426,7 +438,7 @@ describe("supplier payment GL posting", () => {
     const posted: Array<{ data: any; tx: unknown }> = [];
     const billRepo = {
       findByIdInCompany: async (id: string, companyId: string) =>
-        id === BILL && companyId === COMPANY ? ({ id: BILL, companyId: COMPANY, supplierId: SUPPLIER, status: "posted" } as never) : (null as never),
+        id === BILL && companyId === COMPANY ? ({ id: BILL, companyId: COMPANY, supplierId: SUPPLIER, status: "posted", total: "100.0000", amountPaid: "0.0000" } as never) : (null as never),
       applyPayment: async (billId: string, companyId: string, amount: string, tx: unknown) => {
         applied.push({ billId, companyId, amount, tx });
         return {} as never;
@@ -471,7 +483,7 @@ describe("supplier payment GL posting", () => {
 
   test("payment create rejects when the AP account is missing from the chart", async () => {
     const billRepo = {
-      findByIdInCompany: async () => ({ id: BILL, companyId: COMPANY, supplierId: SUPPLIER, status: "posted" } as never),
+      findByIdInCompany: async () => ({ id: BILL, companyId: COMPANY, supplierId: SUPPLIER, status: "posted", total: "100.0000", amountPaid: "0.0000" } as never),
       applyPayment: async () => ({} as never),
     };
     const repo = {

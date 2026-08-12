@@ -7,7 +7,7 @@ import type { JournalEntryRepository } from "../../accounting/repositories/journ
 import type { PostingEngineService } from "../../accounting/services/posting-engine.service.js";
 import { z } from "zod";
 import { CreateSupplierPaymentDto } from "../dto/bill.dto.js";
-import { isPositive } from "../../accounting/money.js";
+import { isPositive, subDecimal, gtDecimal } from "../../accounting/money.js";
 type CreateSupplierPaymentDtoType = z.infer<typeof CreateSupplierPaymentDto>;
 
 const CASH_ACCOUNT_CODE = "1000";
@@ -46,6 +46,10 @@ export class SupplierPaymentService {
       if (!bill) throw new NotFoundError("Bill not found");
       if (bill.supplierId !== data.supplierId) throw new BadRequestError("Bill does not belong to the payment supplier");
       if (bill.status !== "posted") throw new BadRequestError("Only posted bills can be paid");
+      const remaining = subDecimal(bill.total, bill.amountPaid);
+      if (gtDecimal(data.amount, remaining)) {
+        throw new BadRequestError("Payment amount exceeds the bill's outstanding balance");
+      }
     }
     const number = await this.repo.getNextNumber(data.companyId);
     const amount = String(data.amount);

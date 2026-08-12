@@ -7,7 +7,7 @@ import type { JournalEntryRepository } from "../../accounting/repositories/journ
 import type { PostingEngineService } from "../../accounting/services/posting-engine.service.js";
 import { z } from "zod";
 import { CreateReceiptDto } from "../dto/invoice.dto.js";
-import { isPositive } from "../../accounting/money.js";
+import { isPositive, subDecimal, gtDecimal } from "../../accounting/money.js";
 type CreateReceiptDtoType = z.infer<typeof CreateReceiptDto>;
 
 const CASH_ACCOUNT_CODE = "1000";
@@ -44,6 +44,10 @@ export class ReceiptService {
       if (invoice.customerId !== data.customerId) throw new BadRequestError("Invoice does not belong to the receipt customer");
       if (invoice.status !== "posted" && invoice.status !== "overdue") {
         throw new BadRequestError("Only posted invoices can be paid");
+      }
+      const remaining = subDecimal(invoice.total, invoice.amountPaid);
+      if (gtDecimal(data.amount, remaining)) {
+        throw new BadRequestError("Receipt amount exceeds the invoice's outstanding balance");
       }
     }
     const number = await this.repo.getNextNumber(data.companyId);
