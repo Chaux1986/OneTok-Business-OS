@@ -5,6 +5,7 @@ import {
 
 import type { CreditNoteRepository } from "../repositories/credit-note.repository.js";
 import type { CustomerRepository } from "../repositories/customer.repository.js";
+import type { InvoiceRepository } from "../repositories/invoice.repository.js";
 import type { CreateCreditNoteDtoType, UpdateCreditNoteDtoType } from "../dto/credit-note.dto.js";
 import { addDecimal, divDecimal, mulDecimal, isZeroDecimal } from "../../accounting/money.js";
 import { sanitizeUpdate } from "../../common/sanitize.js";
@@ -23,6 +24,7 @@ export class CreditNoteService {
     private readonly accountRepo?: AccountRepository,
     private readonly postingEngine?: PostingEngineService,
     private readonly journalEntryRepo?: JournalEntryRepository,
+    private readonly invoiceRepo?: InvoiceRepository,
   ) {}
 
   async list(companyId: string) {
@@ -43,6 +45,16 @@ export class CreditNoteService {
   async create(data: CreateCreditNoteDtoType & { companyId: string; userId: string }) {
     const customer = await this.customerRepo.findById(data.customerId);
     if (!customer || customer.companyId !== data.companyId) throw new NotFoundError("Customer not found");
+
+    if (data.invoiceId && this.invoiceRepo) {
+      const invoice = await this.invoiceRepo.findByIdInCompany(data.invoiceId, data.companyId);
+      if (!invoice) throw new NotFoundError("Invoice not found");
+      if (invoice.customerId !== data.customerId) throw new BadRequestError("Invoice does not belong to the credit note customer");
+      if (invoice.status !== "posted" && invoice.status !== "overdue") {
+        throw new BadRequestError("Only posted invoices can have credit notes applied");
+      }
+    }
+
     const number = await this.repo.getNextNumber(data.companyId);
 
     let subtotal = "0";

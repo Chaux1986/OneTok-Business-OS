@@ -225,6 +225,72 @@ describe("tenant scoping of related entities", () => {
     await expect(svc.create({ ...body, companyId: COMPANY, userId: USER })).rejects.toThrow(NotFoundError);
   });
 
+  test("credit note create rejects an invoice from another tenant", async () => {
+    const repo = { getNextNumber: async () => "CN-000001", create: async () => ({}), createLine: async () => {} };
+    const invoiceRepo = { findByIdInCompany: async () => null as never };
+    const svc = new CreditNoteService(repo as never, makeCustomerRepo(ownCustomer as never), undefined, undefined, undefined, invoiceRepo as never);
+    const body = {
+      customerId: CUSTOMER,
+      invoiceId: OTHER_INVOICE,
+      date: "2026-01-01",
+      lines: [{ description: "Item", quantity: "1", unitPrice: "10.0000", taxRate: "10" }],
+    };
+    await expect(svc.create({ ...body, companyId: COMPANY, userId: USER })).rejects.toThrow(NotFoundError);
+  });
+
+  test("credit note create rejects an invoice belonging to another customer", async () => {
+    const repo = { getNextNumber: async () => "CN-000001", create: async () => ({}), createLine: async () => {} };
+    const invoiceRepo = {
+      findByIdInCompany: async () => ({ id: INVOICE, companyId: COMPANY, customerId: OTHER_CUSTOMER, status: "posted" } as never),
+    };
+    const svc = new CreditNoteService(repo as never, makeCustomerRepo(ownCustomer as never), undefined, undefined, undefined, invoiceRepo as never);
+    const body = {
+      customerId: CUSTOMER,
+      invoiceId: INVOICE,
+      date: "2026-01-01",
+      lines: [{ description: "Item", quantity: "1", unitPrice: "10.0000", taxRate: "10" }],
+    };
+    await expect(svc.create({ ...body, companyId: COMPANY, userId: USER })).rejects.toThrow("does not belong");
+  });
+
+  test("credit note create rejects an invoice that is not posted", async () => {
+    const repo = { getNextNumber: async () => "CN-000001", create: async () => ({}), createLine: async () => {} };
+    const invoiceRepo = {
+      findByIdInCompany: async () => ({ id: INVOICE, companyId: COMPANY, customerId: CUSTOMER, status: "draft" } as never),
+    };
+    const svc = new CreditNoteService(repo as never, makeCustomerRepo(ownCustomer as never), undefined, undefined, undefined, invoiceRepo as never);
+    const body = {
+      customerId: CUSTOMER,
+      invoiceId: INVOICE,
+      date: "2026-01-01",
+      lines: [{ description: "Item", quantity: "1", unitPrice: "10.0000", taxRate: "10" }],
+    };
+    await expect(svc.create({ ...body, companyId: COMPANY, userId: USER })).rejects.toThrow("Only posted invoices can have credit notes applied");
+  });
+
+  test("credit note create accepts an invoice in overdue status", async () => {
+    let created: Record<string, unknown> | null = null;
+    const repo = {
+      getNextNumber: async () => "CN-000001",
+      create: async (data: unknown) => { created = { ...(data as object), id: "cn-1" }; return created; },
+      createLine: async () => {},
+      findById: async () => created,
+      findLinesByCreditNoteId: async () => [],
+    };
+    const invoiceRepo = {
+      findByIdInCompany: async () => ({ id: INVOICE, companyId: COMPANY, customerId: CUSTOMER, status: "overdue" } as never),
+    };
+    const svc = new CreditNoteService(repo as never, makeCustomerRepo(ownCustomer as never), undefined, undefined, undefined, invoiceRepo as never);
+    const body = {
+      customerId: CUSTOMER,
+      invoiceId: INVOICE,
+      date: "2026-01-01",
+      lines: [{ description: "Item", quantity: "1", unitPrice: "10.0000", taxRate: "10" }],
+    };
+    const result = await svc.create({ ...body, companyId: COMPANY, userId: USER } as never);
+    expect(result.invoiceId).toBe(INVOICE);
+  });
+
   test("customer pricing create rejects cross-tenant product", async () => {
     const repo = { create: async () => ({}), findById: async () => null };
     const svc = new CustomerPricingService(repo as never, makeCustomerRepo(ownCustomer as never), makeProductRepo(otherProduct as never));

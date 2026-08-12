@@ -49,6 +49,7 @@ export class VendorCreditService {
       const bill = await this.billRepo.findByIdInCompany(data.billId, data.companyId);
       if (!bill) throw new NotFoundError("Bill not found");
       if (bill.supplierId !== data.supplierId) throw new NotFoundError("Bill does not belong to the supplier");
+      if (bill.status !== "posted") throw new BadRequestError("Only posted bills can have vendor credits applied");
     }
     const number = await this.repo.getNextNumber(data.companyId);
 

@@ -298,6 +298,19 @@ describe("tenant scoping of related entities", () => {
     await expect(svc.create({ ...body, companyId: COMPANY, userId: USER } as never)).rejects.toThrow(NotFoundError);
   });
 
+  test("vendor credit create rejects a non-posted bill", async () => {
+    const repo = { getNextNumber: async () => "VC-000001", create: async () => ({}), createLine: async () => {} };
+    const billRepo = { findByIdInCompany: async () => ({ id: BILL, companyId: COMPANY, supplierId: SUPPLIER, status: "draft" } as never), applyPayment: async () => ({}) };
+    const svc = new VendorCreditService(repo as never, makeSupplierRepo(ownSupplier as never), billRepo as never);
+    const body = {
+      supplierId: SUPPLIER,
+      billId: BILL,
+      date: "2026-01-02",
+      lines: [{ description: "Credit", quantity: "1", unitPrice: "10.0000", taxRate: "10" }],
+    };
+    await expect(svc.create({ ...body, companyId: COMPANY, userId: USER } as never)).rejects.toThrow("Only posted bills can have vendor credits applied");
+  });
+
   test("supplier payment rejects an invoice/bill from another tenant", async () => {
     const repo = { getNextNumber: async () => "SHP-000001", create: async () => ({}), findById: async () => null };
     const svc = new SupplierPaymentService(repo as never, makeSupplierRepo(ownSupplier as never), makeBillRepo() as never);

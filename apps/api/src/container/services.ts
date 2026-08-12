@@ -901,6 +901,7 @@ export const services = {
     repositories.accounts,
     postingEngineService,
     repositories.journalEntries,
+    repositories.invoices,
   ),
 
   debitNote: new DebitNoteService(
