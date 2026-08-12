@@ -22,6 +22,10 @@ import {
   payRuns,
 } from "./payRuns.js";
 
+import {
+  users,
+} from "../core/users.js";
+
 
 export const paySlips = pgTable(
   "pay_slips",
@@ -110,6 +114,21 @@ export const paySlips = pgTable(
     })
       .notNull()
       .default("0"),
+
+
+    voidedAt: timestamp("voided_at", {
+      withTimezone: true,
+    }),
+
+
+    voidedBy: uuid("voided_by")
+      .references(
+        () => users.id,
+        { onDelete: "set null" },
+      ),
+
+
+    voidReason: text("void_reason"),
 
 
     notes: text("notes"),

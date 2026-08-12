@@ -1,6 +1,9 @@
 import { ConflictError, NotFoundError, BadRequestError } from "@onetok/shared";
 import type { PayRunRepository, PaySlipRepository } from "../repositories/pay-run.repository.js";
 import type { EmployeeRepository } from "../repositories/employee.repository.js";
+import type { AccountRepository } from "../../accounting/repositories/account.repository.js";
+import type { JournalEntryRepository } from "../../accounting/repositories/journal-entry.repository.js";
+import type { PostingEngineService } from "../../accounting/services/posting-engine.service.js";
 import type { CreatePayRunDtoType } from "../dto/payroll.dto.js";
 
 
@@ -38,6 +41,9 @@ export class PayRunService {
     private readonly payRunRepo: PayRunRepository,
     private readonly paySlipRepo: PaySlipRepository,
     private readonly employeeRepo: EmployeeRepository,
+    private readonly accountRepo?: AccountRepository,
+    private readonly postingEngine?: PostingEngineService,
+    private readonly journalEntryRepo?: JournalEntryRepository,
   ) {}
 
   async list(companyId: string) {
@@ -152,6 +158,56 @@ export class PayRunService {
     if (!payRun || payRun.companyId !== companyId) throw new NotFoundError("Pay run not found");
     if (payRun.status !== "approved") throw new BadRequestError("Only approved pay runs can be processed");
     await this.payRunRepo.update(id, { status: "processed" });
+    return this.getById(id, companyId);
+  }
+
+  async void(id: string, companyId: string, userId: string, reason?: string) {
+    const payRun = await this.payRunRepo.findById(id);
+    if (!payRun || payRun.companyId !== companyId) throw new NotFoundError("Pay run not found");
+
+    const postingEngine = this.postingEngine;
+    const journalEntryRepo = this.journalEntryRepo;
+
+    if (!postingEngine || !journalEntryRepo) {
+      const updated = await this.payRunRepo.markVoided(id, { voidedBy: userId, voidReason: reason ?? null });
+      if (!updated) throw new BadRequestError("Pay run is already voided");
+      await this.paySlipRepo.markVoidedByPayRun(id, { voidedBy: userId, voidReason: reason ?? null });
+      return this.getById(id, companyId);
+    }
+
+    await this.payRunRepo.withTransaction(async (tx) => {
+      const current = await this.payRunRepo.findById(id, tx);
+      if (!current || current.companyId !== companyId) throw new NotFoundError("Pay run not found");
+      if (current.voidedAt) throw new BadRequestError("Pay run is already voided");
+
+      if (current.journalEntryId) {
+        const original = await journalEntryRepo.findById(current.journalEntryId, tx);
+        if (!original) throw new NotFoundError("Original journal entry not found");
+        if (original.status !== "posted") throw new BadRequestError("Cannot void: original journal entry is not posted");
+
+        const lines = await journalEntryRepo.findLinesByEntryId(original.id, tx);
+        await postingEngine.createAndPost({
+          companyId,
+          userId,
+          date: new Date().toISOString().slice(0, 10),
+          type: "payroll_void",
+          description: `Void of pay run ${current.number} — reverses journal entry ${original.number}`,
+          reference: current.number,
+          lines: lines.map((l) => ({
+            accountId: l.accountId,
+            debit: String(l.credit),
+            credit: String(l.debit),
+            description: l.description ?? undefined,
+          })),
+        }, tx);
+      }
+
+      const updated = await this.payRunRepo.markVoided(id, { voidedBy: userId, voidReason: reason ?? null }, tx);
+      if (!updated) throw new BadRequestError("Pay run is already voided");
+
+      await this.paySlipRepo.markVoidedByPayRun(id, { voidedBy: userId, voidReason: reason ?? null }, tx);
+    });
+
     return this.getById(id, companyId);
   }
 }

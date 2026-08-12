@@ -20,6 +20,10 @@ import {
   journalEntries,
 } from "../finance/journalEntries.js";
 
+import {
+  users,
+} from "../core/users.js";
+
 
 export const payRuns = pgTable(
   "pay_runs",
@@ -109,6 +113,21 @@ export const payRuns = pgTable(
         () => journalEntries.id,
         { onDelete: "set null" },
       ),
+
+
+    voidedAt: timestamp("voided_at", {
+      withTimezone: true,
+    }),
+
+
+    voidedBy: uuid("voided_by")
+      .references(
+        () => users.id,
+        { onDelete: "set null" },
+      ),
+
+
+    voidReason: text("void_reason"),
 
 
     notes: text("notes"),

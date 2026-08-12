@@ -32,7 +32,7 @@ const allPermissions = [
   "users.update", "users.assign_role", "users.remove_role", "users.invite",
   "product_categories.create", "product_categories.update", "product_categories.delete",
   "products.create", "products.update", "products.adjust_stock",
-  "pay_runs.create", "pay_runs.approve", "pay_runs.process",
+  "pay_runs.create", "pay_runs.approve", "pay_runs.process", "pay_runs.void",
   "leave_requests.create", "leave_requests.approve", "leave_requests.reject",
   "roles.create", "roles.update", "roles.delete", "roles.assign_permission", "roles.remove_permission",
   "permissions.create", "permissions.delete",

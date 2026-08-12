@@ -29,6 +29,19 @@ export class PayRunRepository {
     const [row] = await client.update(payRuns).set(data).where(eq(payRuns.id, id)).returning();
     return row ?? null;
   }
+  async markVoided(id: string, data: { voidedBy: string; voidReason: string | null }, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(payRuns)
+      .set({
+        status: "voided",
+        voidedAt: new Date(),
+        voidedBy: data.voidedBy,
+        voidReason: data.voidReason,
+      })
+      .where(and(eq(payRuns.id, id), isNull(payRuns.voidedAt)))
+      .returning();
+    return row ?? null;
+  }
   async claimJournalEntry(id: string, journalEntryId: string, tx?: Tx) {
     const client = tx ?? db;
     const [row] = await client.update(payRuns)
@@ -45,22 +58,37 @@ export class PayRunRepository {
 }
 
 export class PaySlipRepository {
-  async findById(id: string) {
-    const [row] = await db.select().from(paySlips).where(eq(paySlips.id, id)).limit(1);
+  async findById(id: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.select().from(paySlips).where(eq(paySlips.id, id)).limit(1);
     return row ?? null;
   }
-  async findByPayRunId(payRunId: string) {
-    return db.select().from(paySlips).where(eq(paySlips.payRunId, payRunId));
+  async findByPayRunId(payRunId: string, tx?: Tx) {
+    const client = tx ?? db;
+    return client.select().from(paySlips).where(eq(paySlips.payRunId, payRunId));
   }
-  async create(data: typeof paySlips.$inferInsert) {
-    const [row] = await db.insert(paySlips).values(data).returning();
+  async create(data: typeof paySlips.$inferInsert, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.insert(paySlips).values(data).returning();
     return row;
   }
-  async createLines(lines: typeof paySlipLines.$inferInsert[]) {
-    return db.insert(paySlipLines).values(lines).returning();
+  async createLines(lines: typeof paySlipLines.$inferInsert[], tx?: Tx) {
+    const client = tx ?? db;
+    return client.insert(paySlipLines).values(lines).returning();
   }
   async findLinesByPaySlipId(paySlipId: string) {
     return db.select().from(paySlipLines).where(eq(paySlipLines.paySlipId, paySlipId));
+  }
+  async markVoidedByPayRun(payRunId: string, data: { voidedBy: string; voidReason: string | null }, tx?: Tx) {
+    const client = tx ?? db;
+    return client.update(paySlips)
+      .set({
+        voidedAt: new Date(),
+        voidedBy: data.voidedBy,
+        voidReason: data.voidReason,
+      })
+      .where(and(eq(paySlips.payRunId, payRunId), isNull(paySlips.voidedAt)))
+      .returning();
   }
   async getNextNumber(companyId: string) {
     const result = await db.select({ maxNum: sql<string>`COALESCE(MAX(NULLIF(REGEXP_REPLACE(${paySlips.number}, '^PS-', '', 'g'), '')::int), 0)` }).from(paySlips).where(eq(paySlips.companyId, companyId));

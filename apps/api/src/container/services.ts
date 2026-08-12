@@ -852,6 +852,9 @@ export const services = {
     repositories.payRuns,
     repositories.paySlips,
     repositories.employees,
+    repositories.accounts,
+    postingEngineService,
+    repositories.journalEntries,
   ),
 
   productCategory: new ProductCategoryService(

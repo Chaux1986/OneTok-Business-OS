@@ -3,6 +3,11 @@ import { container } from "../../../container/index.js";
 import { CreatePayRunDto } from "../dto/payroll.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
+import { z } from "zod";
+
+const VoidPayRunBody = z.object({
+  reason: z.string().optional(),
+});
 
 
 export async function payRunRoutes(app: FastifyInstance) {
@@ -62,6 +67,22 @@ export async function payRunRoutes(app: FastifyInstance) {
       type: "payrun.processed",
       title: "Pay run processed",
       message: `Pay run ${data.name || data.number} processed`,
+      link: `/payroll/pay-runs/${id}`,
+    });
+    return reply.send({ success: true, data });
+  });
+
+  app.post("/:id/void", { preHandler: [app.authenticate, requirePermission("pay_runs.void")] }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const { id } = request.params as { id: string };
+    const body = VoidPayRunBody.parse(request.body ?? {});
+    const data = await svc.void(id, authUser.companyId, authUser.id, body.reason);
+    await notifSvc.create({
+      companyId: authUser.companyId,
+      userId: authUser.id,
+      type: "payrun.voided",
+      title: "Pay run voided",
+      message: `Pay run ${data.name || data.number} voided`,
       link: `/payroll/pay-runs/${id}`,
     });
     return reply.send({ success: true, data });

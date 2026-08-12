@@ -50,6 +50,13 @@
       "when": 1786504314232,
       "tag": "0006_material_tomorrow_man",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1786506371451,
+      "tag": "0007_public_luckman",
+      "breakpoints": true
     }
   ]
 }

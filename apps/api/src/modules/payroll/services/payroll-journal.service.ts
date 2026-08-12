@@ -33,6 +33,7 @@ export class PayrollJournalService {
     let totalNet = "0";
 
     for (const ps of payslips) {
+      if (ps.voidedAt) continue;
       totalGross = addDecimal(totalGross, ps.grossPay || "0");
       totalTax = addDecimal(totalTax, ps.tax || "0");
       totalSuper = addDecimal(totalSuper, ps.superannuation || "0");
@@ -45,7 +46,9 @@ export class PayrollJournalService {
 
     return this.payRunRepo.withTransaction(async (tx) => {
       const current = await this.payRunRepo.findById(dto.payRunId, tx);
-      if (!current || current.journalEntryId) {
+      if (!current) throw new NotFoundError("Pay run not found");
+      if (current.voidedAt) throw new BadRequestError("Cannot post a voided pay run");
+      if (current.journalEntryId) {
         throw new ConflictError("Pay run has already been posted to the general ledger");
       }
 
@@ -108,6 +111,19 @@ export class PayrollJournalService {
     const payRun = await this.payRunRepo.findById(payRunId);
     if (!payRun || payRun.companyId !== companyId) throw new NotFoundError("Pay run not found");
 
+    if (payRun.voidedAt) {
+      return {
+        payRunId,
+        number: payRun.number,
+        status: "voided",
+        posted: false,
+        recomputed: null,
+        journal: null,
+        matches: false,
+        issues: ["Pay run has been voided"],
+      };
+    }
+
     const payslips = await this.paySlipRepo.findByPayRunId(payRunId);
 
     let totalGross = "0";
@@ -116,6 +132,7 @@ export class PayrollJournalService {
     let totalNet = "0";
 
     for (const ps of payslips) {
+      if (ps.voidedAt) continue;
       totalGross = addDecimal(totalGross, ps.grossPay || "0");
       totalTax = addDecimal(totalTax, ps.tax || "0");
       totalSuper = addDecimal(totalSuper, ps.superannuation || "0");
