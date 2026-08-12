@@ -5,6 +5,7 @@ import { InvoiceService } from "../modules/sales/services/invoice.service.js";
 import { QuoteService } from "../modules/sales/services/quote.service.js";
 import { SalesOrderService } from "../modules/sales/services/sales-order.service.js";
 import { CreditNoteService } from "../modules/sales/services/credit-note.service.js";
+import { DebitNoteService } from "../modules/sales/services/debit-note.service.js";
 import { ReceiptService } from "../modules/sales/services/receipt.service.js";
 import { CollectionService } from "../modules/sales/services/collection.service.js";
 import { CustomerPricingService } from "../modules/sales/services/customer-pricing.service.js";
@@ -13,6 +14,7 @@ import { SalesPerformanceService } from "../modules/sales/services/sales-perform
 import { SalesTargetService } from "../modules/sales/services/sales-target.service.js";
 
 import { UpdateCreditNoteDto } from "../modules/sales/dto/credit-note.dto.js";
+import { UpdateDebitNoteDto } from "../modules/sales/dto/debit-note.dto.js";
 import { UpdateDeliveryNoteDto } from "../modules/sales/dto/delivery-note.dto.js";
 import { UpdateCollectionDto } from "../modules/sales/dto/collection.dto.js";
 import { UpdateCustomerGroupDto } from "../modules/sales/dto/customer-group.dto.js";
@@ -381,6 +383,183 @@ describe("receipt GL posting (C7)", () => {
     const svc = new CollectionService(repo as never, makeCustomerRepo(ownCustomer as never), invoiceRepo as never, makeUserRepo() as never);
     const body = { customerId: CUSTOMER, invoiceId: OTHER_INVOICE, notes: "call" };
     await expect(svc.create({ ...body, companyId: COMPANY, userId: USER })).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe("credit note / debit note GL posting", () => {
+  test("credit note post creates a balanced revenue/GST/AR entry and stores journalEntryId", async () => {
+    const noteRow = {
+      id: "cn-1",
+      companyId: COMPANY,
+      status: "draft",
+      number: "CN-000001",
+      date: "2026-01-02",
+      subtotal: "50.0000",
+      taxAmount: "5.0000",
+      total: "55.0000",
+    };
+    const updates: Array<{ id: string; data: Record<string, unknown> }> = [];
+    const posted: Array<{ data: any; tx: unknown }> = [];
+    let row = { ...noteRow };
+    const repo = {
+      findById: async () => row,
+      findLinesByCreditNoteId: async () => [],
+      updateStatusIf: async () => { row = { ...row, status: "posted" }; return row; },
+      update: async (id: string, data: Record<string, unknown>) => { updates.push({ id, data }); row = { ...row, ...data }; return row; },
+      withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
+    };
+    const accountRepo = {
+      findByCodeAndCompany: async (code: string) => ({ id: `acct-${code}`, code, companyId: COMPANY }),
+    };
+    const postingEngine = {
+      createAndPost: async (data: any, tx: unknown) => { posted.push({ data, tx }); return { id: "je-1", ...data }; },
+    };
+    const svc = new CreditNoteService(repo as never, makeCustomerRepo(ownCustomer as never), accountRepo as never, postingEngine as never);
+
+    const result = await svc.post("cn-1", COMPANY, USER);
+
+    expect(posted).toHaveLength(1);
+    expect(posted[0].tx).toBe("tx");
+    expect(posted[0].data.type).toBe("credit_note");
+    expect(posted[0].data.reference).toBe("CN-000001");
+    const lines = posted[0].data.lines;
+    const debit = lines.filter((l: any) => l.debit !== "0").reduce((s: number, l: any) => s + Number(l.debit), 0);
+    const credit = lines.filter((l: any) => l.credit !== "0").reduce((s: number, l: any) => s + Number(l.credit), 0);
+    expect(debit).toBe(credit);
+    expect(lines).toEqual(expect.arrayContaining([
+      expect.objectContaining({ accountId: "acct-4000", debit: "50.0000", credit: "0" }),
+      expect.objectContaining({ accountId: "acct-2210", debit: "5.0000", credit: "0" }),
+      expect.objectContaining({ accountId: "acct-1100", debit: "0", credit: "55.0000" }),
+    ]));
+    expect(updates).toEqual([{ id: "cn-1", data: { journalEntryId: "je-1" } }]);
+    expect(result.status).toBe("posted");
+  });
+
+  test("debit note post creates a balanced AR/revenue/GST entry and stores journalEntryId", async () => {
+    const noteRow = {
+      id: "dn-1",
+      companyId: COMPANY,
+      status: "draft",
+      number: "DRN-000001",
+      date: "2026-01-02",
+      subtotal: "50.0000",
+      taxAmount: "5.0000",
+      total: "55.0000",
+    };
+    const updates: Array<{ id: string; data: Record<string, unknown> }> = [];
+    const posted: Array<{ data: any; tx: unknown }> = [];
+    let row = { ...noteRow };
+    const repo = {
+      findById: async () => row,
+      findLinesByDebitNoteId: async () => [],
+      updateStatusIf: async () => { row = { ...row, status: "posted" }; return row; },
+      update: async (id: string, data: Record<string, unknown>) => { updates.push({ id, data }); row = { ...row, ...data }; return row; },
+      withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
+    };
+    const accountRepo = {
+      findByCodeAndCompany: async (code: string) => ({ id: `acct-${code}`, code, companyId: COMPANY }),
+    };
+    const postingEngine = {
+      createAndPost: async (data: any, tx: unknown) => { posted.push({ data, tx }); return { id: "je-1", ...data }; },
+    };
+    const svc = new DebitNoteService(repo as never, makeCustomerRepo(ownCustomer as never), accountRepo as never, postingEngine as never);
+
+    const result = await svc.post("dn-1", COMPANY, USER);
+
+    expect(posted).toHaveLength(1);
+    expect(posted[0].tx).toBe("tx");
+    expect(posted[0].data.type).toBe("debit_note");
+    expect(posted[0].data.reference).toBe("DRN-000001");
+    const lines = posted[0].data.lines;
+    const debit = lines.filter((l: any) => l.debit !== "0").reduce((s: number, l: any) => s + Number(l.debit), 0);
+    const credit = lines.filter((l: any) => l.credit !== "0").reduce((s: number, l: any) => s + Number(l.credit), 0);
+    expect(debit).toBe(credit);
+    expect(lines).toEqual(expect.arrayContaining([
+      expect.objectContaining({ accountId: "acct-1100", debit: "55.0000", credit: "0" }),
+      expect.objectContaining({ accountId: "acct-4000", debit: "0", credit: "50.0000" }),
+      expect.objectContaining({ accountId: "acct-2210", debit: "0", credit: "5.0000" }),
+    ]));
+    expect(updates).toEqual([{ id: "dn-1", data: { journalEntryId: "je-1" } }]);
+    expect(result.status).toBe("posted");
+  });
+
+  test("credit note post omits the GST line when taxAmount is zero", async () => {
+    const noteRow = {
+      id: "cn-1",
+      companyId: COMPANY,
+      status: "draft",
+      number: "CN-000001",
+      date: "2026-01-02",
+      subtotal: "50.0000",
+      taxAmount: "0.0000",
+      total: "50.0000",
+    };
+    const posted: Array<{ data: any }> = [];
+    const repo = {
+      findById: async () => noteRow,
+      findLinesByCreditNoteId: async () => [],
+      updateStatusIf: async () => ({ ...noteRow, status: "posted" }),
+      update: async () => ({ ...noteRow, status: "posted" }),
+      withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
+    };
+    const accountRepo = {
+      findByCodeAndCompany: async (code: string) => ({ id: `acct-${code}`, code, companyId: COMPANY }),
+    };
+    const postingEngine = {
+      createAndPost: async (data: any, tx: unknown) => { posted.push({ data }); return { id: "je-2", ...data }; },
+    };
+    const svc = new CreditNoteService(repo as never, makeCustomerRepo(ownCustomer as never), accountRepo as never, postingEngine as never);
+
+    await svc.post("cn-1", COMPANY, USER);
+
+    expect(posted[0].data.lines).toHaveLength(2);
+  });
+
+  test("credit note post rejects when a required account is missing from the chart", async () => {
+    const noteRow = {
+      id: "cn-1",
+      companyId: COMPANY,
+      status: "draft",
+      number: "CN-000001",
+      date: "2026-01-02",
+      subtotal: "50.0000",
+      taxAmount: "5.0000",
+      total: "55.0000",
+    };
+    const repo = {
+      findById: async () => noteRow,
+      findLinesByCreditNoteId: async () => [],
+      updateStatusIf: async () => ({ ...noteRow, status: "posted" }),
+      update: async () => ({ ...noteRow, status: "posted" }),
+      withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
+    };
+    const accountRepo = {
+      findByCodeAndCompany: async (code: string) => code === "4000" ? null : ({ id: `acct-${code}`, code, companyId: COMPANY }),
+    };
+    const postingEngine = {
+      createAndPost: async () => { throw new Error("should not post"); },
+    };
+    const svc = new CreditNoteService(repo as never, makeCustomerRepo(ownCustomer as never), accountRepo as never, postingEngine as never);
+
+    await expect(svc.post("cn-1", COMPANY, USER)).rejects.toThrow(NotFoundError);
+  });
+
+  test("posted credit/debit note cannot be updated or deleted", async () => {
+    const cnRepo = {
+      findById: async () => ({ id: "cn-1", companyId: COMPANY, status: "posted" }),
+      findLinesByCreditNoteId: async () => [],
+    };
+    const cnSvc = new CreditNoteService(cnRepo as never, makeCustomerRepo(ownCustomer as never));
+    await expect(cnSvc.update("cn-1", UpdateCreditNoteDto.parse({ reason: "nope" }), COMPANY)).rejects.toThrow(BadRequestError);
+    await expect(cnSvc.delete("cn-1", COMPANY)).rejects.toThrow(BadRequestError);
+
+    const dnRepo = {
+      findById: async () => ({ id: "dn-1", companyId: COMPANY, status: "posted" }),
+      findLinesByDebitNoteId: async () => [],
+    };
+    const dnSvc = new DebitNoteService(dnRepo as never, makeCustomerRepo(ownCustomer as never));
+    await expect(dnSvc.update("dn-1", UpdateDebitNoteDto.parse({ reason: "nope" }), COMPANY)).rejects.toThrow(BadRequestError);
+    await expect(dnSvc.delete("dn-1", COMPANY)).rejects.toThrow(BadRequestError);
   });
 });
 

@@ -874,11 +874,15 @@ export const services = {
   creditNote: new CreditNoteService(
     repositories.creditNotes,
     repositories.customers,
+    repositories.accounts,
+    postingEngineService,
   ),
 
   debitNote: new DebitNoteService(
     repositories.debitNotes,
     repositories.customers,
+    repositories.accounts,
+    postingEngineService,
   ),
 
   collection: new CollectionService(

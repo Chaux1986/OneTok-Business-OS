@@ -11,7 +11,20 @@ import {
   sql,
 } from "drizzle-orm";
 
+
+type Tx =
+  Parameters<
+    Parameters<typeof db.transaction>[0]
+  >[0];
+
+
 export class CreditNoteRepository {
+
+  async withTransaction<T>(
+    fn: (tx: Tx) => Promise<T>,
+  ): Promise<T> {
+    return db.transaction(fn);
+  }
 
   async findById(id: string) {
     const [row] = await db.select().from(creditNotes).where(eq(creditNotes.id, id)).limit(1);
@@ -28,13 +41,24 @@ export class CreditNoteRepository {
     ).orderBy(desc(creditNotes.date));
   }
 
-  async create(data: typeof creditNotes.$inferInsert) {
-    const [row] = await db.insert(creditNotes).values(data).returning();
+  async create(data: typeof creditNotes.$inferInsert, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.insert(creditNotes).values(data).returning();
     return row;
   }
 
-  async update(id: string, data: Partial<typeof creditNotes.$inferInsert>) {
-    const [row] = await db.update(creditNotes).set(data).where(eq(creditNotes.id, id)).returning();
+  async update(id: string, data: Partial<typeof creditNotes.$inferInsert>, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(creditNotes).set(data).where(eq(creditNotes.id, id)).returning();
+    return row ?? null;
+  }
+
+  async updateStatusIf(id: string, fromStatus: string, toStatus: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(creditNotes)
+      .set({ status: toStatus })
+      .where(and(eq(creditNotes.id, id), eq(creditNotes.status, fromStatus)))
+      .returning();
     return row ?? null;
   }
 
@@ -42,12 +66,14 @@ export class CreditNoteRepository {
     await db.delete(creditNotes).where(eq(creditNotes.id, id));
   }
 
-  async findLinesByCreditNoteId(creditNoteId: string) {
-    return db.select().from(creditNoteLines).where(eq(creditNoteLines.creditNoteId, creditNoteId));
+  async findLinesByCreditNoteId(creditNoteId: string, tx?: Tx) {
+    const client = tx ?? db;
+    return client.select().from(creditNoteLines).where(eq(creditNoteLines.creditNoteId, creditNoteId));
   }
 
-  async createLine(data: typeof creditNoteLines.$inferInsert) {
-    const [row] = await db.insert(creditNoteLines).values(data).returning();
+  async createLine(data: typeof creditNoteLines.$inferInsert, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.insert(creditNoteLines).values(data).returning();
     return row;
   }
 

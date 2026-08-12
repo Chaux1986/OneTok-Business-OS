@@ -23,7 +23,7 @@ import { sanitizeUpdate } from "../modules/common/sanitize.js";
 
 const COMPANY = "c1";
 
-function updateRecorder(rows: Array<{ id: string; companyId: string }>) {
+function updateRecorder(rows: Array<{ id: string; companyId: string; status?: string }>) {
   const received: { id: string; data: Record<string, unknown> }[] = [];
   const repo = {
     findById: async (id: string) => rows.find((r) => r.id === id) ?? null,
@@ -53,14 +53,14 @@ describe("sales update empty-string normalization", () => {
   });
 
   test("credit note update nulls empty reason and drops empty date", async () => {
-    const { repo, received } = updateRecorder([{ id: "cn1", companyId: COMPANY }]);
+    const { repo, received } = updateRecorder([{ id: "cn1", companyId: COMPANY, status: "draft" }]);
     await new CreditNoteService(repo as never, null as never).update("cn1", { reason: "", date: "" }, COMPANY);
     expect(received[0].data.reason).toBeNull();
     expect(received[0].data.date).toBeUndefined();
   });
 
   test("debit note update nulls empty reason and drops empty date", async () => {
-    const { repo, received } = updateRecorder([{ id: "dn1", companyId: COMPANY }]);
+    const { repo, received } = updateRecorder([{ id: "dn1", companyId: COMPANY, status: "draft" }]);
     await new DebitNoteService(repo as never, null as never).update("dn1", { reason: "", date: "" }, COMPANY);
     expect(received[0].data.reason).toBeNull();
     expect(received[0].data.date).toBeUndefined();

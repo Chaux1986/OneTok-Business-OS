@@ -11,7 +11,20 @@ import {
   sql,
 } from "drizzle-orm";
 
+
+type Tx =
+  Parameters<
+    Parameters<typeof db.transaction>[0]
+  >[0];
+
+
 export class DebitNoteRepository {
+
+  async withTransaction<T>(
+    fn: (tx: Tx) => Promise<T>,
+  ): Promise<T> {
+    return db.transaction(fn);
+  }
 
   async findById(id: string) {
     const [row] = await db.select().from(debitNotes).where(eq(debitNotes.id, id)).limit(1);
@@ -28,13 +41,24 @@ export class DebitNoteRepository {
     ).orderBy(desc(debitNotes.date));
   }
 
-  async create(data: typeof debitNotes.$inferInsert) {
-    const [row] = await db.insert(debitNotes).values(data).returning();
+  async create(data: typeof debitNotes.$inferInsert, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.insert(debitNotes).values(data).returning();
     return row;
   }
 
-  async update(id: string, data: Partial<typeof debitNotes.$inferInsert>) {
-    const [row] = await db.update(debitNotes).set(data).where(eq(debitNotes.id, id)).returning();
+  async update(id: string, data: Partial<typeof debitNotes.$inferInsert>, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(debitNotes).set(data).where(eq(debitNotes.id, id)).returning();
+    return row ?? null;
+  }
+
+  async updateStatusIf(id: string, fromStatus: string, toStatus: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(debitNotes)
+      .set({ status: toStatus })
+      .where(and(eq(debitNotes.id, id), eq(debitNotes.status, fromStatus)))
+      .returning();
     return row ?? null;
   }
 
@@ -42,12 +66,14 @@ export class DebitNoteRepository {
     await db.delete(debitNotes).where(eq(debitNotes.id, id));
   }
 
-  async findLinesByDebitNoteId(debitNoteId: string) {
-    return db.select().from(debitNoteLines).where(eq(debitNoteLines.debitNoteId, debitNoteId));
+  async findLinesByDebitNoteId(debitNoteId: string, tx?: Tx) {
+    const client = tx ?? db;
+    return client.select().from(debitNoteLines).where(eq(debitNoteLines.debitNoteId, debitNoteId));
   }
 
-  async createLine(data: typeof debitNoteLines.$inferInsert) {
-    const [row] = await db.insert(debitNoteLines).values(data).returning();
+  async createLine(data: typeof debitNoteLines.$inferInsert, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.insert(debitNoteLines).values(data).returning();
     return row;
   }
 

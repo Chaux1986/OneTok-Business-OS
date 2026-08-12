@@ -32,6 +32,13 @@ export async function debitNoteRoutes(app: FastifyInstance) {
     return reply.code(201).send({ success: true, data });
   });
 
+  app.post("/:id/post", { preHandler: [app.authenticate, requirePermission("debit_notes.post")] }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const { id } = request.params as { id: string };
+    const data = await svc.post(id, authUser.companyId, authUser.id);
+    return reply.send({ success: true, data });
+  });
+
   app.put("/:id", { preHandler: [app.authenticate, requirePermission("debit_notes.update")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };
