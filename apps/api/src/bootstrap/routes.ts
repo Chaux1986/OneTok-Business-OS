@@ -537,6 +537,9 @@ import {
   journalReconciliationRoutes,
 } from "../modules/accounting/routes/journal-reconciliation.routes.js";
 import {
+  outstandingAccountRoutes,
+} from "../modules/accounting/routes/outstanding-account.routes.js";
+import {
   financialRatiosRoutes,
 } from "../modules/accounting/routes/financial-ratios.routes.js";
 
@@ -1328,6 +1331,11 @@ export async function registerRoutes(
 
   await app.register(journalReconciliationRoutes, {
   prefix: "/api/accounting/reconciliation",
+  });
+
+
+  await app.register(outstandingAccountRoutes, {
+  prefix: "/api/accounting/reconciliation/outstanding",
   });
 
 

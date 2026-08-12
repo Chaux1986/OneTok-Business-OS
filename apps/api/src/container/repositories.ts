@@ -59,6 +59,10 @@ import {
 } from "../modules/accounting/repositories/journal-reconciliation.repository.js";
 
 import {
+  OutstandingAccountRepository,
+} from "../modules/accounting/repositories/outstanding-account.repository.js";
+
+import {
   BudgetRepository,
   BudgetLineRepository,
 } from "../modules/accounting/repositories/budget.repository.js";
@@ -610,6 +614,8 @@ export const repositories = {
   accountingPeriods: new AccountingPeriodRepository(),
 
   journalReconciliation: new JournalReconciliationRepository(),
+
+  outstandingAccount: new OutstandingAccountRepository(),
 
   customers: new CustomerRepository(),
 

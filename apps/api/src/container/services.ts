@@ -422,6 +422,10 @@ import {
 } from "../modules/accounting/services/journal-reconciliation.service.js";
 
 import {
+  OutstandingAccountService,
+} from "../modules/accounting/services/outstanding-account.service.js";
+
+import {
   FinancialRatiosService,
 } from "../modules/accounting/services/financial-ratios.service.js";
 
@@ -766,6 +770,10 @@ export const services = {
 
   journalReconciliation: new JournalReconciliationService(
     repositories.journalReconciliation,
+  ),
+
+  outstandingAccount: new OutstandingAccountService(
+    repositories.outstandingAccount,
   ),
 
   financialRatios: new FinancialRatiosService(
