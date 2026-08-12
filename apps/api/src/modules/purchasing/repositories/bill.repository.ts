@@ -71,8 +71,9 @@ export class BillRepository {
     return row ?? null;
   }
 
-  async applyPayment(id: string, companyId: string, amount: string) {
-    const [row] = await db.update(bills)
+  async applyPayment(id: string, companyId: string, amount: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(bills)
       .set({
         amountPaid: sql`${bills.amountPaid}::numeric + ${amount}::numeric`,
         status: sql`CASE WHEN ${bills.amountPaid}::numeric + ${amount}::numeric >= ${bills.total}::numeric THEN 'paid' ELSE ${bills.status} END`,

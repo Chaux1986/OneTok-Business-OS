@@ -299,6 +299,81 @@ describe("receipt payment write-back (C5/C6)", () => {
     const body = CreateReceiptDto.parse({ customerId: CUSTOMER, invoiceId: INVOICE, date: "2026-01-05", amount: "0.0000" });
     await expect(svc.create({ ...body, companyId: COMPANY, createdBy: USER })).rejects.toThrow(BadRequestError);
   });
+});
+
+describe("receipt GL posting (C7)", () => {
+  test("receipt create posts a balanced cash/AR entry and stores journalEntryId", async () => {
+    const applied: Array<{ invoiceId: string; companyId: string; amount: string; tx: unknown }> = [];
+    const updates: Array<{ id: string; data: Record<string, unknown> }> = [];
+    const posted: Array<{ data: any; tx: unknown }> = [];
+    const invoiceRepo = {
+      findByIdInCompany: async (id: string, companyId: string) =>
+        id === INVOICE && companyId === COMPANY ? (ownInvoice as never) : (null as never),
+      applyPayment: async (invoiceId: string, companyId: string, amount: string, tx: unknown) => {
+        applied.push({ invoiceId, companyId, amount, tx });
+        return {} as never;
+      },
+    };
+    const repo = {
+      getNextNumber: async () => "RCP-000001",
+      create: async (data: any, tx: unknown) => ({ ...data, id: "rcp-1" }),
+      update: async (id: string, data: Record<string, unknown>) => { updates.push({ id, data }); return { id }; },
+      findById: async () => null,
+      withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
+    };
+    const accountRepo = {
+      findByCodeAndCompany: async (code: string) => ({ id: `acct-${code}`, code, companyId: COMPANY }),
+    };
+    const postingEngine = {
+      createAndPost: async (data: any, tx: unknown) => { posted.push({ data, tx }); return { id: "je-1", ...data }; },
+    };
+    const svc = new ReceiptService(repo as never, makeCustomerRepo(ownCustomer as never), invoiceRepo as never, accountRepo as never, postingEngine as never);
+    const body = CreateReceiptDto.parse({ customerId: CUSTOMER, invoiceId: INVOICE, date: "2026-01-05", amount: "25.0000" });
+
+    const result = await svc.create({ ...body, companyId: COMPANY, createdBy: USER });
+
+    expect(applied).toEqual([{ invoiceId: INVOICE, companyId: COMPANY, amount: "25.0000", tx: "tx" }]);
+    expect(posted).toHaveLength(1);
+    expect(posted[0].tx).toBe("tx");
+    expect(posted[0].data.companyId).toBe(COMPANY);
+    expect(posted[0].data.userId).toBe(USER);
+    expect(posted[0].data.type).toBe("receipt");
+    expect(posted[0].data.reference).toBe("RCP-000001");
+    const lines = posted[0].data.lines;
+    const debit = lines.filter((l: any) => l.debit !== "0").reduce((s: number, l: any) => s + Number(l.debit), 0);
+    const credit = lines.filter((l: any) => l.credit !== "0").reduce((s: number, l: any) => s + Number(l.credit), 0);
+    expect(debit).toBe(credit);
+    expect(lines).toEqual(expect.arrayContaining([
+      expect.objectContaining({ accountId: "acct-1000", debit: "25.0000", credit: "0" }),
+      expect.objectContaining({ accountId: "acct-1100", debit: "0", credit: "25.0000" }),
+    ]));
+    expect(updates).toEqual([{ id: "rcp-1", data: { journalEntryId: "je-1" } }]);
+    expect(result.id).toBe("rcp-1");
+  });
+
+  test("receipt create rejects when the cash account is missing from the chart", async () => {
+    const invoiceRepo = {
+      findByIdInCompany: async () => ownInvoice as never,
+      applyPayment: async () => ({} as never),
+    };
+    const repo = {
+      getNextNumber: async () => "RCP-000001",
+      create: async () => ({}),
+      update: async () => ({}),
+      findById: async () => null,
+      withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
+    };
+    const accountRepo = {
+      findByCodeAndCompany: async (code: string) => code === "1000" ? null : ({ id: `acct-${code}`, code, companyId: COMPANY }),
+    };
+    const postingEngine = {
+      createAndPost: async () => { throw new Error("should not post"); },
+    };
+    const svc = new ReceiptService(repo as never, makeCustomerRepo(ownCustomer as never), invoiceRepo as never, accountRepo as never, postingEngine as never);
+    const body = CreateReceiptDto.parse({ customerId: CUSTOMER, invoiceId: INVOICE, date: "2026-01-05", amount: "25.0000" });
+
+    await expect(svc.create({ ...body, companyId: COMPANY, createdBy: USER })).rejects.toThrow(NotFoundError);
+  });
 
   test("collection create rejects an invoice from another tenant", async () => {
     const repo = { create: async () => ({}), findById: async () => null };

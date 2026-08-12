@@ -406,6 +406,204 @@ describe("supplier payment write-back", () => {
   });
 });
 
+describe("supplier payment GL posting", () => {
+  test("payment create posts a balanced AP/cash entry and stores journalEntryId", async () => {
+    const applied: Array<{ billId: string; companyId: string; amount: string; tx: unknown }> = [];
+    const updates: Array<{ id: string; data: Record<string, unknown> }> = [];
+    const posted: Array<{ data: any; tx: unknown }> = [];
+    const billRepo = {
+      findByIdInCompany: async (id: string, companyId: string) =>
+        id === BILL && companyId === COMPANY ? ({ id: BILL, companyId: COMPANY, supplierId: SUPPLIER, status: "posted" } as never) : (null as never),
+      applyPayment: async (billId: string, companyId: string, amount: string, tx: unknown) => {
+        applied.push({ billId, companyId, amount, tx });
+        return {} as never;
+      },
+    };
+    const repo = {
+      getNextNumber: async () => "SHP-000001",
+      create: async (data: any, tx: unknown) => ({ ...data, id: "shp-1" }),
+      update: async (id: string, data: Record<string, unknown>) => { updates.push({ id, data }); return { id }; },
+      findById: async () => null,
+      withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
+    };
+    const accountRepo = {
+      findByCodeAndCompany: async (code: string) => ({ id: `acct-${code}`, code, companyId: COMPANY }),
+    };
+    const postingEngine = {
+      createAndPost: async (data: any, tx: unknown) => { posted.push({ data, tx }); return { id: "je-1", ...data }; },
+    };
+    const svc = new SupplierPaymentService(repo as never, makeSupplierRepo(ownSupplier as never), billRepo as never, accountRepo as never, postingEngine as never);
+    const body = CreateSupplierPaymentDto.parse({ supplierId: SUPPLIER, billId: BILL, date: "2026-01-05", amount: "25.0000" });
+
+    const result = await svc.create({ ...body, companyId: COMPANY, createdBy: USER });
+
+    expect(applied).toEqual([{ billId: BILL, companyId: COMPANY, amount: "25.0000", tx: "tx" }]);
+    expect(posted).toHaveLength(1);
+    expect(posted[0].tx).toBe("tx");
+    expect(posted[0].data.companyId).toBe(COMPANY);
+    expect(posted[0].data.userId).toBe(USER);
+    expect(posted[0].data.type).toBe("supplier_payment");
+    expect(posted[0].data.reference).toBe("SHP-000001");
+    const lines = posted[0].data.lines;
+    const debit = lines.filter((l: any) => l.debit !== "0").reduce((s: number, l: any) => s + Number(l.debit), 0);
+    const credit = lines.filter((l: any) => l.credit !== "0").reduce((s: number, l: any) => s + Number(l.credit), 0);
+    expect(debit).toBe(credit);
+    expect(lines).toEqual(expect.arrayContaining([
+      expect.objectContaining({ accountId: "acct-2000", debit: "25.0000", credit: "0" }),
+      expect.objectContaining({ accountId: "acct-1000", debit: "0", credit: "25.0000" }),
+    ]));
+    expect(updates).toEqual([{ id: "shp-1", data: { journalEntryId: "je-1" } }]);
+    expect(result.id).toBe("shp-1");
+  });
+
+  test("payment create rejects when the AP account is missing from the chart", async () => {
+    const billRepo = {
+      findByIdInCompany: async () => ({ id: BILL, companyId: COMPANY, supplierId: SUPPLIER, status: "posted" } as never),
+      applyPayment: async () => ({} as never),
+    };
+    const repo = {
+      getNextNumber: async () => "SHP-000001",
+      create: async () => ({}),
+      update: async () => ({}),
+      findById: async () => null,
+      withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
+    };
+    const accountRepo = {
+      findByCodeAndCompany: async (code: string) => code === "2000" ? null : ({ id: `acct-${code}`, code, companyId: COMPANY }),
+    };
+    const postingEngine = {
+      createAndPost: async () => { throw new Error("should not post"); },
+    };
+    const svc = new SupplierPaymentService(repo as never, makeSupplierRepo(ownSupplier as never), billRepo as never, accountRepo as never, postingEngine as never);
+    const body = CreateSupplierPaymentDto.parse({ supplierId: SUPPLIER, billId: BILL, date: "2026-01-05", amount: "25.0000" });
+
+    await expect(svc.create({ ...body, companyId: COMPANY, createdBy: USER })).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe("vendor credit GL posting", () => {
+  test("vendor credit post creates a balanced AP/purchases/GST entry and stores journalEntryId", async () => {
+    const noteRow = {
+      id: "vc-1",
+      companyId: COMPANY,
+      status: "draft",
+      number: "VC-000001",
+      date: "2026-01-02",
+      subtotal: "50.0000",
+      taxAmount: "5.0000",
+      total: "55.0000",
+    };
+    const updates: Array<{ id: string; data: Record<string, unknown> }> = [];
+    const posted: Array<{ data: any; tx: unknown }> = [];
+    let row = { ...noteRow };
+    const repo = {
+      findById: async () => row,
+      findLinesByVendorCreditId: async () => [],
+      updateStatusIf: async () => { row = { ...row, status: "posted" }; return row; },
+      update: async (id: string, data: Record<string, unknown>) => { updates.push({ id, data }); row = { ...row, ...data }; return row; },
+      withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
+    };
+    const accountRepo = {
+      findByCodeAndCompany: async (code: string) => ({ id: `acct-${code}`, code, companyId: COMPANY }),
+    };
+    const postingEngine = {
+      createAndPost: async (data: any, tx: unknown) => { posted.push({ data, tx }); return { id: "je-1", ...data }; },
+    };
+    const svc = new VendorCreditService(repo as never, makeSupplierRepo(ownSupplier as never), makeBillRepo() as never, accountRepo as never, postingEngine as never);
+
+    const result = await svc.post("vc-1", COMPANY, USER);
+
+    expect(posted).toHaveLength(1);
+    expect(posted[0].tx).toBe("tx");
+    expect(posted[0].data.companyId).toBe(COMPANY);
+    expect(posted[0].data.userId).toBe(USER);
+    expect(posted[0].data.type).toBe("vendor_credit");
+    expect(posted[0].data.reference).toBe("VC-000001");
+    const lines = posted[0].data.lines;
+    const debit = lines.filter((l: any) => l.debit !== "0").reduce((s: number, l: any) => s + Number(l.debit), 0);
+    const credit = lines.filter((l: any) => l.credit !== "0").reduce((s: number, l: any) => s + Number(l.credit), 0);
+    expect(debit).toBe(credit);
+    expect(lines).toEqual(expect.arrayContaining([
+      expect.objectContaining({ accountId: "acct-2000", debit: "55.0000", credit: "0" }),
+      expect.objectContaining({ accountId: "acct-5100", debit: "0", credit: "50.0000" }),
+      expect.objectContaining({ accountId: "acct-1200", debit: "0", credit: "5.0000" }),
+    ]));
+    expect(updates).toEqual([{ id: "vc-1", data: { journalEntryId: "je-1" } }]);
+    expect(result.status).toBe("posted");
+  });
+
+  test("vendor credit post omits the GST line when taxAmount is zero", async () => {
+    const noteRow = {
+      id: "vc-1",
+      companyId: COMPANY,
+      status: "draft",
+      number: "VC-000001",
+      date: "2026-01-02",
+      subtotal: "50.0000",
+      taxAmount: "0.0000",
+      total: "50.0000",
+    };
+    const posted: Array<{ data: any }> = [];
+    const repo = {
+      findById: async () => noteRow,
+      findLinesByVendorCreditId: async () => [],
+      updateStatusIf: async () => ({ ...noteRow, status: "posted" }),
+      update: async () => ({ ...noteRow, status: "posted" }),
+      withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
+    };
+    const accountRepo = {
+      findByCodeAndCompany: async (code: string) => ({ id: `acct-${code}`, code, companyId: COMPANY }),
+    };
+    const postingEngine = {
+      createAndPost: async (data: any, tx: unknown) => { posted.push({ data }); return { id: "je-2", ...data }; },
+    };
+    const svc = new VendorCreditService(repo as never, makeSupplierRepo(ownSupplier as never), makeBillRepo() as never, accountRepo as never, postingEngine as never);
+
+    await svc.post("vc-1", COMPANY, USER);
+
+    expect(posted[0].data.lines).toHaveLength(2);
+  });
+
+  test("vendor credit post rejects when a required account is missing from the chart", async () => {
+    const noteRow = {
+      id: "vc-1",
+      companyId: COMPANY,
+      status: "draft",
+      number: "VC-000001",
+      date: "2026-01-02",
+      subtotal: "50.0000",
+      taxAmount: "5.0000",
+      total: "55.0000",
+    };
+    const repo = {
+      findById: async () => noteRow,
+      findLinesByVendorCreditId: async () => [],
+      updateStatusIf: async () => ({ ...noteRow, status: "posted" }),
+      update: async () => ({ ...noteRow, status: "posted" }),
+      withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
+    };
+    const accountRepo = {
+      findByCodeAndCompany: async (code: string) => code === "5100" ? null : ({ id: `acct-${code}`, code, companyId: COMPANY }),
+    };
+    const postingEngine = {
+      createAndPost: async () => { throw new Error("should not post"); },
+    };
+    const svc = new VendorCreditService(repo as never, makeSupplierRepo(ownSupplier as never), makeBillRepo() as never, accountRepo as never, postingEngine as never);
+
+    await expect(svc.post("vc-1", COMPANY, USER)).rejects.toThrow(NotFoundError);
+  });
+
+  test("posted vendor credit cannot be updated or deleted", async () => {
+    const repo = {
+      findById: async () => ({ id: "vc-1", companyId: COMPANY, status: "posted" }),
+      findLinesByVendorCreditId: async () => [],
+    };
+    const svc = new VendorCreditService(repo as never, makeSupplierRepo(ownSupplier as never), makeBillRepo() as never);
+    await expect(svc.update("vc-1", UpdateVendorCreditDto.parse({ reason: "nope" }), COMPANY)).rejects.toThrow(BadRequestError);
+    await expect(svc.delete("vc-1", COMPANY)).rejects.toThrow(BadRequestError);
+  });
+});
+
 describe("atomic status transitions", () => {
   test("bill post only succeeds once from draft", async () => {
     const repo = {

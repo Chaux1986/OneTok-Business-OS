@@ -2,7 +2,19 @@ import { db, supplierPayments } from "@onetok/db";
 import { eq, and, desc, sql } from "drizzle-orm";
 
 
+type Tx =
+  Parameters<
+    Parameters<typeof db.transaction>[0]
+  >[0];
+
+
 export class SupplierPaymentRepository {
+  async withTransaction<T>(
+    fn: (tx: Tx) => Promise<T>,
+  ): Promise<T> {
+    return db.transaction(fn);
+  }
+
   async findById(id: string) {
     const [row] = await db.select().from(supplierPayments).where(eq(supplierPayments.id, id)).limit(1);
     return row ?? null;
@@ -18,9 +30,16 @@ export class SupplierPaymentRepository {
       .orderBy(desc(supplierPayments.date));
   }
 
-  async create(data: typeof supplierPayments.$inferInsert) {
-    const [row] = await db.insert(supplierPayments).values(data).returning();
+  async create(data: typeof supplierPayments.$inferInsert, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.insert(supplierPayments).values(data).returning();
     return row;
+  }
+
+  async update(id: string, data: Partial<typeof supplierPayments.$inferInsert>, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(supplierPayments).set(data).where(eq(supplierPayments.id, id)).returning();
+    return row ?? null;
   }
 
   async getNextNumber(companyId: string) {

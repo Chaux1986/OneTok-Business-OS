@@ -11,7 +11,20 @@ import {
   sql,
 } from "drizzle-orm";
 
+
+type Tx =
+  Parameters<
+    Parameters<typeof db.transaction>[0]
+  >[0];
+
+
 export class VendorCreditRepository {
+
+  async withTransaction<T>(
+    fn: (tx: Tx) => Promise<T>,
+  ): Promise<T> {
+    return db.transaction(fn);
+  }
 
   async findById(id: string) {
     const [row] = await db.select().from(vendorCredits).where(eq(vendorCredits.id, id)).limit(1);
@@ -28,13 +41,24 @@ export class VendorCreditRepository {
     ).orderBy(desc(vendorCredits.date));
   }
 
-  async create(data: typeof vendorCredits.$inferInsert) {
-    const [row] = await db.insert(vendorCredits).values(data).returning();
+  async create(data: typeof vendorCredits.$inferInsert, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.insert(vendorCredits).values(data).returning();
     return row;
   }
 
-  async update(id: string, data: Partial<typeof vendorCredits.$inferInsert>) {
-    const [row] = await db.update(vendorCredits).set(data).where(eq(vendorCredits.id, id)).returning();
+  async update(id: string, data: Partial<typeof vendorCredits.$inferInsert>, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(vendorCredits).set(data).where(eq(vendorCredits.id, id)).returning();
+    return row ?? null;
+  }
+
+  async updateStatusIf(id: string, fromStatus: string, toStatus: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(vendorCredits)
+      .set({ status: toStatus })
+      .where(and(eq(vendorCredits.id, id), eq(vendorCredits.status, fromStatus)))
+      .returning();
     return row ?? null;
   }
 
@@ -42,12 +66,14 @@ export class VendorCreditRepository {
     await db.delete(vendorCredits).where(eq(vendorCredits.id, id));
   }
 
-  async findLinesByVendorCreditId(vendorCreditId: string) {
-    return db.select().from(vendorCreditLines).where(eq(vendorCreditLines.vendorCreditId, vendorCreditId));
+  async findLinesByVendorCreditId(vendorCreditId: string, tx?: Tx) {
+    const client = tx ?? db;
+    return client.select().from(vendorCreditLines).where(eq(vendorCreditLines.vendorCreditId, vendorCreditId));
   }
 
-  async createLine(data: typeof vendorCreditLines.$inferInsert) {
-    const [row] = await db.insert(vendorCreditLines).values(data).returning();
+  async createLine(data: typeof vendorCreditLines.$inferInsert, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.insert(vendorCreditLines).values(data).returning();
     return row;
   }
 

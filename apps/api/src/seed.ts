@@ -23,7 +23,7 @@ const allPermissions = [
   "suppliers.create", "suppliers.update", "suppliers.delete",
   "purchase_orders.create", "purchase_orders.confirm", "purchase_orders.cancel",
   "bills.create", "bills.post", "bills.void",
-  "vendor_credits.create", "vendor_credits.update", "vendor_credits.delete",
+  "vendor_credits.create", "vendor_credits.update", "vendor_credits.delete", "vendor_credits.post",
   "projects.create", "projects.update", "projects.add_task", "projects.update_task", "projects.add_expense",
   "contacts.create", "contacts.update", "contacts.delete",
   "leads.create", "leads.update",

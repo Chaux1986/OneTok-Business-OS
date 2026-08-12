@@ -107,8 +107,9 @@ export class InvoiceRepository {
     return row ?? null;
   }
 
-  async applyPayment(id: string, companyId: string, amount: string) {
-    const [row] = await db.update(invoices)
+  async applyPayment(id: string, companyId: string, amount: string, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(invoices)
       .set({
         amountPaid: sql`${invoices.amountPaid}::numeric + ${amount}::numeric`,
         status: sql`CASE WHEN ${invoices.amountPaid}::numeric + ${amount}::numeric >= ${invoices.total}::numeric THEN 'paid' ELSE ${invoices.status} END`,

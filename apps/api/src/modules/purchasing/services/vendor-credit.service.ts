@@ -1,19 +1,28 @@
 import {
   NotFoundError,
+  BadRequestError,
 } from "@onetok/shared";
 
 import type { VendorCreditRepository } from "../repositories/vendor-credit.repository.js";
 import type { SupplierRepository } from "../repositories/supplier.repository.js";
 import { sanitizeUpdate } from "../../common/sanitize.js";
 import type { BillRepository } from "../repositories/bill.repository.js";
+import type { AccountRepository } from "../../accounting/repositories/account.repository.js";
+import type { PostingEngineService } from "../../accounting/services/posting-engine.service.js";
 import type { CreateVendorCreditDtoType, UpdateVendorCreditDtoType } from "../dto/vendor-credit.dto.js";
-import { addDecimal, divDecimal, mulDecimal } from "../../accounting/money.js";
+import { addDecimal, divDecimal, mulDecimal, isZeroDecimal } from "../../accounting/money.js";
+
+const AP_ACCOUNT_CODE = "2000";
+const PURCHASES_ACCOUNT_CODE = "5100";
+const GST_PAID_ACCOUNT_CODE = "1200";
 
 export class VendorCreditService {
   constructor(
     private readonly repo: VendorCreditRepository,
     private readonly supplierRepo: SupplierRepository,
     private readonly billRepo: BillRepository,
+    private readonly accountRepo?: AccountRepository,
+    private readonly postingEngine?: PostingEngineService,
   ) {}
 
   async list(companyId: string) {
@@ -91,12 +100,71 @@ export class VendorCreditService {
   async update(id: string, data: UpdateVendorCreditDtoType, companyId: string) {
     const existing = await this.repo.findById(id);
     if (!existing || existing.companyId !== companyId) throw new NotFoundError("Vendor credit not found");
+    if (existing.status !== "draft") throw new BadRequestError("Only draft vendor credits can be updated");
     return this.repo.update(id, sanitizeUpdate(data, { nullEmpty: ["reason"], dropEmpty: ["date"] }));
   }
 
   async delete(id: string, companyId: string) {
     const existing = await this.repo.findById(id);
     if (!existing || existing.companyId !== companyId) throw new NotFoundError("Vendor credit not found");
+    if (existing.status !== "draft") throw new BadRequestError("Only draft vendor credits can be deleted");
     await this.repo.delete(id);
+  }
+
+  async post(id: string, companyId: string, userId: string) {
+    const note = await this.repo.findById(id);
+    if (!note || note.companyId !== companyId) throw new NotFoundError("Vendor credit not found");
+
+    const accountRepo = this.accountRepo;
+    const postingEngine = this.postingEngine;
+
+    if (!accountRepo || !postingEngine) {
+      const updated = await this.repo.updateStatusIf(id, "draft", "posted");
+      if (!updated) throw new BadRequestError("Only draft vendor credits can be posted");
+      return this.getById(id, companyId);
+    }
+
+    await this.repo.withTransaction(async (tx) => {
+      const updated = await this.repo.updateStatusIf(id, "draft", "posted", tx);
+      if (!updated) throw new BadRequestError("Only draft vendor credits can be posted");
+
+      const apAccount = await accountRepo.findByCodeAndCompany(AP_ACCOUNT_CODE, companyId, tx);
+      const purchasesAccount = await accountRepo.findByCodeAndCompany(PURCHASES_ACCOUNT_CODE, companyId, tx);
+      const taxAccount = await accountRepo.findByCodeAndCompany(GST_PAID_ACCOUNT_CODE, companyId, tx);
+
+      if (!apAccount) {
+        throw new NotFoundError(`Accounts Payable account (${AP_ACCOUNT_CODE}) not found. Create it in the chart of accounts before posting vendor credits.`);
+      }
+      if (!purchasesAccount) {
+        throw new NotFoundError(`Purchases account (${PURCHASES_ACCOUNT_CODE}) not found. Create it in the chart of accounts before posting vendor credits.`);
+      }
+
+      const lines: { accountId: string; debit: string; credit: string; description?: string }[] = [
+        { accountId: apAccount.id, debit: String(note.total), credit: "0", description: "Accounts Payable" },
+        { accountId: purchasesAccount.id, debit: "0", credit: String(note.subtotal), description: "Purchases" },
+      ];
+
+      const tax = String(note.taxAmount);
+      if (!isZeroDecimal(tax)) {
+        if (!taxAccount) {
+          throw new NotFoundError(`GST Paid account (${GST_PAID_ACCOUNT_CODE}) not found. Create it in the chart of accounts before posting vendor credits.`);
+        }
+        lines.push({ accountId: taxAccount.id, debit: "0", credit: tax, description: "GST Paid" });
+      }
+
+      const entry = await postingEngine.createAndPost({
+        companyId,
+        userId,
+        date: String(note.date),
+        type: "vendor_credit",
+        description: `Vendor credit ${note.number}`,
+        reference: note.number,
+        lines,
+      }, tx);
+
+      await this.repo.update(id, { journalEntryId: entry.id }, tx);
+    });
+
+    return this.getById(id, companyId);
   }
 }

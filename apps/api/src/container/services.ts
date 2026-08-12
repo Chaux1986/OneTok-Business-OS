@@ -858,6 +858,8 @@ export const services = {
     repositories.receipts,
     repositories.customers,
     repositories.invoices,
+    repositories.accounts,
+    postingEngineService,
   ),
 
   customerGroup: new CustomerGroupService(
@@ -965,12 +967,16 @@ export const services = {
     repositories.supplierPayments,
     repositories.suppliers,
     repositories.bills,
+    repositories.accounts,
+    postingEngineService,
   ),
 
   vendorCredit: new VendorCreditService(
     repositories.vendorCredits,
     repositories.suppliers,
     repositories.bills,
+    repositories.accounts,
+    postingEngineService,
   ),
 
   approvalWorkflow: new ApprovalWorkflowService(

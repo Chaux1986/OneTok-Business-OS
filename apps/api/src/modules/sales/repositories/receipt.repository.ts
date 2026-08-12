@@ -11,7 +11,22 @@ import {
 } from "drizzle-orm";
 
 
+type Tx =
+  Parameters<
+    Parameters<typeof db.transaction>[0]
+  >[0];
+
+
 export class ReceiptRepository {
+
+
+  async withTransaction<T>(
+    fn: (tx: Tx) => Promise<T>,
+  ): Promise<T> {
+
+    return db.transaction(fn);
+
+  }
 
 
   async findById(id: string) {
@@ -35,9 +50,17 @@ export class ReceiptRepository {
   }
 
 
-  async create(data: typeof receipts.$inferInsert) {
-    const [row] = await db.insert(receipts).values(data).returning();
+  async create(data: typeof receipts.$inferInsert, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.insert(receipts).values(data).returning();
     return row;
+  }
+
+
+  async update(id: string, data: Partial<typeof receipts.$inferInsert>, tx?: Tx) {
+    const client = tx ?? db;
+    const [row] = await client.update(receipts).set(data).where(eq(receipts.id, id)).returning();
+    return row ?? null;
   }
 
 
