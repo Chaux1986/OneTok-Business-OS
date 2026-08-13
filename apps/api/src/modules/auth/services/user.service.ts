@@ -96,14 +96,14 @@ export class UserService {
   ) {
 
     const user =
-      await this.userRepo.findById(
+      await this.userRepo.findByIdInCompany(
         id,
+        companyId,
       );
 
 
     if (
-      !user ||
-      user.companyId !== companyId
+      !user
     ) {
 
       throw new NotFoundError(
@@ -137,14 +137,14 @@ export class UserService {
   ) {
 
     const existing =
-      await this.userRepo.findById(
+      await this.userRepo.findByIdInCompany(
         id,
+        companyId,
       );
 
 
     if (
-      !existing ||
-      existing.companyId !== companyId
+      !existing
     ) {
 
       throw new NotFoundError(
@@ -186,14 +186,14 @@ export class UserService {
   ) {
 
     const user =
-      await this.userRepo.findById(
+      await this.userRepo.findByIdInCompany(
         userId,
+        companyId,
       );
 
 
     if (
-      !user ||
-      user.companyId !== companyId
+      !user
     ) {
 
       throw new NotFoundError(
@@ -226,8 +226,9 @@ export class UserService {
       await Promise.all(
         roleIds.map(
           (id) =>
-            this.roleRepo.findById(
+            this.roleRepo.findByIdInCompany(
               id,
+              companyId,
             ),
         ),
       );
@@ -248,14 +249,14 @@ export class UserService {
   ) {
 
     const user =
-      await this.userRepo.findById(
+      await this.userRepo.findByIdInCompany(
         userId,
+        companyId,
       );
 
 
     if (
-      !user ||
-      user.companyId !== companyId
+      !user
     ) {
 
       throw new NotFoundError(
@@ -266,14 +267,14 @@ export class UserService {
 
 
     const role =
-      await this.roleRepo.findById(
+      await this.roleRepo.findByIdInCompany(
         roleId,
+        companyId,
       );
 
 
     if (
-      !role ||
-      role.companyId !== companyId
+      !role
     ) {
 
       throw new NotFoundError(
@@ -315,14 +316,14 @@ export class UserService {
   ) {
 
     const user =
-      await this.userRepo.findById(
+      await this.userRepo.findByIdInCompany(
         userId,
+        companyId,
       );
 
 
     if (
-      !user ||
-      user.companyId !== companyId
+      !user
     ) {
 
       throw new NotFoundError(

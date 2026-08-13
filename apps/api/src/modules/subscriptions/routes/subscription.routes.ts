@@ -14,8 +14,9 @@ export async function subscriptionRoutes(app: FastifyInstance) {
   });
 
   app.get("/by-plan/:planId", { preHandler: app.authenticate }, async (request, reply) => {
+    const authUser = requireUser(request);
     const { planId } = request.params as { planId: string };
-    const data = await svc.listByPlan(planId);
+    const data = await svc.listByPlan(planId, authUser.companyId);
     return reply.send({ success: true, data });
   });
 

@@ -1,5 +1,5 @@
 import { db, usageRecords } from "@onetok/db";
-import { eq, desc } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 
 export class UsageRecordRepository {
   async findById(id: string) {
@@ -9,8 +9,8 @@ export class UsageRecordRepository {
   async findByCompanyId(companyId: string) {
     return db.select().from(usageRecords).where(eq(usageRecords.companyId, companyId)).orderBy(desc(usageRecords.createdAt));
   }
-  async findBySubscriptionId(subscriptionId: string) {
-    return db.select().from(usageRecords).where(eq(usageRecords.subscriptionId, subscriptionId)).orderBy(desc(usageRecords.createdAt));
+  async findBySubscriptionIdInCompany(subscriptionId: string, companyId: string) {
+    return db.select().from(usageRecords).where(and(eq(usageRecords.subscriptionId, subscriptionId), eq(usageRecords.companyId, companyId))).orderBy(desc(usageRecords.createdAt));
   }
   async create(data: typeof usageRecords.$inferInsert) {
     const [row] = await db.insert(usageRecords).values(data).returning();

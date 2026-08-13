@@ -1,4 +1,5 @@
-import { pgTable, uuid, varchar, text, timestamp, integer, decimal, index } from "drizzle-orm/pg-core";
+import { pgTable, uuid, varchar, text, timestamp, integer, decimal, index, check } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { companies } from "../core/companies.js";
 import { products } from "./products.js";
 import { warehouses } from "./warehouses.js";
@@ -20,6 +21,7 @@ export const stockCounts = pgTable("stock_counts", {
   companyIdx: index("stock_counts_company_idx").on(table.companyId),
   warehouseIdx: index("stock_counts_warehouse_idx").on(table.warehouseId),
   branchIdx: index("stock_counts_branch_idx").on(table.branchId),
+  statusCheck: check("stock_counts_status_check", sql`${table.status} IN ('draft', 'completed')`),
 }));
 
 export const stockCountItems = pgTable("stock_count_items", {

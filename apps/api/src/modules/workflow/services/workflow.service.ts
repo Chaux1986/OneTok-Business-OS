@@ -11,8 +11,8 @@ export class WorkflowService {
   }
 
   async getById(id: string, companyId: string) {
-    const workflow = await this.repo.findById(id);
-    if (!workflow || workflow.companyId !== companyId) throw new NotFoundError("Workflow not found");
+    const workflow = await this.repo.findByIdInCompany(id, companyId);
+    if (!workflow) throw new NotFoundError("Workflow not found");
     return workflow;
   }
 
@@ -28,14 +28,14 @@ export class WorkflowService {
   }
 
   async update(id: string, data: Partial<CreateWorkflowDtoType>, companyId: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Workflow not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Workflow not found");
     return this.repo.update(id, sanitizeUpdate(data, { nullEmpty: ["description", "entityType", "triggerEvent"] }));
   }
 
   async delete(id: string, companyId: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Workflow not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Workflow not found");
     return this.repo.delete(id);
   }
 }

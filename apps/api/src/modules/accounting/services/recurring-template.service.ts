@@ -70,8 +70,8 @@ export class RecurringTemplateService {
   }
 
   async getById(id: string, companyId: string) {
-    const template = await this.repo.findById(id);
-    if (!template || template.companyId !== companyId) return null;
+    const template = await this.repo.findByIdInCompany(id, companyId);
+    if (!template) return null;
     return template;
   }
 
@@ -127,8 +127,8 @@ export class RecurringTemplateService {
     lines?: { accountId: string; description?: string; debit: string; credit: string }[];
     companyId: string;
   }) {
-    const template = await this.repo.findById(id);
-    if (!template || template.companyId !== data.companyId) return null;
+    const template = await this.repo.findByIdInCompany(id, data.companyId);
+    if (!template) return null;
 
     const clean = sanitizeUpdate(data, { nullEmpty: ["description", "reference"], dropEmpty: ["startDate", "endDate", "nextDate"] });
     const updated = await this.repo.update(id, {
@@ -152,8 +152,8 @@ export class RecurringTemplateService {
   }
 
   async delete(id: string, companyId: string) {
-    const template = await this.repo.findById(id);
-    if (!template || template.companyId !== companyId) return false;
+    const template = await this.repo.findByIdInCompany(id, companyId);
+    if (!template) return false;
     await this.repo.delete(id);
     return true;
   }

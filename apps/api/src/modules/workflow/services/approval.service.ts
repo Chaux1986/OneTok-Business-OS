@@ -11,8 +11,8 @@ export class WorkflowApprovalService {
   }
 
   async getById(id: string, companyId: string) {
-    const approval = await this.repo.findById(id);
-    if (!approval || approval.companyId !== companyId) throw new NotFoundError("Workflow approval not found");
+    const approval = await this.repo.findByIdInCompany(id, companyId);
+    if (!approval) throw new NotFoundError("Workflow approval not found");
     return approval;
   }
 
@@ -31,14 +31,14 @@ export class WorkflowApprovalService {
   }
 
   async update(id: string, data: Partial<CreateWorkflowApprovalDtoType>, companyId: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Workflow approval not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Workflow approval not found");
     return this.repo.update(id, sanitizeUpdate(data, { nullEmpty: ["entityType", "requestedBy", "approverName", "comments"], dropEmpty: ["dueDate"] }));
   }
 
   async delete(id: string, companyId: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Workflow approval not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Workflow approval not found");
     return this.repo.delete(id);
   }
 }

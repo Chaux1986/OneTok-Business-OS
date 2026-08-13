@@ -10,8 +10,8 @@ export class WorkflowTriggerService {
     return this.repo.findByCompanyId(companyId);
   }
 
-  async listByWorkflow(workflowId: string) {
-    return this.repo.findByWorkflowId(workflowId);
+  async listByWorkflow(workflowId: string, companyId: string) {
+    return this.repo.findByWorkflowIdInCompany(workflowId, companyId);
   }
 
   async getById(id: string, companyId: string) {

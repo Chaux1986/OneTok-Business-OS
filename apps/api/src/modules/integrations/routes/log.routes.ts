@@ -14,8 +14,9 @@ export async function integrationLogRoutes(app: FastifyInstance) {
   });
 
   app.get("/by-integration/:integrationId", { preHandler: app.authenticate }, async (request, reply) => {
+    const authUser = requireUser(request);
     const { integrationId } = request.params as { integrationId: string };
-    const data = await svc.listByIntegration(integrationId);
+    const data = await svc.listByIntegration(integrationId, authUser.companyId);
     return reply.send({ success: true, data });
   });
 

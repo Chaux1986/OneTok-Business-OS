@@ -176,8 +176,8 @@ export class ReportingService {
   }
 
   async customerStatement(customerId: string, companyId: string) {
-    const customer = await this.customerRepo.findById(customerId);
-    if (!customer || customer.companyId !== companyId) return null;
+    const customer = await this.customerRepo.findByIdInCompany(customerId, companyId);
+    if (!customer) return null;
 
     const invoices = await this.invoiceRepo.findByCustomerId(customerId, companyId);
     const receipts = await this.receiptRepo.findByCustomerId(customerId, companyId);
@@ -201,8 +201,8 @@ export class ReportingService {
   }
 
   async supplierStatement(supplierId: string, companyId: string) {
-    const supplier = await this.supplierRepo.findById(supplierId);
-    if (!supplier || supplier.companyId !== companyId) return null;
+    const supplier = await this.supplierRepo.findByIdInCompany(supplierId, companyId);
+    if (!supplier) return null;
 
     const bills = await this.billRepo.findBySupplierId(supplierId, companyId);
     const payments = await this.supplierPaymentRepo.findBySupplierId(supplierId, companyId);
@@ -226,8 +226,8 @@ export class ReportingService {
   }
 
   async budgetVsActual(companyId: string, budgetId: string, periodId: string) {
-    const budget = await this.budgetRepo.findById(budgetId);
-    if (!budget || budget.companyId !== companyId) return null;
+    const budget = await this.budgetRepo.findByIdInCompany(budgetId, companyId);
+    if (!budget) return null;
 
     const lines = await this.budgetLineRepo.findByBudgetId(budgetId);
     const balances = await this.balanceRepo.findByCompanyIdAndPeriod(companyId, periodId);

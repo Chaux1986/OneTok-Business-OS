@@ -14,8 +14,8 @@ export class TaxReturnService {
   }
 
   async getById(id: string, companyId: string) {
-    const taxReturn = await this.repo.findById(id);
-    if (!taxReturn || taxReturn.companyId !== companyId) throw new NotFoundError("Tax return not found");
+    const taxReturn = await this.repo.findByIdInCompany(id, companyId);
+    if (!taxReturn) throw new NotFoundError("Tax return not found");
     return taxReturn;
   }
 
@@ -31,8 +31,8 @@ export class TaxReturnService {
   }
 
   async calculateFromInvoices(id: string, companyId: string, totalSales: string, totalPurchases: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Tax return not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Tax return not found");
     if (existing.status === "filed") {
       throw new BadRequestError("Cannot recalculate a filed tax return");
     }
@@ -51,8 +51,8 @@ export class TaxReturnService {
   }
 
   async file(id: string, companyId: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Tax return not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Tax return not found");
     if (existing.status === "filed") {
       throw new BadRequestError("Tax return is already filed");
     }

@@ -9,7 +9,13 @@ import {
   jsonb,
   index,
   uniqueIndex,
+  check,
+  type PgColumn,
 } from "drizzle-orm/pg-core";
+
+import {
+  sql,
+} from "drizzle-orm";
 
 import {
   companies,
@@ -77,7 +83,11 @@ export const journalEntries = pgTable(
 
     reversingEntryId: uuid(
       "reversing_entry_id",
-    ),
+    )
+      .references(
+        (): PgColumn => journalEntries.id,
+        { onDelete: "set null" },
+      ),
 
 
     isRecurring: boolean("is_recurring")
@@ -164,6 +174,11 @@ export const journalEntries = pgTable(
     ).on(
       table.companyId,
       table.number,
+    ),
+
+    statusCheck: check(
+      "journal_entries_status_check",
+      sql`${table.status} IN ('draft', 'posted', 'voided')`,
     ),
 
   }),

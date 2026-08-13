@@ -8,7 +8,12 @@ import {
   decimal,
   index,
   uniqueIndex,
+  check,
 } from "drizzle-orm/pg-core";
+
+import {
+  sql,
+} from "drizzle-orm";
 
 import {
   companies,
@@ -21,6 +26,10 @@ import {
 import {
   users,
 } from "../core/users.js";
+
+import {
+  bills,
+} from "./bills.js";
 
 
 export const purchaseOrders = pgTable(
@@ -89,7 +98,11 @@ export const purchaseOrders = pgTable(
       length: 255,
     }),
 
-    billId: uuid("bill_id"),
+    billId: uuid("bill_id")
+      .references(
+        () => bills.id,
+        { onDelete: "set null" },
+      ),
 
     createdBy: uuid("created_by")
       .references(
@@ -130,6 +143,11 @@ export const purchaseOrders = pgTable(
     ).on(
       table.companyId,
       table.number,
+    ),
+
+    statusCheck: check(
+      "purchase_orders_status_check",
+      sql`${table.status} IN ('draft', 'confirmed', 'cancelled')`,
     ),
 
   }),

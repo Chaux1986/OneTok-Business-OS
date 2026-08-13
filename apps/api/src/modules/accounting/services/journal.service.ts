@@ -109,12 +109,11 @@ export class JournalService {
   ) {
 
     const entry =
-      await this.journalRepo.findById(id, tx);
+      await this.journalRepo.findByIdInCompany(id, companyId, tx);
 
 
     if (
-      !entry ||
-      entry.companyId !== companyId
+      !entry
     ) {
 
       throw new NotFoundError(
@@ -271,12 +270,11 @@ export class JournalService {
   ) {
 
     const entry =
-      await this.journalRepo.findById(id, tx);
+      await this.journalRepo.findByIdInCompany(id, companyId, tx);
 
 
     if (
-      !entry ||
-      entry.companyId !== companyId
+      !entry
     ) {
 
       throw new NotFoundError(
@@ -310,8 +308,9 @@ export class JournalService {
       async (client: Tx) => {
 
         const period =
-          await this.periodRepo.findById(
+          await this.periodRepo.findByIdInCompany(
             periodId,
+            companyId,
             client,
           );
 
@@ -434,12 +433,11 @@ export class JournalService {
   ) {
 
     const entry =
-      await this.journalRepo.findById(id);
+      await this.journalRepo.findByIdInCompany(id, companyId);
 
 
     if (
-      !entry ||
-      entry.companyId !== companyId
+      !entry
     ) {
 
       throw new NotFoundError(
@@ -473,8 +471,9 @@ export class JournalService {
       async (tx) => {
 
         const period =
-          await this.periodRepo.findById(
+          await this.periodRepo.findByIdInCompany(
             periodId,
+            companyId,
             tx,
           );
 

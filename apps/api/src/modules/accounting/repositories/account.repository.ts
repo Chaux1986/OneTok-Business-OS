@@ -44,6 +44,29 @@ export class AccountRepository {
   }
 
 
+  async findByIdInCompany(
+    id: string,
+    companyId: string,
+  ) {
+
+    const [account] =
+      await db
+        .select()
+        .from(accounts)
+        .where(
+          and(
+            eq(accounts.id, id),
+            eq(accounts.companyId, companyId),
+          ),
+        )
+        .limit(1);
+
+
+    return account ?? null;
+
+  }
+
+
   async findByCompanyId(
     companyId: string,
     pagination?: PaginationQuery,

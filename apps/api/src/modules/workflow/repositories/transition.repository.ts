@@ -1,10 +1,26 @@
 import { db, workflows, workflowTransitions } from "@onetok/db";
-import { eq, desc } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 
 export class WorkflowTransitionRepository {
   async findById(id: string) {
     const [row] = await db.select().from(workflowTransitions).where(eq(workflowTransitions.id, id)).limit(1);
     return row ?? null;
+  }
+  async findByIdInCompany(id: string, companyId: string) {
+    const rows = await db
+      .select({
+        id: workflowTransitions.id,
+        workflowId: workflowTransitions.workflowId,
+        fromStepId: workflowTransitions.fromStepId,
+        toStepId: workflowTransitions.toStepId,
+        condition: workflowTransitions.condition,
+        createdAt: workflowTransitions.createdAt,
+      })
+      .from(workflowTransitions)
+      .innerJoin(workflows, eq(workflowTransitions.workflowId, workflows.id))
+      .where(and(eq(workflowTransitions.id, id), eq(workflows.companyId, companyId)))
+      .limit(1);
+    return rows[0] ?? null;
   }
   async findByCompanyId(companyId: string) {
     return db
@@ -21,8 +37,20 @@ export class WorkflowTransitionRepository {
       .where(eq(workflows.companyId, companyId))
       .orderBy(desc(workflowTransitions.createdAt));
   }
-  async findByWorkflowId(workflowId: string) {
-    return db.select().from(workflowTransitions).where(eq(workflowTransitions.workflowId, workflowId)).orderBy(desc(workflowTransitions.createdAt));
+  async findByWorkflowIdInCompany(workflowId: string, companyId: string) {
+    return db
+      .select({
+        id: workflowTransitions.id,
+        workflowId: workflowTransitions.workflowId,
+        fromStepId: workflowTransitions.fromStepId,
+        toStepId: workflowTransitions.toStepId,
+        condition: workflowTransitions.condition,
+        createdAt: workflowTransitions.createdAt,
+      })
+      .from(workflowTransitions)
+      .innerJoin(workflows, eq(workflowTransitions.workflowId, workflows.id))
+      .where(and(eq(workflowTransitions.workflowId, workflowId), eq(workflows.companyId, companyId)))
+      .orderBy(desc(workflowTransitions.createdAt));
   }
   async create(data: typeof workflowTransitions.$inferInsert) {
     const [row] = await db.insert(workflowTransitions).values(data).returning();

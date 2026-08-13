@@ -11,8 +11,8 @@ export class WebhookEndpointService {
   }
 
   async getById(id: string, companyId: string) {
-    const webhook = await this.repo.findById(id);
-    if (!webhook || webhook.companyId !== companyId) throw new NotFoundError("Webhook endpoint not found");
+    const webhook = await this.repo.findByIdInCompany(id, companyId);
+    if (!webhook) throw new NotFoundError("Webhook endpoint not found");
     return webhook;
   }
 
@@ -27,14 +27,14 @@ export class WebhookEndpointService {
   }
 
   async update(id: string, data: Record<string, unknown>, companyId: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Webhook endpoint not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Webhook endpoint not found");
     return this.repo.update(id, sanitizeUpdate(data, { nullEmpty: ["events"] }));
   }
 
   async delete(id: string, companyId: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Webhook endpoint not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Webhook endpoint not found");
     return this.repo.delete(id);
   }
 }

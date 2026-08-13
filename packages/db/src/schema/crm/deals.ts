@@ -1,12 +1,13 @@
 import { pgTable, uuid, varchar, text, timestamp, date, integer, decimal, index } from "drizzle-orm/pg-core";
 import { companies } from "../core/companies.js";
+import { crmAccounts } from "./accounts.js";
 
 export const deals = pgTable(
   "deals",
   {
     id: uuid("id").defaultRandom().primaryKey(),
     companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
-    accountId: uuid("account_id"),
+    accountId: uuid("account_id").references(() => crmAccounts.id, { onDelete: "set null" }),
     name: varchar("name", { length: 255 }).notNull(),
     stage: varchar("stage", { length: 50 }).notNull().default("prospecting"),
     amount: decimal("amount", { precision: 19, scale: 4 }).notNull().default("0"),

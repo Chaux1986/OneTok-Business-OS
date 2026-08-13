@@ -48,18 +48,17 @@ describe("schema integrity", () => {
     }
   });
 
-  test("users.email is globally unique", () => {
+  test("users.email is unique per company", () => {
     const usersCfg = config(schema.users as never);
     const emailCol = usersCfg.columns.find((c) => c.name === "email");
     expect(emailCol, "users.email column not found").toBeDefined();
-    const emailUnique = emailCol!.isUnique === true;
-    const uniqueIndex = usersCfg.indexes.some(
-      (i) => i.config.unique && i.config.name?.toLowerCase().includes("email"),
+    const compositeUnique = usersCfg.indexes.some(
+      (i) =>
+        i.config.unique &&
+        i.config.columns.length === 2 &&
+        /company.*email/i.test(i.config.name ?? ""),
     );
-    const uniqueConstraint = usersCfg.uniqueConstraints.some(
-      (u) => u.name?.toLowerCase().includes("email") || u.columns.some((c) => c.name === "email"),
-    );
-    expect(emailUnique || uniqueIndex || uniqueConstraint, "users.email must be unique").toBe(true);
+    expect(compositeUnique, "users must have a unique (companyId, email) index").toBe(true);
   });
 
   test("tenant-owned tables reference companies via company_id", () => {

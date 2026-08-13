@@ -38,14 +38,14 @@ export class BranchService {
   ) {
 
     const branch =
-      await this.branchRepo.findById(
+      await this.branchRepo.findByIdInCompany(
         id,
+        companyId,
       );
 
 
     if (
-      !branch ||
-      branch.companyId !== companyId
+      !branch
     ) {
 
       throw new NotFoundError(
@@ -118,14 +118,14 @@ export class BranchService {
   ) {
 
     const existing =
-      await this.branchRepo.findById(
+      await this.branchRepo.findByIdInCompany(
         id,
+        companyId,
       );
 
 
     if (
-      !existing ||
-      existing.companyId !== companyId
+      !existing
     ) {
 
       throw new NotFoundError(
@@ -173,14 +173,14 @@ export class BranchService {
   ) {
 
     const existing =
-      await this.branchRepo.findById(
+      await this.branchRepo.findByIdInCompany(
         id,
+        companyId,
       );
 
 
     if (
-      !existing ||
-      existing.companyId !== companyId
+      !existing
     ) {
 
       throw new NotFoundError(

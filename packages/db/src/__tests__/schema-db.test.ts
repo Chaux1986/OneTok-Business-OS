@@ -21,9 +21,9 @@ describe("live database schema (integration)", () => {
     expect(connected).toBe(true);
   });
 
-  test("users_email_unique constraint is present", async () => {
+  test("users_company_email_key unique index is present", async () => {
     const rows = await q(
-      "SELECT count(*)::int AS n FROM pg_constraint WHERE conname = 'users_email_unique'",
+      "SELECT count(*)::int AS n FROM pg_indexes WHERE indexname = 'users_company_email_key'",
     );
     expect(rows[0]?.n).toBe(1);
   });
@@ -52,7 +52,15 @@ describe("live database schema (integration)", () => {
 
   test("subscriptions.plan_id references subscription_plans", async () => {
     const rows = await q(
-      "SELECT count(*)::int AS n FROM pg_constraint WHERE conname = 'subscriptions_plan_id_fkey'",
+      `SELECT count(*)::int AS n
+         FROM pg_constraint c
+         JOIN pg_attribute a
+           ON a.attrelid = c.conrelid
+          AND a.attnum = ANY (c.conkey)
+          AND a.attname = 'plan_id'
+        WHERE c.contype = 'f'
+          AND c.conrelid = 'subscriptions'::regclass
+          AND c.confrelid = 'subscription_plans'::regclass`,
     );
     expect(rows[0]?.n).toBe(1);
   });

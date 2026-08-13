@@ -19,12 +19,12 @@ export class AssetValuationService {
   async listByAsset(assetId: string, companyId: string) {
     const asset = await this.assetRepo.findByIdInCompany(assetId, companyId);
     if (!asset) throw new NotFoundError("Fixed asset not found");
-    return this.repo.findByAssetId(assetId);
+    return this.repo.findByAssetIdInCompany(assetId, companyId);
   }
 
   async getById(id: string, companyId: string) {
-    const valuation = await this.repo.findById(id);
-    if (!valuation || valuation.companyId !== companyId) throw new NotFoundError("Asset valuation not found");
+    const valuation = await this.repo.findByIdInCompany(id, companyId);
+    if (!valuation) throw new NotFoundError("Asset valuation not found");
     return valuation;
   }
 
@@ -44,8 +44,8 @@ export class AssetValuationService {
   }
 
   async update(id: string, data: Partial<CreateAssetValuationDtoType>, companyId: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Asset valuation not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Asset valuation not found");
     if (data.assetId) {
       const asset = await this.assetRepo.findByIdInCompany(data.assetId, companyId);
       if (!asset) throw new NotFoundError("Fixed asset not found");
@@ -54,8 +54,8 @@ export class AssetValuationService {
   }
 
   async delete(id: string, companyId: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Asset valuation not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Asset valuation not found");
     return this.repo.delete(id);
   }
 

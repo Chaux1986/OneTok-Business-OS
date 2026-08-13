@@ -641,8 +641,46 @@ import {
   SSEService,
 } from "../modules/notifications/services/sse.service.js";
 
+import {
+  OutboundEmailService,
+} from "../modules/notifications/services/outbound-email.service.js";
+
+import {
+  ConsoleEmailTransport,
+} from "../modules/notifications/services/console-email-transport.js";
+
+import {
+  SmtpEmailTransport,
+} from "../modules/notifications/services/smtp-email-transport.js";
+
+import {
+  env,
+} from "../config/env.js";
+
 const sse =
   new SSEService();
+
+const emailTransport =
+  env.SMTP_HOST
+    ? new SmtpEmailTransport({
+        host: env.SMTP_HOST,
+        port: env.SMTP_PORT,
+        user: env.SMTP_USER,
+        pass: env.SMTP_PASS,
+        from: env.SMTP_FROM,
+      })
+    : new ConsoleEmailTransport();
+
+if (!env.SMTP_HOST && env.NODE_ENV === "production") {
+  console.warn(
+    "[email] SMTP_HOST is not configured; emails will be logged to the console instead of delivered",
+  );
+}
+
+const outboundEmail =
+  new OutboundEmailService(
+    emailTransport,
+  );
 
 const password =
   new PasswordService();
@@ -693,6 +731,7 @@ const auth =
     audit,
     user,
     twoFactor,
+    outboundEmail,
   );
 
 const journalService =
@@ -742,6 +781,7 @@ export const services = {
     repositories.users,
     password,
     jwt,
+    outboundEmail,
   ),
 
   account: new AccountService(
@@ -1207,6 +1247,8 @@ export const services = {
     repositories.notifications,
     sse,
   ),
+
+  outboundEmail,
 
   recurringTemplate: new RecurringTemplateService(
     repositories.recurringTemplates,

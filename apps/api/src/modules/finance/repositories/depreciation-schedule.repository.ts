@@ -1,5 +1,5 @@
 import { db, depreciationSchedules } from "@onetok/db";
-import { eq, asc } from "drizzle-orm";
+import { eq, and, asc, desc } from "drizzle-orm";
 
 export class DepreciationScheduleRepository {
   async findByAssetId(assetId: string) {
@@ -8,11 +8,21 @@ export class DepreciationScheduleRepository {
       .orderBy(asc(depreciationSchedules.periodDate));
   }
 
-  async findLastForAsset(assetId: string) {
-    const rows = await db.select().from(depreciationSchedules)
+  async findByAssetIdInCompany(assetId: string, companyId: string) {
+    return db.select().from(depreciationSchedules)
+      .where(and(eq(depreciationSchedules.assetId, assetId), eq(depreciationSchedules.companyId, companyId)))
+      .orderBy(asc(depreciationSchedules.periodDate));
+  }
+
+  findLastForAssetQuery(assetId: string) {
+    return db.select().from(depreciationSchedules)
       .where(eq(depreciationSchedules.assetId, assetId))
-      .orderBy(asc(depreciationSchedules.periodDate))
+      .orderBy(desc(depreciationSchedules.periodDate))
       .limit(1);
+  }
+
+  async findLastForAsset(assetId: string) {
+    const rows = await this.findLastForAssetQuery(assetId);
     return rows[0] ?? null;
   }
 

@@ -25,8 +25,8 @@ export class WorkflowStepService {
   }
 
   async create(data: CreateWorkflowStepDtoType & { companyId: string }) {
-    const workflow = await this.workflowRepo.findById(data.workflowId ?? "");
-    if (!workflow || workflow.companyId !== data.companyId) throw new NotFoundError("Workflow not found");
+    const workflow = await this.workflowRepo.findByIdInCompany(data.workflowId ?? "", data.companyId);
+    if (!workflow) throw new NotFoundError("Workflow not found");
     return this.repo.create({
       companyId: data.companyId,
       workflowId: data.workflowId,

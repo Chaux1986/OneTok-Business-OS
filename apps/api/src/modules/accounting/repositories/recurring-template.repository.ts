@@ -16,6 +16,11 @@ export class RecurringTemplateRepository {
     return row ?? null;
   }
 
+  async findByIdInCompany(id: string, companyId: string) {
+    const [row] = await db.select().from(recurringTemplates).where(and(eq(recurringTemplates.id, id), eq(recurringTemplates.companyId, companyId))).limit(1);
+    return row ?? null;
+  }
+
   async findByCompanyId(companyId: string) {
     return db.select().from(recurringTemplates)
       .where(eq(recurringTemplates.companyId, companyId))

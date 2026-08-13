@@ -28,6 +28,14 @@ import type {
   JwtService,
 } from "./jwt.service.js";
 
+import type {
+  OutboundEmailService,
+} from "../../notifications/services/outbound-email.service.js";
+
+import {
+  env,
+} from "../../../config/env.js";
+
 
 export class InvitationService {
 
@@ -43,6 +51,9 @@ export class InvitationService {
     private readonly jwt:
       JwtService,
 
+    private readonly email:
+      OutboundEmailService,
+
   ) {}
 
 
@@ -54,7 +65,8 @@ export class InvitationService {
   ) {
 
     const existing =
-      await this.userRepo.findByEmail(
+      await this.userRepo.findByCompanyIdAndEmail(
+        companyId,
         email,
       );
 
@@ -62,7 +74,7 @@ export class InvitationService {
     if (existing) {
 
       throw new ConflictError(
-        "Email already registered",
+        "Email already registered in this company",
       );
 
     }
@@ -76,8 +88,17 @@ export class InvitationService {
       });
 
 
+    const inviteUrl =
+      `${env.APP_URL}/accept-invite?token=${encodeURIComponent(token)}`;
+
+
+    await this.email.sendInvite(
+      email,
+      inviteUrl,
+    );
+
+
     return {
-      token,
       email,
     };
 
@@ -116,7 +137,8 @@ export class InvitationService {
 
 
     const existing =
-      await this.userRepo.findByEmail(
+      await this.userRepo.findByCompanyIdAndEmail(
+        payload.companyId,
         payload.email,
       );
 
@@ -124,7 +146,7 @@ export class InvitationService {
     if (existing) {
 
       throw new ConflictError(
-        "Email already registered",
+        "Email already registered in this company",
       );
 
     }

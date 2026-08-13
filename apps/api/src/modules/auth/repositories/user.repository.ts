@@ -31,6 +31,58 @@ export class UserRepository {
             email,
           ),
         )
+        .orderBy(
+          users.createdAt,
+        )
+        .limit(1);
+
+
+    return user ?? null;
+
+  }
+
+
+  async findAllByEmail(
+    email: string,
+  ) {
+
+    return db
+      .select()
+      .from(users)
+      .where(
+        eq(
+          users.email,
+          email,
+        ),
+      )
+      .orderBy(
+        users.createdAt,
+      );
+
+  }
+
+
+  async findByCompanyIdAndEmail(
+    companyId: string,
+    email: string,
+  ) {
+
+    const [user] =
+      await db
+        .select()
+        .from(users)
+        .where(
+          and(
+            eq(
+              users.companyId,
+              companyId,
+            ),
+            eq(
+              users.email,
+              email,
+            ),
+          ),
+        )
         .limit(1);
 
 
@@ -52,6 +104,35 @@ export class UserRepository {
           eq(
             users.id,
             id,
+          ),
+        )
+        .limit(1);
+
+
+    return user ?? null;
+
+  }
+
+
+  async findByIdInCompany(
+    id: string,
+    companyId: string,
+  ) {
+
+    const [user] =
+      await db
+        .select()
+        .from(users)
+        .where(
+          and(
+            eq(
+              users.id,
+              id,
+            ),
+            eq(
+              users.companyId,
+              companyId,
+            ),
           ),
         )
         .limit(1);

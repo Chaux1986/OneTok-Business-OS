@@ -2,32 +2,33 @@ import { NotFoundError } from "@onetok/shared";
 import type { IntegrationCredentialRepository } from "../repositories/credential.repository.js";
 import type { CreateIntegrationCredentialDtoType } from "../dto/credential.dto.js";
 import { sanitizeUpdate } from "../../common/sanitize.js";
-import { encryptSecret, decryptSecret } from "../../common/encryption.js";
+import { encryptSecret } from "../../common/encryption.js";
 
 type CredentialRow = { credentialValue: string | null };
+
+const MASKED_VALUE = "********";
+
+function maskSecret<T extends CredentialRow>(row: T): T {
+  return { ...row, credentialValue: row.credentialValue ? MASKED_VALUE : null };
+}
 
 export class IntegrationCredentialService {
   constructor(private readonly repo: IntegrationCredentialRepository) {}
 
-  private decrypt<T extends CredentialRow>(row: T): T {
-    if (row.credentialValue) row.credentialValue = decryptSecret(row.credentialValue);
-    return row;
-  }
-
   async list(companyId: string) {
     const rows = await this.repo.findByCompanyId(companyId);
-    return rows.map((row) => this.decrypt(row));
+    return rows.map((row) => maskSecret(row));
   }
 
-  async listByIntegration(integrationId: string) {
-    const rows = await this.repo.findByIntegrationId(integrationId);
-    return rows.map((row) => this.decrypt(row));
+  async listByIntegration(integrationId: string, companyId: string) {
+    const rows = await this.repo.findByIntegrationIdInCompany(integrationId, companyId);
+    return rows.map((row) => maskSecret(row));
   }
 
   async getById(id: string, companyId: string) {
     const credential = await this.repo.findById(id);
     if (!credential || credential.companyId !== companyId) throw new NotFoundError("Integration credential not found");
-    return this.decrypt(credential);
+    return maskSecret(credential);
   }
 
   async create(data: CreateIntegrationCredentialDtoType & { companyId: string }) {
@@ -44,9 +45,13 @@ export class IntegrationCredentialService {
     const existing = await this.repo.findById(id);
     if (!existing || existing.companyId !== companyId) throw new NotFoundError("Integration credential not found");
     const clean = sanitizeUpdate(data, { nullEmpty: ["integrationId", "credentialValue"] });
-    if (clean.credentialValue) clean.credentialValue = encryptSecret(String(clean.credentialValue));
+    if (clean.credentialValue === MASKED_VALUE) {
+      delete clean.credentialValue;
+    } else if (clean.credentialValue) {
+      clean.credentialValue = encryptSecret(String(clean.credentialValue));
+    }
     const updated = await this.repo.update(id, clean);
-    return updated ? this.decrypt(updated) : null;
+    return updated ? maskSecret(updated) : null;
   }
 
   async delete(id: string, companyId: string) {

@@ -1,9 +1,13 @@
 import { db, assetCategories } from "@onetok/db";
-import { eq, desc } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 
 export class AssetCategoryRepository {
   async findById(id: string) {
     const [row] = await db.select().from(assetCategories).where(eq(assetCategories.id, id)).limit(1);
+    return row ?? null;
+  }
+  async findByIdInCompany(id: string, companyId: string) {
+    const [row] = await db.select().from(assetCategories).where(and(eq(assetCategories.id, id), eq(assetCategories.companyId, companyId))).limit(1);
     return row ?? null;
   }
   async findByCompanyId(companyId: string) {

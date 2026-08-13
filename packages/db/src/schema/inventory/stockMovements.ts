@@ -6,7 +6,12 @@ import {
   integer,
   timestamp,
   index,
+  check,
 } from "drizzle-orm/pg-core";
+
+import {
+  sql,
+} from "drizzle-orm";
 
 import {
   companies,
@@ -19,6 +24,10 @@ import {
 import {
   branches,
 } from "../core/branches.js";
+
+import {
+  users,
+} from "../core/users.js";
 
 
 export const stockMovements = pgTable(
@@ -67,7 +76,10 @@ export const stockMovements = pgTable(
     notes: text("notes"),
 
     createdBy: uuid("created_by")
-      .notNull(),
+      .notNull()
+      .references(
+        () => users.id,
+      ),
 
     createdAt: timestamp("created_at", {
       withTimezone: true,
@@ -94,6 +106,11 @@ export const stockMovements = pgTable(
     typeIdx: index(
       "stock_movements_type_idx",
     ).on(table.type),
+
+    typeCheck: check(
+      "stock_movements_type_check",
+      sql`${table.type} IN ('in', 'out', 'adjustment', 'transfer')`,
+    ),
 
   }),
 );

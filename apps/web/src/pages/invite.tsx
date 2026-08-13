@@ -23,9 +23,9 @@ export function InvitePage() {
     }) => {
       return api.post("/users/invite", { email, role });
     },
-    onSuccess: (response) => {
+    onSuccess: (_response, variables) => {
       setSuccess(
-        `Invitation token generated. Share this token with the user:\n\n${response.data.data.token}`,
+        `Invitation sent to ${variables.email}. They will receive an email with a link to set up their account.`,
       );
       form.reset({ email: "", role: "member" });
       setError("");

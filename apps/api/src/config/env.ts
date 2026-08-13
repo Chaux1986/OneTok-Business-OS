@@ -45,6 +45,45 @@ const envSchema = z.object({
     .string()
     .optional(),
 
+
+  APP_URL: z
+    .string()
+    .default("http://localhost:5173"),
+
+
+  // Outbound email (SMTP). When SMTP_HOST is unset the app falls back to
+  // logging emails to the console (development only).
+  SMTP_HOST: z
+    .string()
+    .optional(),
+
+
+  SMTP_PORT: z
+    .string()
+    .optional()
+    .transform(
+      (value) =>
+        value
+          ? Number(value)
+          : 587,
+    ),
+
+
+  SMTP_USER: z
+    .string()
+    .optional(),
+
+
+  SMTP_PASS: z
+    .string()
+    .optional(),
+
+
+  SMTP_FROM: z
+    .string()
+    .optional()
+    .default("Wantok Ledger <no-reply@wantokledger.com>"),
+
 });
 
 

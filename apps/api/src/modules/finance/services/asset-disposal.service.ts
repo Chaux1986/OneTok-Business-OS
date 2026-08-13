@@ -18,12 +18,12 @@ export class AssetDisposalService {
   async listByAsset(assetId: string, companyId: string) {
     const asset = await this.assetRepo.findByIdInCompany(assetId, companyId);
     if (!asset) throw new NotFoundError("Fixed asset not found");
-    return this.repo.findByAssetId(assetId);
+    return this.repo.findByAssetIdInCompany(assetId, companyId);
   }
 
   async getById(id: string, companyId: string) {
-    const disposal = await this.repo.findById(id);
-    if (!disposal || disposal.companyId !== companyId) throw new NotFoundError("Asset disposal not found");
+    const disposal = await this.repo.findByIdInCompany(id, companyId);
+    if (!disposal) throw new NotFoundError("Asset disposal not found");
     return disposal;
   }
 
@@ -43,8 +43,8 @@ export class AssetDisposalService {
   }
 
   async update(id: string, data: Partial<CreateAssetDisposalDtoType>, companyId: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Asset disposal not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Asset disposal not found");
     if (data.assetId) {
       const asset = await this.assetRepo.findByIdInCompany(data.assetId, companyId);
       if (!asset) throw new NotFoundError("Fixed asset not found");
@@ -53,14 +53,14 @@ export class AssetDisposalService {
   }
 
   async delete(id: string, companyId: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Asset disposal not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Asset disposal not found");
     return this.repo.delete(id);
   }
 
   async computeGainLoss(id: string, companyId: string) {
-    const disposal = await this.repo.findById(id);
-    if (!disposal || disposal.companyId !== companyId) throw new NotFoundError("Asset disposal not found");
+    const disposal = await this.repo.findByIdInCompany(id, companyId);
+    if (!disposal) throw new NotFoundError("Asset disposal not found");
     const asset = await this.assetRepo.findById(disposal.assetId);
     if (!asset) throw new NotFoundError("Fixed asset not found");
     const proceeds = disposal.proceeds || "0";

@@ -68,6 +68,8 @@ function makeFakes() {
   const journalRepo = {
     withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn("tx"),
     findById: async (id: string) => entries.find((e) => e.id === id) ?? null,
+    findByIdInCompany: async (id: string, companyId: string) =>
+      entries.find((e) => e.id === id && e.companyId === companyId) ?? null,
     findLinesByEntryId: async (entryId: string) => lines.filter((l) => l.journalEntryId === entryId),
     findByCompanyId: async () => [],
     countByCompanyId: async () => 0,
@@ -126,6 +128,8 @@ function makeFakes() {
 
   const periodRepo = {
     findById: async (id: string) => periods.find((p) => p.id === id) ?? null,
+    findByIdInCompany: async (id: string, companyId: string) =>
+      periods.find((p) => p.id === id && p.companyId === companyId) ?? null,
     findOpenPeriodForDate: async (companyId: string, date: string) =>
       periods.find((p) => p.companyId === companyId && p.status === "open" && p.startDate <= date && p.endDate >= date) ?? null,
     findByCompanyId: async (companyId: string) => periods.filter((p) => p.companyId === companyId),

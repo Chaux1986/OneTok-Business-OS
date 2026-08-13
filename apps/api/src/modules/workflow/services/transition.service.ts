@@ -10,12 +10,12 @@ export class WorkflowTransitionService {
     return this.repo.findByCompanyId(companyId);
   }
 
-  async listByWorkflow(workflowId: string) {
-    return this.repo.findByWorkflowId(workflowId);
+  async listByWorkflow(workflowId: string, companyId: string) {
+    return this.repo.findByWorkflowIdInCompany(workflowId, companyId);
   }
 
   async getById(id: string, companyId: string) {
-    const transition = await this.repo.findById(id);
+    const transition = await this.repo.findByIdInCompany(id, companyId);
     if (!transition) throw new NotFoundError("Workflow transition not found");
     return transition;
   }
@@ -31,13 +31,13 @@ export class WorkflowTransitionService {
   }
 
   async update(id: string, data: Partial<CreateWorkflowTransitionDtoType>, companyId: string) {
-    const existing = await this.repo.findById(id);
+    const existing = await this.repo.findByIdInCompany(id, companyId);
     if (!existing) throw new NotFoundError("Workflow transition not found");
     return this.repo.update(id, sanitizeUpdate(data, { nullEmpty: ["condition"] }));
   }
 
   async delete(id: string, companyId: string) {
-    const existing = await this.repo.findById(id);
+    const existing = await this.repo.findByIdInCompany(id, companyId);
     if (!existing) throw new NotFoundError("Workflow transition not found");
     return this.repo.delete(id);
   }

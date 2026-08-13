@@ -11,8 +11,21 @@ export class GeneralLedgerService {
 
   async getLedger(companyId: string, accountId?: string, fromDate?: string, toDate?: string) {
     const accounts = accountId
-      ? [(await this.accountRepo.findById(accountId))].filter(Boolean)
+      ? await this.accountRepo.findByIdsInCompany([accountId], companyId)
       : await this.accountRepo.findByCompanyId(companyId);
+
+    const entries = await this.journalRepo.findByCompanyId(companyId, {
+      fromDate, toDate,
+    });
+
+    const linesByEntry = new Map<string, Awaited<ReturnType<JournalEntryRepository["findLinesByEntryId"]>>>();
+    const entryIds = entries.map((entry) => entry.id);
+    const allLines = await this.journalRepo.findLinesByEntryIds(entryIds);
+    for (const line of allLines) {
+      const lines = linesByEntry.get(line.journalEntryId) ?? [];
+      lines.push(line);
+      linesByEntry.set(line.journalEntryId, lines);
+    }
 
     const result: {
       accountId: string; accountCode: string; accountName: string; accountType: string;
@@ -22,11 +35,6 @@ export class GeneralLedgerService {
     }[] = [];
 
     for (const account of accounts) {
-      if (!account) continue;
-      const entries = await this.journalRepo.findByCompanyId(companyId, {
-        fromDate, toDate,
-      });
-
       let runningBalance = 0;
       const isDebitNormal = ["asset", "expense", "cogs"].includes(account.type);
       const transactions: {
@@ -34,9 +42,9 @@ export class GeneralLedgerService {
       }[] = [];
 
       for (const entry of entries) {
-        const lines = await this.journalRepo.findLinesByEntryId(entry.id);
-        const line = lines.find((l) => l.accountId === account.id);
-        if (!line || entry.status !== "posted") continue;
+        if (entry.status !== "posted") continue;
+        const line = (linesByEntry.get(entry.id) ?? []).find((l) => l.accountId === account.id);
+        if (!line) continue;
         const debit = Number(line.debit);
         const credit = Number(line.credit);
         runningBalance += isDebitNormal ? debit - credit : credit - debit;

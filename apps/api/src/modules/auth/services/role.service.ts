@@ -54,14 +54,14 @@ export class RoleService {
   ) {
 
     const role =
-      await this.roleRepo.findById(
+      await this.roleRepo.findByIdInCompany(
         id,
+        companyId,
       );
 
 
     if (
-      !role ||
-      role.companyId !== companyId
+      !role
     ) {
 
       throw new NotFoundError(
@@ -119,14 +119,14 @@ export class RoleService {
   ) {
 
     const existing =
-      await this.roleRepo.findById(
+      await this.roleRepo.findByIdInCompany(
         id,
+        companyId,
       );
 
 
     if (
-      !existing ||
-      existing.companyId !== companyId
+      !existing
     ) {
 
       throw new NotFoundError(
@@ -174,14 +174,14 @@ export class RoleService {
   ) {
 
     const existing =
-      await this.roleRepo.findById(
+      await this.roleRepo.findByIdInCompany(
         id,
+        companyId,
       );
 
 
     if (
-      !existing ||
-      existing.companyId !== companyId
+      !existing
     ) {
 
       throw new NotFoundError(
@@ -206,14 +206,14 @@ export class RoleService {
   ) {
 
     const role =
-      await this.roleRepo.findById(
+      await this.roleRepo.findByIdInCompany(
         roleId,
+        companyId,
       );
 
 
     if (
-      !role ||
-      role.companyId !== companyId
+      !role
     ) {
 
       throw new NotFoundError(
@@ -270,14 +270,14 @@ export class RoleService {
   ) {
 
     const role =
-      await this.roleRepo.findById(
+      await this.roleRepo.findByIdInCompany(
         roleId,
+        companyId,
       );
 
 
     if (
-      !role ||
-      role.companyId !== companyId
+      !role
     ) {
 
       throw new NotFoundError(
@@ -302,14 +302,14 @@ export class RoleService {
   ) {
 
     const result =
-      await this.roleRepo.findByIdWithPermissions(
+      await this.roleRepo.findByIdWithPermissionsInCompany(
         id,
+        companyId,
       );
 
 
     if (
-      !result ||
-      result.companyId !== companyId
+      !result
     ) {
 
       return null;

@@ -10,8 +10,8 @@ export class PaymentService {
     return this.repo.findByCompanyId(companyId);
   }
 
-  async listByInvoice(invoiceId: string) {
-    return this.repo.findByInvoiceId(invoiceId);
+  async listByInvoice(invoiceId: string, companyId: string) {
+    return this.repo.findByInvoiceIdInCompany(invoiceId, companyId);
   }
 
   async getById(id: string, companyId: string) {

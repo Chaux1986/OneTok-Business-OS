@@ -16,7 +16,7 @@ export async function workflowTransitionRoutes(app: FastifyInstance) {
   app.get("/by-workflow/:workflowId", { preHandler: app.authenticate }, async (request, reply) => {
     const authUser = requireUser(request);
     const { workflowId } = request.params as { workflowId: string };
-    const data = await svc.listByWorkflow(workflowId);
+    const data = await svc.listByWorkflow(workflowId, authUser.companyId);
     return reply.send({ success: true, data });
   });
 

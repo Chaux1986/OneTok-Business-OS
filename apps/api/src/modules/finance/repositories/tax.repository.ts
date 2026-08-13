@@ -1,9 +1,13 @@
 import { db, taxReturns } from "@onetok/db";
-import { eq, desc } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 
 export class TaxReturnRepository {
   async findById(id: string) {
     const [row] = await db.select().from(taxReturns).where(eq(taxReturns.id, id)).limit(1);
+    return row ?? null;
+  }
+  async findByIdInCompany(id: string, companyId: string) {
+    const [row] = await db.select().from(taxReturns).where(and(eq(taxReturns.id, id), eq(taxReturns.companyId, companyId))).limit(1);
     return row ?? null;
   }
   async findByCompanyId(companyId: string) {

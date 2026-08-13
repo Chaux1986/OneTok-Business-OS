@@ -7,7 +7,12 @@ import {
   integer,
   index,
   uniqueIndex,
+  check,
 } from "drizzle-orm/pg-core";
+
+import {
+  sql,
+} from "drizzle-orm";
 
 import {
   companies,
@@ -138,6 +143,16 @@ export const accountBalances = pgTable(
     ).on(
       table.accountId,
       table.periodId,
+    ),
+
+    balancesNonNegative: check(
+      "account_balances_non_negative",
+      sql`${table.openingDebit}::numeric >= 0
+        AND ${table.openingCredit}::numeric >= 0
+        AND ${table.periodDebit}::numeric >= 0
+        AND ${table.periodCredit}::numeric >= 0
+        AND ${table.closingDebit}::numeric >= 0
+        AND ${table.closingCredit}::numeric >= 0`,
     ),
 
   }),

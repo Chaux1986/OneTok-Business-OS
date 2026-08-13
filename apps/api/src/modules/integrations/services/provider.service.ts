@@ -11,8 +11,8 @@ export class IntegrationProviderService {
   }
 
   async getById(id: string, companyId: string) {
-    const provider = await this.repo.findById(id);
-    if (!provider || provider.companyId !== companyId) throw new NotFoundError("Integration provider not found");
+    const provider = await this.repo.findByIdInCompany(id, companyId);
+    if (!provider) throw new NotFoundError("Integration provider not found");
     return provider;
   }
 
@@ -27,14 +27,14 @@ export class IntegrationProviderService {
   }
 
   async update(id: string, data: Record<string, unknown>, companyId: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Integration provider not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Integration provider not found");
     return this.repo.update(id, sanitizeUpdate(data, { nullEmpty: ["description"] }));
   }
 
   async delete(id: string, companyId: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Integration provider not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Integration provider not found");
     return this.repo.delete(id);
   }
 }

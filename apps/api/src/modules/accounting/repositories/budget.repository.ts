@@ -16,6 +16,11 @@ export class BudgetRepository {
     return row ?? null;
   }
 
+  async findByIdInCompany(id: string, companyId: string) {
+    const [row] = await db.select().from(budgets).where(and(eq(budgets.id, id), eq(budgets.companyId, companyId))).limit(1);
+    return row ?? null;
+  }
+
   async findByCompanyId(companyId: string) {
     return db.select().from(budgets).where(eq(budgets.companyId, companyId)).orderBy(asc(budgets.fiscalYear));
   }

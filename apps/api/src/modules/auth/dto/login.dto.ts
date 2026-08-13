@@ -9,6 +9,11 @@ export const LoginDto = z.object({
   password: z
     .string()
     .min(1),
+
+  companyId: z
+    .string()
+    .uuid()
+    .optional(),
 });
 
 export type LoginDtoType = z.infer<typeof LoginDto>;

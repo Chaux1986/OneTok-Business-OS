@@ -242,6 +242,46 @@ export class JwtService {
   }
 
 
+  async signPasswordReset(
+    payload: { id: string; companyId: string },
+  ): Promise<string> {
+
+    return jwt.sign(
+      {
+        ...payload,
+        type: "reset",
+      },
+      env.JWT_SECRET,
+      {
+        algorithm: this.algorithm,
+        expiresIn: "1h",
+      },
+    );
+
+  }
+
+
+  async verifyPasswordReset(
+    token: string,
+  ): Promise<{ id: string; companyId: string; type: "reset" }> {
+
+    const decoded = jwt.verify(
+      token,
+      env.JWT_SECRET,
+      {
+        algorithms: [this.algorithm],
+      },
+    ) as { id: string; companyId: string; type?: string };
+
+    if (decoded.type !== "reset") {
+      throw new Error("Invalid reset token");
+    }
+
+    return decoded as { id: string; companyId: string; type: "reset" };
+
+  }
+
+
   async signSseTicket(
     payload: JwtPayload,
   ): Promise<string> {

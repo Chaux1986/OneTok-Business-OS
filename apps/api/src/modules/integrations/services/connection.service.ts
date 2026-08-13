@@ -10,8 +10,8 @@ export class IntegrationService {
     return this.repo.findByCompanyId(companyId);
   }
 
-  async listByProvider(providerId: string) {
-    return this.repo.findByProviderId(providerId);
+  async listByProvider(providerId: string, companyId: string) {
+    return this.repo.findByProviderIdInCompany(providerId, companyId);
   }
 
   async getById(id: string, companyId: string) {

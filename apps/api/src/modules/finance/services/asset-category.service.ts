@@ -11,8 +11,8 @@ export class AssetCategoryService {
   }
 
   async getById(id: string, companyId: string) {
-    const category = await this.repo.findById(id);
-    if (!category || category.companyId !== companyId) throw new NotFoundError("Asset category not found");
+    const category = await this.repo.findByIdInCompany(id, companyId);
+    if (!category) throw new NotFoundError("Asset category not found");
     return category;
   }
 
@@ -28,14 +28,14 @@ export class AssetCategoryService {
   }
 
   async update(id: string, data: Partial<CreateAssetCategoryDtoType>, companyId: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Asset category not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Asset category not found");
     return this.repo.update(id, sanitizeUpdate(data, { nullEmpty: ["description", "depreciationMethod", "usefulLifeMonths"], dropEmpty: ["name"] }));
   }
 
   async delete(id: string, companyId: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Asset category not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Asset category not found");
     return this.repo.delete(id);
   }
 }

@@ -8,7 +8,13 @@ import {
   integer,
   index,
   uniqueIndex,
+  check,
+  type PgColumn,
 } from "drizzle-orm/pg-core";
+
+import {
+  sql,
+} from "drizzle-orm";
 
 import {
   companies,
@@ -32,7 +38,11 @@ export const accounts = pgTable(
       ),
 
 
-    parentId: uuid("parent_id"),
+    parentId: uuid("parent_id")
+      .references(
+        (): PgColumn => accounts.id,
+        { onDelete: "set null" },
+      ),
 
 
     code: varchar("code", { length: 20 })
@@ -106,6 +116,14 @@ export const accounts = pgTable(
     ).on(
       table.companyId,
       table.code,
+    ),
+
+    typeCheck: check(
+      "accounts_type_check",
+      sql`${table.type} IN (
+        'asset', 'liability', 'equity', 'income',
+        'expense', 'cogs', 'other_income', 'other_expense'
+      )`,
     ),
 
   }),

@@ -3,6 +3,7 @@ import { UnauthorizedError, BadRequestError, NotFoundError } from "@onetok/share
 import type { UserRepository } from "../repositories/user.repository.js";
 import type { PasswordService } from "./password.service.js";
 import type { JwtService } from "./jwt.service.js";
+import { encryptSecret, decryptSecret } from "../../common/encryption.js";
 
 export class TwoFactorService {
   constructor(
@@ -17,9 +18,10 @@ export class TwoFactorService {
     return { secret, otpauth };
   }
 
-  verifyToken(secret: string, token: string) {
+  async verifyToken(secret: string, token: string) {
     try {
-      return otplib.verify({ token, secret });
+      const result = await otplib.verify({ token, secret });
+      return result.valid === true;
     } catch {
       return false;
     }
@@ -34,7 +36,7 @@ export class TwoFactorService {
     if (!valid) throw new UnauthorizedError("Password is incorrect");
 
     const { secret, otpauth } = this.generateSecret(email);
-    await this.userRepo.update(userId, { twoFactorSecret: secret });
+    await this.userRepo.update(userId, { twoFactorSecret: encryptSecret(secret) });
     return { secret, otpauth };
   }
 
@@ -44,7 +46,8 @@ export class TwoFactorService {
     if (!user.twoFactorSecret) throw new BadRequestError("2FA not set up yet. Generate a secret first.");
     if (user.twoFactorEnabled) throw new BadRequestError("2FA is already enabled");
 
-    const valid = this.verifyToken(user.twoFactorSecret, token);
+    const secret = decryptSecret(user.twoFactorSecret);
+    const valid = await this.verifyToken(secret, token);
     if (!valid) throw new BadRequestError("Invalid 2FA token");
 
     await this.userRepo.update(userId, { twoFactorEnabled: true });
@@ -69,7 +72,8 @@ export class TwoFactorService {
       throw new BadRequestError("2FA is not enabled for this user");
     }
 
-    const valid = this.verifyToken(user.twoFactorSecret, token);
+    const secret = decryptSecret(user.twoFactorSecret);
+    const valid = await this.verifyToken(secret, token);
     if (!valid) throw new BadRequestError("Invalid 2FA token");
     return true;
   }

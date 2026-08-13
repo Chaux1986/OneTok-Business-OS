@@ -1,5 +1,5 @@
 import { db, billingInvoices } from "@onetok/db";
-import { eq, desc } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 
 export class BillingInvoiceRepository {
   async findById(id: string) {
@@ -9,8 +9,8 @@ export class BillingInvoiceRepository {
   async findByCompanyId(companyId: string) {
     return db.select().from(billingInvoices).where(eq(billingInvoices.companyId, companyId)).orderBy(desc(billingInvoices.createdAt));
   }
-  async findBySubscriptionId(subscriptionId: string) {
-    return db.select().from(billingInvoices).where(eq(billingInvoices.subscriptionId, subscriptionId)).orderBy(desc(billingInvoices.createdAt));
+  async findBySubscriptionIdInCompany(subscriptionId: string, companyId: string) {
+    return db.select().from(billingInvoices).where(and(eq(billingInvoices.subscriptionId, subscriptionId), eq(billingInvoices.companyId, companyId))).orderBy(desc(billingInvoices.createdAt));
   }
   async create(data: typeof billingInvoices.$inferInsert) {
     const [row] = await db.insert(billingInvoices).values(data).returning();

@@ -47,7 +47,6 @@ import {
 
 
 import {
-  ConflictError,
   UnauthorizedError,
   BadRequestError,
   NotFoundError,
@@ -69,11 +68,20 @@ import type {
   TwoFactorService,
 } from "./two-factor.service.js";
 
+import type {
+  OutboundEmailService,
+} from "../../notifications/services/outbound-email.service.js";
+
+import {
+  env,
+} from "../../../config/env.js";
+
 
 import {
   getOrCreateDefaultBranch,
   getOrCreateRole,
   assignRoleToUser,
+  memberPermissionNames,
 } from "./access-bootstrap.js";
 
 
@@ -104,6 +112,9 @@ export class AuthService {
     private readonly twoFactor:
       TwoFactorService,
 
+    private readonly email:
+      OutboundEmailService,
+
   ) {}
 
 
@@ -115,21 +126,6 @@ export class AuthService {
     userAgent?: string,
     ipAddress?: string,
   ) {
-
-
-    const existing =
-      await this.userRepo.findByEmail(
-        data.email,
-      );
-
-
-    if (existing) {
-
-      throw new ConflictError(
-        "Email already registered",
-      );
-
-    }
 
 
     const passwordHash =
@@ -366,14 +362,26 @@ export class AuthService {
   ) {
 
 
-    const user =
-      await this.userRepo.findByEmail(
-        data.email,
-      );
+    const candidates =
+      data.companyId
+        ? await this.userRepo
+          .findByCompanyIdAndEmail(
+            data.companyId,
+            data.email,
+          )
+          .then(
+            (user) =>
+              user
+                ? [user]
+                : [],
+          )
+        : await this.userRepo
+          .findAllByEmail(
+            data.email,
+          );
 
 
-
-    if (!user) {
+    if (candidates.length === 0) {
 
       await this.sessionService.recordLoginAttempt(
         data.email,
@@ -390,6 +398,28 @@ export class AuthService {
       );
 
     }
+
+
+    if (!data.companyId && candidates.length > 1) {
+
+      await this.sessionService.recordLoginAttempt(
+        data.email,
+        false,
+        "Ambiguous account",
+        undefined,
+        undefined,
+        ipAddress,
+        userAgent,
+      );
+
+      throw new BadRequestError(
+        "Multiple accounts use this email; contact support for assistance",
+      );
+
+    }
+
+
+    const user = candidates[0];
 
 
     if (!user.isActive) {
@@ -535,18 +565,29 @@ export class AuthService {
             companyId,
           );
 
-        const adminRole =
+        const allPermissionNames =
+          await tx
+            .select()
+            .from(permissions);
+
+        const memberRole =
           await getOrCreateRole(
             tx,
             companyId,
-            "Admin",
-            "Full system access",
+            "Member",
+            "Operational access",
+            memberPermissionNames(
+              allPermissionNames.map(
+                (p) =>
+                  p.name,
+              ),
+            ),
           );
 
         await assignRoleToUser(
           tx,
           userId,
-          adminRole.id,
+          memberRole.id,
         );
 
         await tx
@@ -935,6 +976,138 @@ export class AuthService {
       entityType: "user",
       entityId: userId,
       description: "User changed their password",
+      ipAddress,
+      userAgent,
+    });
+
+
+    return {
+      success: true,
+    };
+
+  }
+
+
+  async requestPasswordReset(
+    email: string,
+    userAgent?: string,
+    ipAddress?: string,
+  ) {
+
+    const users =
+      await this.userRepo.findAllByEmail(
+        email,
+      );
+
+    for (const user of users) {
+
+      if (!user.isActive) {
+        continue;
+      }
+
+      const token =
+        await this.jwt.signPasswordReset({
+          id: user.id,
+          companyId: user.companyId,
+        });
+
+      const resetUrl =
+        `${env.APP_URL}/reset-password?token=${encodeURIComponent(token)}`;
+
+      await this.email.sendPasswordReset(
+        user.email,
+        resetUrl,
+      );
+
+      await this.audit.log({
+        companyId: user.companyId,
+        userId: user.id,
+        action: "PASSWORD_RESET_REQUESTED",
+        entityType: "user",
+        entityId: user.id,
+        description: "Password reset requested",
+        ipAddress,
+        userAgent,
+      });
+
+    }
+
+    return {
+      success: true,
+    };
+
+  }
+
+
+  async resetPassword(
+    token: string,
+    newPassword: string,
+    userAgent?: string,
+    ipAddress?: string,
+  ) {
+
+    let payload: {
+      id: string;
+      companyId: string;
+    };
+
+    try {
+
+      payload =
+        await this.jwt.verifyPasswordReset(
+          token,
+        );
+
+    } catch {
+
+      throw new BadRequestError(
+        "Invalid or expired reset token",
+      );
+
+    }
+
+
+    const user =
+      await this.userRepo.findById(
+        payload.id,
+      );
+
+    if (!user || !user.isActive) {
+
+      throw new BadRequestError(
+        "Invalid or expired reset token",
+      );
+
+    }
+
+
+    const newHash =
+      await this.password.hash(
+        newPassword,
+      );
+
+
+    await this.userRepo.update(
+      user.id,
+      {
+        passwordHash: newHash,
+      },
+    );
+
+
+    // Invalidate every session so all devices must re-authenticate.
+    await this.sessionService.revokeAllSessions(
+      user.id,
+    );
+
+
+    await this.audit.log({
+      companyId: user.companyId,
+      userId: user.id,
+      action: "PASSWORD_RESET",
+      entityType: "user",
+      entityId: user.id,
+      description: "Password reset via email link",
       ipAddress,
       userAgent,
     });

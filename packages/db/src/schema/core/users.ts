@@ -6,6 +6,7 @@ import {
   timestamp,
   boolean,
   index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 import {
@@ -46,8 +47,7 @@ export const users = pgTable("users", {
   email: varchar("email", {
     length: 255,
   })
-    .notNull()
-    .unique(),
+    .notNull(),
 
 
   passwordHash: varchar("password_hash", {
@@ -110,6 +110,14 @@ export const users = pgTable("users", {
   )
     .on(
       table.branchId
+    ),
+
+  companyEmailIdx: uniqueIndex(
+    "users_company_email_key"
+  )
+    .on(
+      table.companyId,
+      table.email
     ),
 
 }));

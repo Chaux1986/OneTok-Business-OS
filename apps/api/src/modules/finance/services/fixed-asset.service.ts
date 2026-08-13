@@ -56,9 +56,9 @@ export class FixedAssetService {
   }
 
   async getById(id: string, companyId: string) {
-    const asset = await this.repo.findById(id);
-    if (!asset || asset.companyId !== companyId) throw new NotFoundError("Fixed asset not found");
-    const schedule = await this.scheduleRepo.findByAssetId(id);
+    const asset = await this.repo.findByIdInCompany(id, companyId);
+    if (!asset) throw new NotFoundError("Fixed asset not found");
+    const schedule = await this.scheduleRepo.findByAssetIdInCompany(id, companyId);
     return { ...asset, schedule };
   }
 
@@ -84,8 +84,8 @@ export class FixedAssetService {
   }
 
   async update(id: string, data: Partial<CreateFixedAssetDtoType>, companyId: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Fixed asset not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Fixed asset not found");
     return this.repo.update(id, sanitizeUpdate(data, { nullEmpty: ["description", "category", "location", "serialNumber", "notes"], dropEmpty: ["code", "name", "purchaseDate", "purchaseCost", "residualValue", "usefulLifeMonths", "depreciationMethod"] }));
   }
 
@@ -133,8 +133,8 @@ export class FixedAssetService {
   }
 
   async depreciate(id: string, companyId: string, depreciationAmount: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Fixed asset not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Fixed asset not found");
     const periodDate = new Date().toISOString().split("T")[0];
     return this.applyDepreciation(id, companyId, periodDate, depreciationAmount);
   }
@@ -158,8 +158,8 @@ export class FixedAssetService {
   }
 
   async getSchedule(assetId: string, companyId: string) {
-    const asset = await this.repo.findById(assetId);
-    if (!asset || asset.companyId !== companyId) throw new NotFoundError("Fixed asset not found");
-    return this.scheduleRepo.findByAssetId(assetId);
+    const asset = await this.repo.findByIdInCompany(assetId, companyId);
+    if (!asset) throw new NotFoundError("Fixed asset not found");
+    return this.scheduleRepo.findByAssetIdInCompany(assetId, companyId);
   }
 }

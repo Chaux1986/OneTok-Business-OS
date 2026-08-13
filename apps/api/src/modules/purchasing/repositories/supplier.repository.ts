@@ -9,6 +9,11 @@ export class SupplierRepository {
     return row ?? null;
   }
 
+  async findByIdInCompany(id: string, companyId: string) {
+    const [row] = await db.select().from(suppliers).where(and(eq(suppliers.id, id), eq(suppliers.companyId, companyId))).limit(1);
+    return row ?? null;
+  }
+
   async findByCompanyId(companyId: string, pagination?: PaginationQuery) {
     const query = db.select().from(suppliers).where(eq(suppliers.companyId, companyId));
     if (pagination?.limit) {

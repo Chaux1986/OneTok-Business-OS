@@ -14,8 +14,9 @@ export async function billingInvoiceRoutes(app: FastifyInstance) {
   });
 
   app.get("/by-subscription/:subscriptionId", { preHandler: app.authenticate }, async (request, reply) => {
+    const authUser = requireUser(request);
     const { subscriptionId } = request.params as { subscriptionId: string };
-    const data = await svc.listBySubscription(subscriptionId);
+    const data = await svc.listBySubscription(subscriptionId, authUser.companyId);
     return reply.send({ success: true, data });
   });
 

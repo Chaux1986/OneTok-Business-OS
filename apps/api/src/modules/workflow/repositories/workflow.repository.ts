@@ -1,9 +1,13 @@
 import { db, workflows } from "@onetok/db";
-import { eq, desc } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 
 export class WorkflowRepository {
   async findById(id: string) {
     const [row] = await db.select().from(workflows).where(eq(workflows.id, id)).limit(1);
+    return row ?? null;
+  }
+  async findByIdInCompany(id: string, companyId: string) {
+    const [row] = await db.select().from(workflows).where(and(eq(workflows.id, id), eq(workflows.companyId, companyId))).limit(1);
     return row ?? null;
   }
   async findByCompanyId(companyId: string) {

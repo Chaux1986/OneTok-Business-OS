@@ -69,12 +69,11 @@ export class AccountService {
   ) {
 
     const account =
-      await this.accountRepo.findById(id);
+      await this.accountRepo.findByIdInCompany(id, companyId);
 
 
     if (
-      !account ||
-      account.companyId !== companyId
+      !account
     ) {
 
       throw new NotFoundError(
@@ -143,14 +142,14 @@ export class AccountService {
     if (data.parentId) {
 
       const parent =
-        await this.accountRepo.findById(
+        await this.accountRepo.findByIdInCompany(
           data.parentId,
+          data.companyId,
         );
 
 
       if (
-        !parent ||
-        parent.companyId !== data.companyId
+        !parent
       ) {
 
         throw new NotFoundError(
@@ -199,12 +198,11 @@ export class AccountService {
   ) {
 
     const existing =
-      await this.accountRepo.findById(id);
+      await this.accountRepo.findByIdInCompany(id, companyId);
 
 
     if (
-      !existing ||
-      existing.companyId !== companyId
+      !existing
     ) {
 
       throw new NotFoundError(
@@ -241,12 +239,11 @@ export class AccountService {
   ) {
 
     const existing =
-      await this.accountRepo.findById(id);
+      await this.accountRepo.findByIdInCompany(id, companyId);
 
 
     if (
-      !existing ||
-      existing.companyId !== companyId
+      !existing
     ) {
 
       throw new NotFoundError(

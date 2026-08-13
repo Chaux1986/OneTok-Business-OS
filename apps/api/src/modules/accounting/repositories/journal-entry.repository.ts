@@ -10,6 +10,7 @@ import {
   asc,
   desc,
   sql,
+  inArray,
   between,
 } from "drizzle-orm";
 
@@ -58,6 +59,32 @@ export class JournalEntryRepository {
   }
 
 
+  async findByIdInCompany(
+    id: string,
+    companyId: string,
+    tx?: Tx,
+  ) {
+
+    const client = tx ?? db;
+
+    const [entry] =
+      await client
+        .select()
+        .from(journalEntries)
+        .where(
+          and(
+            eq(journalEntries.id, id),
+            eq(journalEntries.companyId, companyId),
+          ),
+        )
+        .limit(1);
+
+
+    return entry ?? null;
+
+  }
+
+
   async findLinesByEntryId(
     entryId: string,
     tx?: Tx,
@@ -72,6 +99,30 @@ export class JournalEntryRepository {
         eq(
           journalLines.journalEntryId,
           entryId,
+        ),
+      );
+
+  }
+
+
+  async findLinesByEntryIds(
+    entryIds: string[],
+    tx?: Tx,
+  ) {
+
+    if (entryIds.length === 0) {
+      return [];
+    }
+
+    const client = tx ?? db;
+
+    return client
+      .select()
+      .from(journalLines)
+      .where(
+        inArray(
+          journalLines.journalEntryId,
+          entryIds,
         ),
       );
 

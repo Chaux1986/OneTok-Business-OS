@@ -10,8 +10,8 @@ export class SubscriptionService {
     return this.repo.findByCompanyId(companyId);
   }
 
-  async listByPlan(planId: string) {
-    return this.repo.findByPlanId(planId);
+  async listByPlan(planId: string, companyId: string) {
+    return this.repo.findByPlanIdInCompany(planId, companyId);
   }
 
   async getById(id: string, companyId: string) {

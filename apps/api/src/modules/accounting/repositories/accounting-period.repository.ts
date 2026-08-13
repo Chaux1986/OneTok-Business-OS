@@ -42,6 +42,32 @@ export class AccountingPeriodRepository {
   }
 
 
+  async findByIdInCompany(
+    id: string,
+    companyId: string,
+    tx?: Tx,
+  ) {
+
+    const client = tx ?? db;
+
+    const [period] =
+      await client
+        .select()
+        .from(accountingPeriods)
+        .where(
+          and(
+            eq(accountingPeriods.id, id),
+            eq(accountingPeriods.companyId, companyId),
+          ),
+        )
+        .limit(1);
+
+
+    return period ?? null;
+
+  }
+
+
   async findByCompanyId(
     companyId: string,
   ) {

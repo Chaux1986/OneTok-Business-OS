@@ -34,6 +34,12 @@ import {
 } from "../dto/change-password.dto.js";
 
 import {
+  RequestPasswordResetDto,
+  ResetPasswordDto,
+} from "../dto/password-reset.dto.js";
+
+
+import {
   Enable2faDto,
   Disable2faDto,
   Verify2faDto,
@@ -345,6 +351,87 @@ export async function authRoutes(
           ],
         );
 
+
+      return reply.send(result);
+
+    },
+  );
+
+
+
+  app.post(
+    "/forgot-password",
+    {
+      config: {
+        rateLimit: {
+          max: 5,
+          timeWindow: "15 minutes",
+        },
+      },
+    },
+
+    async (
+      request,
+      reply,
+    ) => {
+
+      const body =
+        RequestPasswordResetDto.parse(
+          request.body,
+        );
+
+      // Always report success so responses cannot be used to enumerate
+      // registered email addresses.
+      await authService.requestPasswordReset(
+        body.email,
+        request.headers[
+          "user-agent"
+        ],
+        request.ip,
+      );
+
+      return reply.send({
+        success: true,
+        data: {
+          message: "If that email is registered, a reset link has been sent",
+        },
+      });
+
+    },
+  );
+
+
+
+  app.post(
+    "/reset-password",
+    {
+      config: {
+        rateLimit: {
+          max: 10,
+          timeWindow: "15 minutes",
+        },
+      },
+    },
+
+    async (
+      request,
+      reply,
+    ) => {
+
+      const body =
+        ResetPasswordDto.parse(
+          request.body,
+        );
+
+      const result =
+        await authService.resetPassword(
+          body.token,
+          body.password,
+          request.headers[
+            "user-agent"
+          ],
+          request.ip,
+        );
 
       return reply.send(result);
 

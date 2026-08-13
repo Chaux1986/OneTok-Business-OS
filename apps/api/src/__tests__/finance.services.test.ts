@@ -144,8 +144,9 @@ describe("ExchangeRateService", () => {
 
 function makeTaxService(statuses: Record<string, string>) {
   const repo: TaxReturnRepository = {
-    findById: async (id) => {
-      if (statuses[id]) {
+    findById: async () => null as never,
+    findByIdInCompany: async (id, companyId) => {
+      if (statuses[id] && companyId === COMPANY) {
         return { id, companyId: COMPANY, status: statuses[id], totalSales: "0", totalPurchases: "0", taxOnSales: "0", taxOnPurchases: "0", netTaxPayable: "0" } as never;
       }
       return null as never;
@@ -176,8 +177,9 @@ describe("TaxReturnService", () => {
   test("calculates GST using string math on a draft", async () => {
     let updated: Record<string, unknown> | null = null;
     const repo: TaxReturnRepository = {
-      findById: async (id) => {
-        if (id === "t1") {
+      findById: async () => null as never,
+      findByIdInCompany: async (id, companyId) => {
+        if (id === "t1" && companyId === COMPANY) {
           return { id, companyId: COMPANY, status: "draft" } as never;
         }
         return null as never;
@@ -255,8 +257,9 @@ describe("WhtService", () => {
 function makeAssetValuationService(assets: Array<{ id: string; companyId: string }>) {
   const valuationRepo: AssetValuationRepository = {
     findById: async () => null as never,
+    findByIdInCompany: async () => null as never,
     findByCompanyId: async () => [] as never,
-    findByAssetId: async () => [] as never,
+    findByAssetIdInCompany: async () => [] as never,
     create: async (data) => ({ ...data, id: "v1" }) as never,
     update: async (id, data) => ({ id, ...data }) as never,
     delete: async (id) => ({ id }) as never,
@@ -288,8 +291,9 @@ describe("AssetValuationService", () => {
     let created: Record<string, unknown> | null = null;
     const valuationRepo: AssetValuationRepository = {
       findById: async () => null as never,
+      findByIdInCompany: async () => null as never,
       findByCompanyId: async () => [] as never,
-      findByAssetId: async () => [] as never,
+      findByAssetIdInCompany: async () => [] as never,
       create: async (data) => {
         created = { ...data };
         return data as never;

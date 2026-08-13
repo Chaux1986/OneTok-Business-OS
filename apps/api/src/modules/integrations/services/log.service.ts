@@ -10,8 +10,8 @@ export class IntegrationLogService {
     return this.repo.findByCompanyId(companyId);
   }
 
-  async listByIntegration(integrationId: string) {
-    return this.repo.findByIntegrationId(integrationId);
+  async listByIntegration(integrationId: string, companyId: string) {
+    return this.repo.findByIntegrationIdInCompany(integrationId, companyId);
   }
 
   async getById(id: string, companyId: string) {

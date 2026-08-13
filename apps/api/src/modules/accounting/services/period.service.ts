@@ -26,8 +26,8 @@ export class PeriodService {
   }
 
   async getById(id: string, companyId: string) {
-    const period = await this.periodRepo.findById(id);
-    if (!period || period.companyId !== companyId) throw new NotFoundError("Accounting period not found");
+    const period = await this.periodRepo.findByIdInCompany(id, companyId);
+    if (!period) throw new NotFoundError("Accounting period not found");
     return period;
   }
 
@@ -41,8 +41,8 @@ export class PeriodService {
   }
 
   async close(id: string, companyId: string, closedBy: string) {
-    const period = await this.periodRepo.findById(id);
-    if (!period || period.companyId !== companyId) throw new NotFoundError("Accounting period not found");
+    const period = await this.periodRepo.findByIdInCompany(id, companyId);
+    if (!period) throw new NotFoundError("Accounting period not found");
     if (period.status === "closed") throw new ConflictError("Period is already closed");
 
     const startDate = period.startDate;
@@ -56,7 +56,7 @@ export class PeriodService {
 
     if (journalRepo && accountRepo && balanceRepo && postingEngine) {
       return this.periodRepo.withTransaction(async (tx) => {
-        const latest = await this.periodRepo.findById(id, tx);
+        const latest = await this.periodRepo.findByIdInCompany(id, companyId, tx);
         if (!latest || latest.status === "closed") throw new ConflictError("Period is already closed");
 
         const unposted = await journalRepo.findByCompanyId(companyId, { status: "draft", fromDate: startDate, toDate: endDate });

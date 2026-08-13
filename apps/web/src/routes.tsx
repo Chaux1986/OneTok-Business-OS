@@ -5,6 +5,8 @@ import { ErrorBoundary } from "./components/error-boundary.js";
 
 const LoginPage = lazy(() => import("./pages/login.js").then((m) => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import("./pages/register.js").then((m) => ({ default: m.RegisterPage })));
+const ForgotPasswordPage = lazy(() => import("./pages/forgot-password.js").then((m) => ({ default: m.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import("./pages/reset-password.js").then((m) => ({ default: m.ResetPasswordPage })));
 const AcceptInvitePage = lazy(() => import("./pages/accept-invite.js").then((m) => ({ default: m.AcceptInvitePage })));
 const DashboardLayout = lazy(() => import("./layouts/dashboard-layout.js").then((m) => ({ default: m.DashboardLayout })));
 const DashboardPage = lazy(() => import("./pages/dashboard.js").then((m) => ({ default: m.DashboardPage })));
@@ -273,6 +275,8 @@ export function AppRoutes() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/accept-invite" element={<AcceptInvitePage />} />
 
           <Route path="/" element={<ProtectedRoute />}>

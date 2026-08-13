@@ -5,6 +5,8 @@ import { UnauthorizedError, BadRequestError } from "@onetok/shared";
 import { PasswordService } from "../modules/auth/services/password.service.js";
 import { JwtService } from "../modules/auth/services/jwt.service.js";
 import { AuthService } from "../modules/auth/services/auth.service.js";
+import { OutboundEmailService } from "../modules/notifications/services/outbound-email.service.js";
+import type { EmailMessage } from "../modules/notifications/services/email-transport.js";
 import type { UserRepository } from "../modules/auth/repositories/user.repository.js";
 import type { SessionService } from "../modules/auth/services/session.service.js";
 import type { AuditService } from "../modules/auth/services/audit.service.js";
@@ -36,6 +38,9 @@ function makeUserRepo(rows: UserRow[]) {
   return {
     findById: async (id: string) => rows.find((u) => u.id === id) ?? null,
     findByEmail: async (email: string) => rows.find((u) => u.email === email) ?? null,
+    findAllByEmail: async (email: string) => rows.filter((u) => u.email === email),
+    findByCompanyIdAndEmail: async (companyId: string, email: string) =>
+      rows.find((u) => u.companyId === companyId && u.email === email) ?? null,
     update: async (id: string, data: Partial<UserRow>) => {
       const row = rows.find((u) => u.id === id);
       if (row) Object.assign(row, data);
@@ -68,6 +73,8 @@ function makeSessionService(): SessionService & {
       revokedAll += 1;
     },
     createSession: async (_uid: string, _hash: string) => ({ id: "session-1" }),
+    checkLoginAllowed: async () => {},
+    recordLoginAttempt: async () => {},
     revokeAllCount: () => revokedAll,
     calls: () => calls,
   };
@@ -86,8 +93,23 @@ const noopAudit = {
 const noopUserService = {} as unknown as UserService;
 const noopTwoFactor = {} as unknown as TwoFactorService;
 
-function buildAuth(userRepo: UserRepository, session: SessionService, audit: AuditService = noopAudit) {
-  return new AuthService(userRepo, password, jwt, session, audit, noopUserService, noopTwoFactor);
+function makeEmail() {
+  const sent: EmailMessage[] = [];
+  const service = new OutboundEmailService({
+    send: async (message: EmailMessage) => {
+      sent.push(message);
+    },
+  });
+  return { service, sent };
+}
+
+function buildAuth(
+  userRepo: UserRepository,
+  session: SessionService,
+  audit: AuditService = noopAudit,
+  email: OutboundEmailService = new OutboundEmailService({ send: async () => {} }),
+) {
+  return new AuthService(userRepo, password, jwt, session, audit, noopUserService, noopTwoFactor, email);
 }
 
 describe("AuthService.refreshToken", () => {
@@ -196,5 +218,164 @@ describe("AuthService.changePassword", () => {
     await expect(
       auth.changePassword("ghost", "company-1", "Curr3nt!Pass", "New!Pass123"),
     ).rejects.toThrow();
+  });
+});
+
+describe("AuthService.login with per-company emails", () => {
+  const sharedEmail = "shared@onetok.com";
+
+  test("scopes login to the requested company", async () => {
+    const rows: UserRow[] = [
+      {
+        ...activeUser,
+        id: "user-1",
+        companyId: "company-1",
+        email: sharedEmail,
+        twoFactorEnabled: true,
+        passwordHash: await password.hash("Curr3nt!Pass"),
+      },
+      {
+        ...activeUser,
+        id: "user-2",
+        companyId: "company-2",
+        email: sharedEmail,
+        twoFactorEnabled: true,
+        passwordHash: await password.hash("Curr3nt!Pass"),
+      },
+    ];
+    const auth = buildAuth(makeUserRepo(rows), makeSessionService());
+
+    const result = await auth.login({ email: sharedEmail, password: "Curr3nt!Pass", companyId: "company-2" });
+
+    expect(result).toHaveProperty("requiresTwoFactor", true);
+    const loginResult = result as { user: { id: string } };
+    expect(loginResult.user.id).toBe("user-2");
+  });
+
+  test("rejects a login with no company id when the email matches multiple companies", async () => {
+    const rows: UserRow[] = [
+      {
+        ...activeUser,
+        id: "user-1",
+        companyId: "company-1",
+        email: sharedEmail,
+        twoFactorEnabled: true,
+        passwordHash: await password.hash("Curr3nt!Pass"),
+      },
+      {
+        ...activeUser,
+        id: "user-2",
+        companyId: "company-2",
+        email: sharedEmail,
+        twoFactorEnabled: true,
+        passwordHash: await password.hash("Curr3nt!Pass"),
+      },
+    ];
+    const auth = buildAuth(makeUserRepo(rows), makeSessionService());
+
+    await expect(
+      auth.login({ email: sharedEmail, password: "Curr3nt!Pass" }),
+    ).rejects.toBeInstanceOf(BadRequestError);
+  });
+
+  test("rejects an unknown email", async () => {
+    const auth = buildAuth(makeUserRepo([]), makeSessionService());
+
+    await expect(
+      auth.login({ email: "ghost@onetok.com", password: "Whatever!1" }),
+    ).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+});
+
+describe("AuthService.requestPasswordReset", () => {
+  test("emails a reset link to active accounts", async () => {
+    const rows: UserRow[] = [
+      { ...activeUser, passwordHash: await password.hash("Curr3nt!Pass") },
+    ];
+    const { service: email, sent } = makeEmail();
+    const auth = buildAuth(makeUserRepo(rows), makeSessionService(), noopAudit, email);
+
+    const result = await auth.requestPasswordReset("admin@onetok.com");
+
+    expect(result.success).toBe(true);
+    expect(sent.length).toBe(1);
+    expect(sent[0].to).toBe("admin@onetok.com");
+    expect(sent[0].text).toContain("/reset-password?token=");
+  });
+
+  test("returns success without sending email for unknown addresses", async () => {
+    const rows: UserRow[] = [
+      { ...activeUser, passwordHash: await password.hash("Curr3nt!Pass") },
+    ];
+    const { service: email, sent } = makeEmail();
+    const auth = buildAuth(makeUserRepo(rows), makeSessionService(), noopAudit, email);
+
+    const result = await auth.requestPasswordReset("ghost@onetok.com");
+
+    expect(result.success).toBe(true);
+    expect(sent.length).toBe(0);
+  });
+
+  test("skips deactivated accounts", async () => {
+    const rows: UserRow[] = [
+      { ...activeUser, isActive: false, passwordHash: await password.hash("Curr3nt!Pass") },
+    ];
+    const { service: email, sent } = makeEmail();
+    const auth = buildAuth(makeUserRepo(rows), makeSessionService(), noopAudit, email);
+
+    await auth.requestPasswordReset("admin@onetok.com");
+
+    expect(sent.length).toBe(0);
+  });
+});
+
+describe("AuthService.resetPassword", () => {
+  test("updates the password and revokes all sessions", async () => {
+    const rows: UserRow[] = [
+      { ...activeUser, passwordHash: await password.hash("Curr3nt!Pass") },
+    ];
+    const session = makeSessionService();
+    const audits: unknown[] = [];
+    const audit = {
+      log: async (data: never) => {
+        audits.push(data);
+      },
+      listByCompany: async () => [],
+      listByUser: async () => [],
+    } as unknown as AuditService;
+    const auth = buildAuth(makeUserRepo(rows), session, audit);
+
+    const token = await jwt.signPasswordReset({ id: "user-1", companyId: "company-1" });
+
+    const result = await auth.resetPassword(token, "New!Pass123");
+
+    expect(result.success).toBe(true);
+    expect(await password.verify("New!Pass123", rows[0].passwordHash)).toBe(true);
+    expect(session.revokeAllCount()).toBe(1);
+    expect(audits.length).toBe(1);
+  });
+
+  test("rejects an invalid token", async () => {
+    const rows: UserRow[] = [
+      { ...activeUser, passwordHash: await password.hash("Curr3nt!Pass") },
+    ];
+    const auth = buildAuth(makeUserRepo(rows), makeSessionService());
+
+    await expect(
+      auth.resetPassword("not-a-real-token", "New!Pass123"),
+    ).rejects.toBeInstanceOf(BadRequestError);
+  });
+
+  test("rejects a token for a deactivated account", async () => {
+    const rows: UserRow[] = [
+      { ...activeUser, isActive: false, passwordHash: await password.hash("Curr3nt!Pass") },
+    ];
+    const auth = buildAuth(makeUserRepo(rows), makeSessionService());
+
+    const token = await jwt.signPasswordReset({ id: "user-1", companyId: "company-1" });
+
+    await expect(
+      auth.resetPassword(token, "New!Pass123"),
+    ).rejects.toBeInstanceOf(BadRequestError);
   });
 });

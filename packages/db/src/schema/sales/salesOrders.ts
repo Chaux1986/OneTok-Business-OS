@@ -9,7 +9,12 @@ import {
   integer,
   index,
   uniqueIndex,
+  check,
 } from "drizzle-orm/pg-core";
+
+import {
+  sql,
+} from "drizzle-orm";
 
 import {
   companies,
@@ -22,6 +27,10 @@ import {
 import {
   users,
 } from "../core/users.js";
+
+import {
+  invoices,
+} from "./invoices.js";
 
 
 export const salesOrders = pgTable(
@@ -90,7 +99,11 @@ export const salesOrders = pgTable(
       length: 255,
     }),
 
-    invoiceId: uuid("invoice_id"),
+    invoiceId: uuid("invoice_id")
+      .references(
+        () => invoices.id,
+        { onDelete: "set null" },
+      ),
 
     createdBy: uuid("created_by")
       .references(
@@ -131,6 +144,11 @@ export const salesOrders = pgTable(
     ).on(
       table.companyId,
       table.number,
+    ),
+
+    statusCheck: check(
+      "sales_orders_status_check",
+      sql`${table.status} IN ('draft', 'confirmed', 'cancelled')`,
     ),
 
   }),

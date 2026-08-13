@@ -14,8 +14,9 @@ export async function paymentRoutes(app: FastifyInstance) {
   });
 
   app.get("/by-invoice/:invoiceId", { preHandler: app.authenticate }, async (request, reply) => {
+    const authUser = requireUser(request);
     const { invoiceId } = request.params as { invoiceId: string };
-    const data = await svc.listByInvoice(invoiceId);
+    const data = await svc.listByInvoice(invoiceId, authUser.companyId);
     return reply.send({ success: true, data });
   });
 

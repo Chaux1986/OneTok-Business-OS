@@ -1,4 +1,5 @@
-import { pgTable, uuid, varchar, text, timestamp, date, integer, index } from "drizzle-orm/pg-core";
+import { pgTable, uuid, varchar, text, timestamp, date, integer, index, check } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { projects } from "./index.js";
 import { companies } from "../core/companies.js";
 
@@ -20,5 +21,6 @@ export const projectMilestones = pgTable(
   (table) => ({
     projectIdx: index("project_milestones_project_idx").on(table.projectId),
     statusIdx: index("project_milestones_status_idx").on(table.status),
+    statusCheck: check("project_milestones_status_check", sql`${table.status} IN ('pending', 'in_progress', 'completed')`),
   }),
 );

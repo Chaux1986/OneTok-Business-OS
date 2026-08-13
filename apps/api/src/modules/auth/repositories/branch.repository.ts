@@ -34,6 +34,35 @@ export class BranchRepository {
   }
 
 
+  async findByIdInCompany(
+    id: string,
+    companyId: string,
+  ) {
+
+    const [branch] =
+      await db
+        .select()
+        .from(branches)
+        .where(
+          and(
+            eq(
+              branches.id,
+              id,
+            ),
+            eq(
+              branches.companyId,
+              companyId,
+            ),
+          ),
+        )
+        .limit(1);
+
+
+    return branch ?? null;
+
+  }
+
+
   async findByCompanyId(
     companyId: string,
   ) {

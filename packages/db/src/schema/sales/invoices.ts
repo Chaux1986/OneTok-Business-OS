@@ -8,7 +8,12 @@ import {
   decimal,
   index,
   uniqueIndex,
+  check,
 } from "drizzle-orm/pg-core";
+
+import {
+  sql,
+} from "drizzle-orm";
 
 import {
   companies,
@@ -21,6 +26,10 @@ import {
 import {
   users,
 } from "../core/users.js";
+
+import {
+  journalEntries,
+} from "../finance/journalEntries.js";
 
 
 export const invoices = pgTable(
@@ -115,7 +124,11 @@ export const invoices = pgTable(
 
     journalEntryId: uuid(
       "journal_entry_id",
-    ),
+    )
+      .references(
+        () => journalEntries.id,
+        { onDelete: "set null" },
+      ),
 
 
     voidedAt: timestamp("voided_at", {
@@ -179,6 +192,11 @@ export const invoices = pgTable(
     ).on(
       table.companyId,
       table.number,
+    ),
+
+    statusCheck: check(
+      "invoices_status_check",
+      sql`${table.status} IN ('draft', 'posted', 'paid', 'overdue', 'voided')`,
     ),
 
   }),

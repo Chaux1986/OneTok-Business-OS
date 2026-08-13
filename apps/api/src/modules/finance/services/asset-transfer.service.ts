@@ -17,12 +17,12 @@ export class AssetTransferService {
   async listByAsset(assetId: string, companyId: string) {
     const asset = await this.assetRepo.findByIdInCompany(assetId, companyId);
     if (!asset) throw new NotFoundError("Fixed asset not found");
-    return this.repo.findByAssetId(assetId);
+    return this.repo.findByAssetIdInCompany(assetId, companyId);
   }
 
   async getById(id: string, companyId: string) {
-    const transfer = await this.repo.findById(id);
-    if (!transfer || transfer.companyId !== companyId) throw new NotFoundError("Asset transfer not found");
+    const transfer = await this.repo.findByIdInCompany(id, companyId);
+    if (!transfer) throw new NotFoundError("Asset transfer not found");
     return transfer;
   }
 
@@ -44,8 +44,8 @@ export class AssetTransferService {
   }
 
   async update(id: string, data: Partial<CreateAssetTransferDtoType>, companyId: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Asset transfer not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Asset transfer not found");
     if (data.assetId) {
       const asset = await this.assetRepo.findByIdInCompany(data.assetId, companyId);
       if (!asset) throw new NotFoundError("Fixed asset not found");
@@ -54,8 +54,8 @@ export class AssetTransferService {
   }
 
   async delete(id: string, companyId: string) {
-    const existing = await this.repo.findById(id);
-    if (!existing || existing.companyId !== companyId) throw new NotFoundError("Asset transfer not found");
+    const existing = await this.repo.findByIdInCompany(id, companyId);
+    if (!existing) throw new NotFoundError("Asset transfer not found");
     return this.repo.delete(id);
   }
 }

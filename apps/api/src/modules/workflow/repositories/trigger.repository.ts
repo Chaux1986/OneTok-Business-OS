@@ -1,5 +1,5 @@
 import { db, workflowTriggers } from "@onetok/db";
-import { eq, desc } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 
 export class WorkflowTriggerRepository {
   async findById(id: string) {
@@ -9,8 +9,8 @@ export class WorkflowTriggerRepository {
   async findByCompanyId(companyId: string) {
     return db.select().from(workflowTriggers).where(eq(workflowTriggers.companyId, companyId)).orderBy(desc(workflowTriggers.createdAt));
   }
-  async findByWorkflowId(workflowId: string) {
-    return db.select().from(workflowTriggers).where(eq(workflowTriggers.workflowId, workflowId)).orderBy(desc(workflowTriggers.createdAt));
+  async findByWorkflowIdInCompany(workflowId: string, companyId: string) {
+    return db.select().from(workflowTriggers).where(and(eq(workflowTriggers.workflowId, workflowId), eq(workflowTriggers.companyId, companyId))).orderBy(desc(workflowTriggers.createdAt));
   }
   async create(data: typeof workflowTriggers.$inferInsert) {
     const [row] = await db.insert(workflowTriggers).values(data).returning();

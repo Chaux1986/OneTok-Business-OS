@@ -7,6 +7,7 @@ import {
   boolean,
   decimal,
   index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 import {
@@ -87,8 +88,8 @@ export const suppliers = pgTable(
       "suppliers_company_idx",
     ).on(table.companyId),
 
-    codeUnique: index(
-      "suppliers_company_code_idx",
+    codeUnique: uniqueIndex(
+      "suppliers_company_code_unique",
     ).on(
       table.companyId,
       table.code,

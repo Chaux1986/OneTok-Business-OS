@@ -36,6 +36,35 @@ export class RoleRepository {
   }
 
 
+  async findByIdInCompany(
+    id: string,
+    companyId: string,
+  ) {
+
+    const [role] =
+      await db
+        .select()
+        .from(roles)
+        .where(
+          and(
+            eq(
+              roles.id,
+              id,
+            ),
+            eq(
+              roles.companyId,
+              companyId,
+            ),
+          ),
+        )
+        .limit(1);
+
+
+    return role ?? null;
+
+  }
+
+
 
   async findByCompanyId(
     companyId: string,
@@ -172,6 +201,73 @@ export class RoleRepository {
           eq(
             roles.id,
             id,
+          ),
+        );
+
+
+    if (result.length === 0) {
+
+      return null;
+
+    }
+
+
+    const role =
+      result[0].role;
+
+
+    const perms =
+      result
+        .map((r) => r.permission)
+        .filter(
+          Boolean,
+        ) as typeof permissions.$inferSelect[];
+
+
+    return {
+      ...role,
+      permissions: perms,
+    };
+
+  }
+
+
+  async findByIdWithPermissionsInCompany(
+    id: string,
+    companyId: string,
+  ) {
+
+    const result =
+      await db
+        .select({
+          role: roles,
+          permission: permissions,
+        })
+        .from(roles)
+        .leftJoin(
+          rolePermissions,
+          eq(
+            roles.id,
+            rolePermissions.roleId,
+          ),
+        )
+        .leftJoin(
+          permissions,
+          eq(
+            rolePermissions.permissionId,
+            permissions.id,
+          ),
+        )
+        .where(
+          and(
+            eq(
+              roles.id,
+              id,
+            ),
+            eq(
+              roles.companyId,
+              companyId,
+            ),
           ),
         );
 

@@ -24,6 +24,12 @@ export class CustomerRepository {
   }
 
 
+  async findByIdInCompany(id: string, companyId: string) {
+    const [row] = await db.select().from(customers).where(and(eq(customers.id, id), eq(customers.companyId, companyId))).limit(1);
+    return row ?? null;
+  }
+
+
   async findByCompanyId(companyId: string, pagination?: PaginationQuery) {
     const query = db.select().from(customers).where(eq(customers.companyId, companyId));
     if (pagination?.limit) {

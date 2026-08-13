@@ -1,5 +1,5 @@
 import { db, integrationCredentials } from "@onetok/db";
-import { eq, desc } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 
 export class IntegrationCredentialRepository {
   async findById(id: string) {
@@ -9,8 +9,8 @@ export class IntegrationCredentialRepository {
   async findByCompanyId(companyId: string) {
     return db.select().from(integrationCredentials).where(eq(integrationCredentials.companyId, companyId)).orderBy(desc(integrationCredentials.createdAt));
   }
-  async findByIntegrationId(integrationId: string) {
-    return db.select().from(integrationCredentials).where(eq(integrationCredentials.integrationId, integrationId)).orderBy(desc(integrationCredentials.createdAt));
+  async findByIntegrationIdInCompany(integrationId: string, companyId: string) {
+    return db.select().from(integrationCredentials).where(and(eq(integrationCredentials.integrationId, integrationId), eq(integrationCredentials.companyId, companyId))).orderBy(desc(integrationCredentials.createdAt));
   }
   async create(data: typeof integrationCredentials.$inferInsert) {
     const [row] = await db.insert(integrationCredentials).values(data).returning();

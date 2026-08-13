@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api.js";
 import { useAuth } from "../contexts/auth-context.js";
 import { toast } from "react-hot-toast";
 
 export function AcceptInvitePage() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get("token") ?? "";
 
-  const [form, setForm] = useState({ token: "", password: "", firstName: "", lastName: "" });
+  const [form, setForm] = useState({ password: "", firstName: "", lastName: "" });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -23,7 +25,7 @@ export function AcceptInvitePage() {
 
     try {
       await api.post("/users/accept-invite", {
-        token: form.token,
+        token,
         password: form.password,
         firstName: form.firstName,
         lastName: form.lastName || undefined,
@@ -62,6 +64,19 @@ export function AcceptInvitePage() {
     );
   }
 
+  if (!token) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "var(--color-bg)" }}>
+        <div className="w-full max-w-md rounded-2xl shadow-lg p-8 text-center" style={{ backgroundColor: "var(--color-card)" }}>
+          <h1 className="text-xl font-bold" style={{ color: "var(--color-text)" }}>Invalid Invitation</h1>
+          <p className="text-sm mt-2" style={{ color: "var(--color-text-secondary)" }}>
+            This invitation link is missing a token. Please ask an administrator to invite you again.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "var(--color-bg)" }}>
       <div className="w-full max-w-md rounded-2xl shadow-lg p-8" style={{ backgroundColor: "var(--color-card)" }}>
@@ -82,19 +97,6 @@ export function AcceptInvitePage() {
           {error && (
             <div className="text-sm p-3 rounded-lg" style={{ backgroundColor: "var(--color-danger-bg)", color: "var(--color-danger)" }}>{error}</div>
           )}
-
-          <div>
-            <label className="label">Invitation Token</label>
-            <textarea
-              value={form.token}
-              onChange={(e) => updateField("token", e.target.value)}
-              required
-              rows={3}
-              className="input font-mono"
-              placeholder="Paste your invitation token here"
-              style={{ backgroundColor: "var(--color-surface)", color: "var(--color-text)", borderColor: "var(--color-border)" }}
-            />
-          </div>
 
           <div>
             <label className="label">First Name</label>

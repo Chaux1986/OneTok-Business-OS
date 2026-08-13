@@ -28,8 +28,8 @@ export class BudgetService {
   }
 
   async getById(id: string, companyId: string) {
-    const budget = await this.budgetRepo.findById(id);
-    if (!budget || budget.companyId !== companyId) return null;
+    const budget = await this.budgetRepo.findByIdInCompany(id, companyId);
+    if (!budget) return null;
     const lines = await this.budgetLineRepo.findByBudgetId(id);
     const accounts = await this.accountRepo.findByCompanyId(companyId);
     const accountMap = new Map(accounts.map(a => [a.id, a]));
@@ -71,8 +71,8 @@ export class BudgetService {
     lines?: { accountId: string; month: string; amount: string }[];
     companyId: string;
   }) {
-    const budget = await this.budgetRepo.findById(id);
-    if (!budget || budget.companyId !== data.companyId) return null;
+    const budget = await this.budgetRepo.findByIdInCompany(id, data.companyId);
+    if (!budget) return null;
 
     await this.budgetRepo.update(id, {
       name: data.name,
@@ -93,8 +93,8 @@ export class BudgetService {
   }
 
   async delete(id: string, companyId: string) {
-    const budget = await this.budgetRepo.findById(id);
-    if (!budget || budget.companyId !== companyId) return false;
+    const budget = await this.budgetRepo.findByIdInCompany(id, companyId);
+    if (!budget) return false;
     await this.budgetRepo.delete(id);
     return true;
   }
