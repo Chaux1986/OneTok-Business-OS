@@ -6,6 +6,8 @@ import type { BillingInvoiceLineRepository } from "../repositories/invoice-line.
 import type { PaymentRepository } from "../repositories/payment.repository.js";
 import type { UsageRecordRepository } from "../repositories/usage.repository.js";
 import type { NotificationService } from "../../notifications/services/notification.service.js";
+import type { AccountRepository } from "../../accounting/repositories/account.repository.js";
+import type { PostingEngineService } from "../../accounting/services/posting-engine.service.js";
 
 interface BillingDeps {
   subscriptions: SubscriptionRepository;
@@ -15,9 +17,17 @@ interface BillingDeps {
   payments: PaymentRepository;
   usage: UsageRecordRepository;
   notifications: NotificationService;
+  accounts?: AccountRepository;
+  postingEngine?: PostingEngineService;
 }
 
 const DEFAULT_DUE_DAYS = 14;
+
+const AR_ACCOUNT_CODE = "1100";
+const REVENUE_ACCOUNT_CODE = "4000";
+const CASH_ACCOUNT_CODE = "1000";
+
+type Tx = Parameters<Parameters<typeof import("@onetok/db").db.transaction>[0]>[0];
 
 type SubscriptionRow = NonNullable<Awaited<ReturnType<SubscriptionRepository["findById"]>>>;
 type PlanRow = NonNullable<Awaited<ReturnType<SubscriptionPlanRepository["findById"]>>>;
@@ -29,7 +39,7 @@ export class BillingEngineService {
   async generateInvoice(
     subscriptionId: string,
     companyId: string,
-    actorId: string,
+    actorId: string | null,
     opts: { period?: string; dueDays?: number } = {},
   ) {
     const subscription = await this.getSubscription(subscriptionId, companyId);
@@ -48,38 +58,54 @@ export class BillingEngineService {
 
     const issuedDate = new Date();
     const number = await this.nextInvoiceNumber(companyId, "INV", issuedDate);
-    const invoice = await this.deps.invoices.create({
-      companyId,
-      subscriptionId,
-      number,
-      billingPeriod: period,
-      amount: plan.price,
-      status: "pending",
-      dueDate: toDateString(addDays(issuedDate, opts.dueDays ?? DEFAULT_DUE_DAYS)),
-      issuedDate: toDateString(issuedDate),
+
+    const created = await this.deps.invoices.withTransaction(async (tx) => {
+      const invoice = await this.deps.invoices.create({
+        companyId,
+        subscriptionId,
+        number,
+        billingPeriod: period,
+        amount: plan.price,
+        status: "pending",
+        dueDate: toDateString(addDays(issuedDate, opts.dueDays ?? DEFAULT_DUE_DAYS)),
+        issuedDate: toDateString(issuedDate),
+      }, tx);
+
+      const line = await this.deps.invoiceLines.create({
+        companyId,
+        invoiceId: invoice.id,
+        subscriptionId,
+        description: `${plan.name} - ${period}`,
+        quantity: "1",
+        unitPrice: plan.price,
+        amount: plan.price,
+      }, tx);
+
+      const journalEntryId = await this.postInvoiceEntry(
+        invoice,
+        companyId,
+        actorId ?? companyId,
+        `Billing invoice ${number} for ${plan.name} (${period})`,
+        tx,
+      );
+      if (journalEntryId) {
+        await this.deps.invoices.update(invoice.id, { journalEntryId }, tx);
+      }
+
+      return { invoice, line, journalEntryId };
     });
 
-    const line = await this.deps.invoiceLines.create({
-      companyId,
-      invoiceId: invoice.id,
-      subscriptionId,
-      description: `${plan.name} - ${period}`,
-      quantity: "1",
-      unitPrice: plan.price,
-      amount: plan.price,
-    });
-
-    await this.notify(companyId, actorId, "billing", "Invoice generated", `Invoice ${number} for ${plan.name} (${period})`, `/billing-invoices/${invoice.id}`, {
-      invoiceId: invoice.id,
+    await this.notify(companyId, actorId, "billing", "Invoice generated", `Invoice ${number} for ${plan.name} (${period})`, `/billing-invoices/${created.invoice.id}`, {
+      invoiceId: created.invoice.id,
       subscriptionId,
       amount: plan.price,
       period,
     });
 
-    return { invoice, lines: [line], existing: false };
+    return { invoice: created.invoice, lines: [created.line], existing: false };
   }
 
-  async renew(subscriptionId: string, companyId: string, actorId: string) {
+  async renew(subscriptionId: string, companyId: string, actorId: string | null) {
     const subscription = await this.getSubscription(subscriptionId, companyId);
     if (subscription.status !== "active") throw new BadRequestError("Only active subscriptions can be renewed");
     if (!subscription.planId) throw new BadRequestError("Subscription has no plan");
@@ -151,22 +177,35 @@ export class BillingEngineService {
     if (!Number.isFinite(amount) || amount <= 0) throw new BadRequestError("Payment amount must be greater than zero");
 
     const now = new Date();
-    const payment = await this.deps.payments.create({
-      companyId,
-      invoiceId,
-      amount: data.amount,
-      method: data.method ?? null,
-      reference: data.reference ?? null,
-      status: "completed",
-      paidAt: now,
+
+    const result = await this.deps.payments.withTransaction(async (tx) => {
+      const payment = await this.deps.payments.create({
+        companyId,
+        invoiceId,
+        amount: data.amount,
+        method: data.method ?? null,
+        reference: data.reference ?? null,
+        status: "completed",
+        paidAt: now,
+      }, tx);
+
+      const journalEntryId = await this.postPaymentEntry(payment, invoice, companyId, actorId, tx);
+      if (journalEntryId) {
+        await this.deps.payments.update(payment.id, { journalEntryId }, tx);
+      }
+
+      const paidSoFar = Number(await this.deps.payments.sumCompletedByInvoiceId(invoiceId, tx));
+      const outstanding = Math.max(0, Number(invoice.amount) - paidSoFar);
+
+      let updated: InvoiceRow | null = null;
+      if (outstanding === 0) {
+        updated = await this.deps.invoices.update(invoiceId, { status: "paid", paidAt: now }, tx);
+      }
+
+      return { payment, updated, paidSoFar, outstanding };
     });
 
-    const paidSoFar = Number(await this.deps.payments.sumCompletedByInvoiceId(invoiceId));
-    const outstanding = Math.max(0, Number(invoice.amount) - paidSoFar);
-
-    let updated: InvoiceRow | null = null;
-    if (outstanding === 0) {
-      updated = await this.deps.invoices.update(invoiceId, { status: "paid", paidAt: now });
+    if (result.outstanding === 0) {
       await this.notify(companyId, actorId, "billing", "Invoice paid", `Invoice ${invoice.number ?? ""} has been fully paid`, `/billing-invoices/${invoiceId}`, {
         invoiceId,
         amount: data.amount,
@@ -180,7 +219,12 @@ export class BillingEngineService {
       });
     }
 
-    return { payment, invoice: updated ?? invoice, paidSoFar, outstanding: outstanding.toFixed(4) };
+    return {
+      payment: result.payment,
+      invoice: result.updated ?? invoice,
+      paidSoFar: result.paidSoFar,
+      outstanding: result.outstanding.toFixed(4),
+    };
   }
 
   async cancelSubscription(subscriptionId: string, companyId: string, actorId: string, reason?: string) {
@@ -246,45 +290,159 @@ export class BillingEngineService {
     const number = await this.nextInvoiceNumber(companyId, "ADJ", issuedDate);
     const amount = diff.toFixed(4);
 
-    const invoice = await this.deps.invoices.create({
+    const created = await this.deps.invoices.withTransaction(async (tx) => {
+      const invoice = await this.deps.invoices.create({
+        companyId,
+        subscriptionId: subscription.id,
+        number,
+        billingPeriod: period,
+        amount,
+        status: "pending",
+        dueDate: toDateString(addDays(issuedDate, DEFAULT_DUE_DAYS)),
+        issuedDate: toDateString(issuedDate),
+      }, tx);
+
+      await this.deps.invoiceLines.create({
+        companyId,
+        invoiceId: invoice.id,
+        subscriptionId: subscription.id,
+        description: `Plan change proration (${oldPlan.name} -> ${newPlan.name})`,
+        quantity: "1",
+        unitPrice: amount,
+        amount,
+      }, tx);
+
+      const journalEntryId = await this.postInvoiceEntry(
+        invoice,
+        companyId,
+        actorId,
+        `Plan change proration (${oldPlan.name} -> ${newPlan.name})`,
+        tx,
+      );
+      if (journalEntryId) {
+        await this.deps.invoices.update(invoice.id, { journalEntryId }, tx);
+      }
+
+      return { invoice, journalEntryId };
+    });
+
+    await this.notify(companyId, actorId, "billing", "Proration invoice issued", `Invoice ${number} for plan change between ${oldPlan.name} and ${newPlan.name}`, `/billing-invoices/${created.invoice.id}`, {
+      invoiceId: created.invoice.id,
+      subscriptionId: subscription.id,
+      amount,
+    });
+
+    return created.invoice;
+  }
+
+  async processDueRenewals(before: Date = new Date()) {
+    const due = await this.deps.subscriptions.findDueForRenewal(before);
+    const results: Array<{ subscriptionId: string; companyId: string; success: boolean; invoiceId?: string; error?: string }> = [];
+
+    for (const subscription of due) {
+      try {
+        const result = await this.renew(subscription.id, subscription.companyId, null);
+        results.push({ subscriptionId: subscription.id, companyId: subscription.companyId, success: true, invoiceId: result.invoice.id });
+      } catch (error) {
+        results.push({ subscriptionId: subscription.id, companyId: subscription.companyId, success: false, error: (error as Error).message });
+      }
+    }
+
+    return { processed: results.length, results };
+  }
+
+  private async postInvoiceEntry(
+    invoice: InvoiceRow,
+    companyId: string,
+    userId: string,
+    description: string,
+    tx: Tx,
+  ): Promise<string | null> {
+    const accountRepo = this.deps.accounts;
+    const postingEngine = this.deps.postingEngine;
+    if (!accountRepo || !postingEngine) return null;
+
+    const arAccount = await accountRepo.findByCodeAndCompany(AR_ACCOUNT_CODE, companyId, tx);
+    const revenueAccount = await accountRepo.findByCodeAndCompany(REVENUE_ACCOUNT_CODE, companyId, tx);
+
+    if (!arAccount) {
+      throw new NotFoundError(`Accounts Receivable account (${AR_ACCOUNT_CODE}) not found. Create it in the chart of accounts before billing.`);
+    }
+    if (!revenueAccount) {
+      throw new NotFoundError(`Revenue account (${REVENUE_ACCOUNT_CODE}) not found. Create it in the chart of accounts before billing.`);
+    }
+
+    const amount = Number(invoice.amount);
+    const abs = Math.abs(amount).toFixed(4);
+    const debitSide = amount >= 0;
+    const entry = await postingEngine.createAndPost({
       companyId,
-      subscriptionId: subscription.id,
-      number,
-      billingPeriod: period,
-      amount,
-      status: "pending",
-      dueDate: toDateString(addDays(issuedDate, DEFAULT_DUE_DAYS)),
-      issuedDate: toDateString(issuedDate),
-    });
+      userId,
+      date: invoice.issuedDate ?? toDateString(new Date()),
+      type: "billing_invoice",
+      description,
+      reference: invoice.number ?? undefined,
+      lines: debitSide
+        ? [
+            { accountId: arAccount.id, debit: abs, credit: "0", description: "Accounts Receivable" },
+            { accountId: revenueAccount.id, debit: "0", credit: abs, description: "Subscription Revenue" },
+          ]
+        : [
+            { accountId: arAccount.id, debit: "0", credit: abs, description: "Accounts Receivable" },
+            { accountId: revenueAccount.id, debit: abs, credit: "0", description: "Subscription Revenue" },
+          ],
+    }, tx);
 
-    await this.deps.invoiceLines.create({
+    return entry.id;
+  }
+
+  private async postPaymentEntry(
+    payment: Awaited<ReturnType<PaymentRepository["create"]>>,
+    invoice: InvoiceRow,
+    companyId: string,
+    actorId: string,
+    tx: Tx,
+  ): Promise<string | null> {
+    const accountRepo = this.deps.accounts;
+    const postingEngine = this.deps.postingEngine;
+    if (!accountRepo || !postingEngine) return null;
+
+    const cashAccount = await accountRepo.findByCodeAndCompany(CASH_ACCOUNT_CODE, companyId, tx);
+    const arAccount = await accountRepo.findByCodeAndCompany(AR_ACCOUNT_CODE, companyId, tx);
+
+    if (!cashAccount) {
+      throw new NotFoundError(`Cash account (${CASH_ACCOUNT_CODE}) not found. Create it in the chart of accounts before recording payments.`);
+    }
+    if (!arAccount) {
+      throw new NotFoundError(`Accounts Receivable account (${AR_ACCOUNT_CODE}) not found. Create it in the chart of accounts before recording payments.`);
+    }
+
+    const entry = await postingEngine.createAndPost({
       companyId,
-      invoiceId: invoice.id,
-      subscriptionId: subscription.id,
-      description: `Plan change proration (${oldPlan.name} -> ${newPlan.name})`,
-      quantity: "1",
-      unitPrice: amount,
-      amount,
-    });
+      userId: actorId,
+      date: payment.paidAt ? payment.paidAt.toISOString().slice(0, 10) : toDateString(new Date()),
+      type: "billing_payment",
+      description: `Payment for billing invoice ${invoice.number ?? ""}`,
+      reference: payment.reference ?? payment.id,
+      lines: [
+        { accountId: cashAccount.id, debit: String(payment.amount), credit: "0", description: "Cash / Bank" },
+        { accountId: arAccount.id, debit: "0", credit: String(payment.amount), description: "Accounts Receivable" },
+      ],
+    }, tx);
 
-    await this.notify(companyId, actorId, "billing", "Proration invoice issued", `Invoice ${number} for plan change between ${oldPlan.name} and ${newPlan.name}`, `/billing-invoices/${invoice.id}`, {
-      invoiceId: invoice.id,
-      subscriptionId: subscription.id,
-      amount,
-    });
-
-    return invoice;
+    return entry.id;
   }
 
   private async notify(
     companyId: string,
-    userId: string,
+    userId: string | null,
     type: string,
     title: string,
     message: string,
     link: string,
     metadata: Record<string, unknown>,
   ) {
+    if (!userId) return;
     await this.deps.notifications.create({ companyId, userId, type, title, message, link, metadata });
   }
 }

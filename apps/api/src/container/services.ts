@@ -1524,6 +1524,8 @@ export const services = {
     payments: repositories.payments,
     usage: repositories.usageRecords,
     notifications: notificationService,
+    accounts: repositories.accounts,
+    postingEngine: postingEngineService,
   }),
 
   scheduledTask: new ScheduledTaskService(

@@ -114,6 +114,7 @@ const allPermissions = [
   "subscription_plans.create", "subscription_plans.update", "subscription_plans.delete",
   "subscriptions.create", "subscriptions.update", "subscriptions.delete",
   "billing_invoices.create", "billing_invoices.delete",
+  "billing.renewals.process",
   "payments.create", "payments.delete",
   "usage_records.create", "usage_records.delete",
   "scheduled_tasks.create", "scheduled_tasks.update", "scheduled_tasks.delete",

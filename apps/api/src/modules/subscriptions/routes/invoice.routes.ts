@@ -9,6 +9,11 @@ export async function billingInvoiceRoutes(app: FastifyInstance) {
   const svc = container.services.billingInvoice;
   const engine = container.services.billingEngine;
 
+  app.post("/renewals/process", { preHandler: [app.authenticate, requirePermission("billing.renewals.process")] }, async (request) => {
+    const data = await engine.processDueRenewals();
+    return { success: true, data };
+  });
+
   app.get("/", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
     const data = await svc.list(authUser.companyId);

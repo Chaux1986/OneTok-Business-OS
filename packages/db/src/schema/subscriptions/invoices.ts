@@ -2,6 +2,7 @@ import { pgTable, uuid, varchar, decimal, date, timestamp, index, check } from "
 import { sql } from "drizzle-orm";
 import { companies } from "../core/companies.js";
 import { subscriptions } from "./subscriptions.js";
+import { journalEntries } from "../finance/journalEntries.js";
 
 export const billingInvoices = pgTable(
   "billing_invoices",
@@ -16,6 +17,7 @@ export const billingInvoices = pgTable(
     dueDate: date("due_date"),
     issuedDate: date("issued_date"),
     paidAt: timestamp("paid_at", { withTimezone: true }),
+    journalEntryId: uuid("journal_entry_id").references(() => journalEntries.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
