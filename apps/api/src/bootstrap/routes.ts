@@ -605,6 +605,10 @@ import {
 } from "../modules/workflow/routes/approval.routes.js";
 
 import {
+  workflowRunRoutes,
+} from "../modules/workflow/routes/workflow-run.routes.js";
+
+import {
   emailRoutes,
 } from "../modules/communications/routes/email.routes.js";
 
@@ -1407,6 +1411,10 @@ export async function registerRoutes(
 
   await app.register(workflowApprovalRoutes, {
   prefix: "/api/workflow-approvals",
+  });
+
+  await app.register(workflowRunRoutes, {
+  prefix: "/api/workflow-runs",
   });
 
   await app.register(emailRoutes, {

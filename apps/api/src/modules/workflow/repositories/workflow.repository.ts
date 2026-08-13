@@ -13,6 +13,18 @@ export class WorkflowRepository {
   async findByCompanyId(companyId: string) {
     return db.select().from(workflows).where(eq(workflows.companyId, companyId)).orderBy(desc(workflows.createdAt));
   }
+  async findActiveByTriggerEvent(companyId: string, eventType: string) {
+    return db
+      .select()
+      .from(workflows)
+      .where(
+        and(
+          eq(workflows.companyId, companyId),
+          eq(workflows.triggerEvent, eventType),
+          eq(workflows.isActive, true),
+        ),
+      );
+  }
   async create(data: typeof workflows.$inferInsert) {
     const [row] = await db.insert(workflows).values(data).returning();
     return row;

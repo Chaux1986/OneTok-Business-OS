@@ -1,11 +1,13 @@
 import { pgTable, uuid, varchar, text, timestamp, index } from "drizzle-orm/pg-core";
 import { companies } from "../core/companies.js";
+import { workflowRuns } from "./workflowRuns.js";
 
 export const workflowApprovalRequests = pgTable(
   "workflow_approval_requests",
   {
     id: uuid("id").defaultRandom().primaryKey(),
     companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+    runId: uuid("run_id").references(() => workflowRuns.id, { onDelete: "cascade" }),
     entityType: varchar("entity_type", { length: 50 }),
     entityId: uuid("entity_id"),
     requestedBy: varchar("requested_by", { length: 255 }),

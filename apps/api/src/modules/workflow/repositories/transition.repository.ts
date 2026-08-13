@@ -1,5 +1,5 @@
 import { db, workflows, workflowTransitions } from "@onetok/db";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, asc } from "drizzle-orm";
 
 export class WorkflowTransitionRepository {
   async findById(id: string) {
@@ -52,6 +52,21 @@ export class WorkflowTransitionRepository {
       .where(and(eq(workflowTransitions.workflowId, workflowId), eq(workflows.companyId, companyId)))
       .orderBy(desc(workflowTransitions.createdAt));
   }
+  async findTransitionsFromStep(workflowId: string, fromStepId: string) {
+    return db
+      .select({
+        id: workflowTransitions.id,
+        workflowId: workflowTransitions.workflowId,
+        fromStepId: workflowTransitions.fromStepId,
+        toStepId: workflowTransitions.toStepId,
+        condition: workflowTransitions.condition,
+        createdAt: workflowTransitions.createdAt,
+      })
+      .from(workflowTransitions)
+      .where(and(eq(workflowTransitions.workflowId, workflowId), eq(workflowTransitions.fromStepId, fromStepId)))
+      .orderBy(asc(workflowTransitions.createdAt));
+  }
+
   async create(data: typeof workflowTransitions.$inferInsert) {
     const [row] = await db.insert(workflowTransitions).values(data).returning();
     return row;

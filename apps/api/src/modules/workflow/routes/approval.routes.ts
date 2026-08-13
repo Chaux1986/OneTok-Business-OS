@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { container } from "../../../container/index.js";
 import { CreateWorkflowApprovalDto } from "../dto/approval.dto.js";
+import { DecideApprovalDto } from "../dto/engine.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
 
@@ -25,6 +26,20 @@ export async function workflowApprovalRoutes(app: FastifyInstance) {
     const body = CreateWorkflowApprovalDto.parse(request.body);
     const data = await svc.create({ ...body, companyId: authUser.companyId });
     return reply.code(201).send({ success: true, data });
+  });
+
+  app.post("/:id/decide", { preHandler: [app.authenticate, requirePermission("workflow_approvals.approve")] }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const { id } = request.params as { id: string };
+    const body = DecideApprovalDto.parse(request.body);
+    const data = await container.services.workflowEngine.decide(
+      id,
+      authUser.companyId,
+      authUser.id,
+      body.decision,
+      body.comments,
+    );
+    return reply.send({ success: true, data });
   });
 
   app.put("/:id", { preHandler: [app.authenticate, requirePermission("workflow_approvals.update")] }, async (request, reply) => {

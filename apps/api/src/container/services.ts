@@ -514,6 +514,10 @@ import {
 } from "../modules/workflow/services/approval.service.js";
 
 import {
+  WorkflowEngineService,
+} from "../modules/workflow/services/workflow-engine.service.js";
+
+import {
   EmailService,
 } from "../modules/communications/services/email.service.js";
 
@@ -680,6 +684,12 @@ if (!env.SMTP_HOST && env.NODE_ENV === "production") {
 const outboundEmail =
   new OutboundEmailService(
     emailTransport,
+  );
+
+const notificationService =
+  new NotificationService(
+    repositories.notifications,
+    sse,
   );
 
 const password =
@@ -1243,10 +1253,7 @@ export const services = {
     repositories.projects,
   ),
 
-  notification: new NotificationService(
-    repositories.notifications,
-    sse,
-  ),
+  notification: notificationService,
 
   outboundEmail,
 
@@ -1415,6 +1422,15 @@ export const services = {
   workflowApproval: new WorkflowApprovalService(
     repositories.workflowApprovals,
   ),
+
+  workflowEngine: new WorkflowEngineService({
+    runs: repositories.workflowRuns,
+    workflows: repositories.workflows,
+    steps: repositories.workflowSteps,
+    transitions: repositories.workflowTransitions,
+    approvals: repositories.workflowApprovals,
+    notifications: notificationService,
+  }),
 
   email: new EmailService(
     repositories.emails,

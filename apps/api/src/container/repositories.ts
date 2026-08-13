@@ -415,6 +415,10 @@ import {
 } from "../modules/workflow/repositories/approval.repository.js";
 
 import {
+  WorkflowRunRepository,
+} from "../modules/workflow/repositories/workflow-run.repository.js";
+
+import {
   EmailRepository,
 } from "../modules/communications/repositories/email.repository.js";
 
@@ -823,6 +827,7 @@ export const repositories = {
   workflowTransitions: new WorkflowTransitionRepository(),
   workflowTriggers: new WorkflowTriggerRepository(),
   workflowApprovals: new WorkflowApprovalRepository(),
+  workflowRuns: new WorkflowRunRepository(),
 
   emails: new EmailRepository(),
   smsMessages: new SmsMessageRepository(),
