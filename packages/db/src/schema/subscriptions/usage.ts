@@ -1,12 +1,13 @@
 import { pgTable, uuid, varchar, decimal, timestamp, index } from "drizzle-orm/pg-core";
 import { companies } from "../core/companies.js";
+import { subscriptions } from "./subscriptions.js";
 
 export const usageRecords = pgTable(
   "usage_records",
   {
     id: uuid("id").defaultRandom().primaryKey(),
     companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
-    subscriptionId: uuid("subscription_id"),
+    subscriptionId: uuid("subscription_id").references(() => subscriptions.id, { onDelete: "set null" }),
     metric: varchar("metric", { length: 100 }).notNull(),
     quantity: decimal("quantity", { precision: 19, scale: 4 }).notNull().default("0"),
     period: varchar("period", { length: 20 }),

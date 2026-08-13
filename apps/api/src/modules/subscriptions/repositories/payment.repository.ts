@@ -1,5 +1,5 @@
 import { db, payments } from "@onetok/db";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 
 export class PaymentRepository {
   async findById(id: string) {
@@ -11,6 +11,13 @@ export class PaymentRepository {
   }
   async findByInvoiceIdInCompany(invoiceId: string, companyId: string) {
     return db.select().from(payments).where(and(eq(payments.invoiceId, invoiceId), eq(payments.companyId, companyId))).orderBy(desc(payments.createdAt));
+  }
+  async sumCompletedByInvoiceId(invoiceId: string) {
+    const [row] = await db
+      .select({ total: sql<string>`coalesce(sum(${payments.amount}), '0')` })
+      .from(payments)
+      .where(and(eq(payments.invoiceId, invoiceId), eq(payments.status, "completed")));
+    return row?.total ?? "0";
   }
   async create(data: typeof payments.$inferInsert) {
     const [row] = await db.insert(payments).values(data).returning();

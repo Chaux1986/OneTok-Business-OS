@@ -1,12 +1,14 @@
-import { pgTable, uuid, varchar, decimal, timestamp, index } from "drizzle-orm/pg-core";
+import { pgTable, uuid, varchar, decimal, timestamp, index, check } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { companies } from "../core/companies.js";
+import { billingInvoices } from "./invoices.js";
 
 export const payments = pgTable(
   "payments",
   {
     id: uuid("id").defaultRandom().primaryKey(),
     companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
-    invoiceId: uuid("invoice_id"),
+    invoiceId: uuid("invoice_id").references(() => billingInvoices.id, { onDelete: "set null" }),
     amount: decimal("amount", { precision: 19, scale: 4 }).notNull().default("0"),
     method: varchar("method", { length: 50 }),
     reference: varchar("reference", { length: 255 }),
@@ -17,5 +19,6 @@ export const payments = pgTable(
   (table) => ({
     companyIdx: index("payments_company_idx").on(table.companyId),
     invoiceIdx: index("payments_invoice_idx").on(table.invoiceId),
+    statusCheck: check("payments_status_check", sql`${table.status} IN ('pending', 'completed', 'failed', 'refunded')`),
   }),
 );

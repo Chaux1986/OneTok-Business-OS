@@ -491,6 +491,10 @@ import {
 } from "../modules/subscriptions/repositories/invoice.repository.js";
 
 import {
+  BillingInvoiceLineRepository,
+} from "../modules/subscriptions/repositories/invoice-line.repository.js";
+
+import {
   PaymentRepository,
 } from "../modules/subscriptions/repositories/payment.repository.js";
 
@@ -850,6 +854,7 @@ export const repositories = {
   subscriptionPlans: new SubscriptionPlanRepository(),
   subscriptions: new SubscriptionRepository(),
   billingInvoices: new BillingInvoiceRepository(),
+  billingInvoiceLines: new BillingInvoiceLineRepository(),
   payments: new PaymentRepository(),
   usageRecords: new UsageRecordRepository(),
 

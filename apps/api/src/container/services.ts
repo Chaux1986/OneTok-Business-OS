@@ -598,6 +598,10 @@ import {
 } from "../modules/subscriptions/services/usage.service.js";
 
 import {
+  BillingEngineService,
+} from "../modules/subscriptions/services/billing-engine.service.js";
+
+import {
   ScheduledTaskService,
 } from "../modules/administration/services/scheduled-task.service.js";
 
@@ -1511,6 +1515,16 @@ export const services = {
   usageRecord: new UsageRecordService(
     repositories.usageRecords,
   ),
+
+  billingEngine: new BillingEngineService({
+    subscriptions: repositories.subscriptions,
+    plans: repositories.subscriptionPlans,
+    invoices: repositories.billingInvoices,
+    invoiceLines: repositories.billingInvoiceLines,
+    payments: repositories.payments,
+    usage: repositories.usageRecords,
+    notifications: notificationService,
+  }),
 
   scheduledTask: new ScheduledTaskService(
     repositories.scheduledTasks,

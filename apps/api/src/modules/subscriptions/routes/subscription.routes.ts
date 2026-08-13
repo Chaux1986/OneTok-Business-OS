@@ -1,11 +1,13 @@
 import type { FastifyInstance } from "fastify";
 import { container } from "../../../container/index.js";
 import { CreateSubscriptionDto } from "../dto/subscription.dto.js";
+import { ChangePlanDto, CancelSubscriptionDto } from "../dto/billing-engine.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
 
 export async function subscriptionRoutes(app: FastifyInstance) {
   const svc = container.services.subscription;
+  const engine = container.services.billingEngine;
 
   app.get("/", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
@@ -38,6 +40,37 @@ export async function subscriptionRoutes(app: FastifyInstance) {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };
     const data = await svc.update(id, request.body as Record<string, unknown>, authUser.companyId);
+    return reply.send({ success: true, data });
+  });
+
+  app.post("/:id/change-plan", { preHandler: [app.authenticate, requirePermission("subscriptions.update")] }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const { id } = request.params as { id: string };
+    const body = ChangePlanDto.parse(request.body);
+    const data = await engine.changePlan(id, body.planId, authUser.companyId, authUser.id);
+    return reply.send({ success: true, data });
+  });
+
+  app.post("/:id/renew", { preHandler: [app.authenticate, requirePermission("subscriptions.update")] }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const { id } = request.params as { id: string };
+    const data = await engine.renew(id, authUser.companyId, authUser.id);
+    return reply.send({ success: true, data });
+  });
+
+  app.post("/:id/cancel", { preHandler: [app.authenticate, requirePermission("subscriptions.update")] }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const { id } = request.params as { id: string };
+    const body = CancelSubscriptionDto.parse(request.body);
+    const data = await engine.cancelSubscription(id, authUser.companyId, authUser.id, body.reason);
+    return reply.send({ success: true, data });
+  });
+
+  app.get("/:id/usage-summary", { preHandler: app.authenticate }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const { id } = request.params as { id: string };
+    const { period } = request.query as { period?: string };
+    const data = await engine.usageSummary(id, authUser.companyId, period);
     return reply.send({ success: true, data });
   });
 

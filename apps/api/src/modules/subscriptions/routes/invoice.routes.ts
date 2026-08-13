@@ -1,11 +1,13 @@
 import type { FastifyInstance } from "fastify";
 import { container } from "../../../container/index.js";
 import { CreateBillingInvoiceDto } from "../dto/invoice.dto.js";
+import { GenerateInvoiceDto, RecordPaymentDto } from "../dto/billing-engine.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
 
 export async function billingInvoiceRoutes(app: FastifyInstance) {
   const svc = container.services.billingInvoice;
+  const engine = container.services.billingEngine;
 
   app.get("/", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
@@ -25,6 +27,35 @@ export async function billingInvoiceRoutes(app: FastifyInstance) {
     const { id } = request.params as { id: string };
     const data = await svc.getById(id, authUser.companyId);
     return reply.send({ success: true, data });
+  });
+
+  app.get("/:id/lines", { preHandler: app.authenticate }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const { id } = request.params as { id: string };
+    const data = await engine.invoiceLines(id, authUser.companyId);
+    return reply.send({ success: true, data });
+  });
+
+  app.post("/generate", { preHandler: [app.authenticate, requirePermission("billing_invoices.create")] }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const body = GenerateInvoiceDto.parse(request.body);
+    const data = await engine.generateInvoice(body.subscriptionId, authUser.companyId, authUser.id, {
+      period: body.period,
+      dueDays: body.dueDays,
+    });
+    return reply.code(201).send({ success: true, data });
+  });
+
+  app.post("/:id/record-payment", { preHandler: [app.authenticate, requirePermission("payments.create")] }, async (request, reply) => {
+    const authUser = requireUser(request);
+    const { id } = request.params as { id: string };
+    const body = RecordPaymentDto.parse(request.body);
+    const data = await engine.recordPayment(id, authUser.companyId, authUser.id, {
+      amount: body.amount,
+      method: body.method,
+      reference: body.reference,
+    });
+    return reply.code(201).send({ success: true, data });
   });
 
   app.post("/", { preHandler: [app.authenticate, requirePermission("billing_invoices.create")] }, async (request, reply) => {

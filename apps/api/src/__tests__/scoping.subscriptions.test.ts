@@ -20,8 +20,9 @@ const subscriptionRow = (companyId: string) => ({
   companyId,
   planId: PLAN,
   status: "active",
-  startedAt: null,
-  endedAt: null,
+  startDate: null,
+  renewDate: null,
+  cancelDate: null,
   createdAt: new Date(),
   updatedAt: new Date(),
 });
@@ -79,7 +80,7 @@ describe("UsageRecordService (cross-tenant)", () => {
 
   test("getById rejects a usage record owned by another company", async () => {
     const repo = {
-      findById: async () => ({ id: "u-1", companyId: OTHER_COMPANY, subscriptionId: SUBSCRIPTION, metric: "api_calls", quantity: "10", period: null, recordedAt: null, createdAt: new Date(), updatedAt: new Date() }),
+      findById: async () => ({ id: "u-1", companyId: OTHER_COMPANY, subscriptionId: SUBSCRIPTION, metric: "api_calls", quantity: "10", period: null, recordedAt: null, createdAt: new Date() }),
     } as unknown as UsageRecordRepository;
     const svc = new UsageRecordService(repo);
 
@@ -104,7 +105,7 @@ describe("PaymentService (cross-tenant)", () => {
 
   test("getById rejects a payment owned by another company", async () => {
     const repo = {
-      findById: async () => ({ id: "p-1", companyId: OTHER_COMPANY, invoiceId: INVOICE, amount: "100.00", method: "card", reference: null, status: "paid", paidAt: null, createdAt: new Date(), updatedAt: new Date() }),
+      findById: async () => ({ id: "p-1", companyId: OTHER_COMPANY, invoiceId: INVOICE, amount: "100.00", method: "card", reference: null, status: "completed", paidAt: null, createdAt: new Date() }),
     } as unknown as PaymentRepository;
     const svc = new PaymentService(repo);
 
@@ -129,7 +130,7 @@ describe("BillingInvoiceService (cross-tenant)", () => {
 
   test("getById rejects an invoice owned by another company", async () => {
     const repo = {
-      findById: async () => ({ id: INVOICE, companyId: OTHER_COMPANY, subscriptionId: SUBSCRIPTION, invoiceNumber: "INV-1", totalAmount: "100.00", currency: "PGK", status: "issued", issuedAt: null, dueDate: null, paidAt: null, createdAt: new Date(), updatedAt: new Date() }),
+      findById: async () => ({ id: INVOICE, companyId: OTHER_COMPANY, subscriptionId: SUBSCRIPTION, number: "INV-1", billingPeriod: null, amount: "100.00", status: "pending", dueDate: null, issuedDate: null, paidAt: null, createdAt: new Date() }),
     } as unknown as BillingInvoiceRepository;
     const svc = new BillingInvoiceService(repo);
 

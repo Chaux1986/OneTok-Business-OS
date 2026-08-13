@@ -1,4 +1,5 @@
-import { pgTable, uuid, timestamp, varchar, index } from "drizzle-orm/pg-core";
+import { pgTable, uuid, timestamp, varchar, index, check } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { companies } from "../core/companies.js";
 import { subscriptionPlans } from "./plans.js";
 
@@ -18,5 +19,6 @@ export const subscriptions = pgTable(
   (table) => ({
     companyIdx: index("subscriptions_company_idx").on(table.companyId),
     statusIdx: index("subscriptions_status_idx").on(table.status),
+    statusCheck: check("subscriptions_status_check", sql`${table.status} IN ('active', 'paused', 'cancelled', 'expired')`),
   }),
 );
