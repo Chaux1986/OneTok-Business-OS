@@ -84,6 +84,24 @@ const envSchema = z.object({
     .optional()
     .default("Wantok Ledger <no-reply@wantokledger.com>"),
 
+
+  // In-process subscription renewal scheduler. Runs due renewals on an
+  // interval. Set to false to disable and drive renewals from an external
+  // scheduler via POST /api/billing-invoices/renewals/process instead.
+  BILLING_RENEWAL_ENABLED: z
+    .string()
+    .default("true")
+    .transform(
+      (value) =>
+        value === "true",
+    ),
+
+
+  BILLING_RENEWAL_INTERVAL_MS: z
+    .string()
+    .default("3600000")
+    .transform(Number),
+
 });
 
 
