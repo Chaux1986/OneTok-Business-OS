@@ -61,9 +61,11 @@ cd packages/db && bun run db:push
 > Note: `drizzle-kit push` prompts interactively in a TTY. In non-interactive
 > shells apply the equivalent DDL directly (see `docs/` history for examples).
 
-**Migration note (Dec 2026):** a fresh-DB migration blocker was found and fixed in
+**Migration note (Dec 2026):** `db:migrate` uses the programmatic Drizzle
+migrator (`packages/db/scripts/migrate.mjs`) for reliable non-interactive runs.
+A fresh-DB migration blocker was found and fixed in
 `packages/db/drizzle/0002_dizzy_deathbird.sql` (text-to-numeric asset column
-conversions needed explicit `USING`/default handling). Fresh migration now applies
+conversions needed explicit `USING`/default handling). Fresh migration applies
 successfully in local verification.
 
 For an existing dev DB where schema is already present but
