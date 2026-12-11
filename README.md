@@ -120,6 +120,11 @@ and the renewal scheduler.
 See [docs/workflow.md](docs/workflow.md) for workflow definitions, steps,
 transitions, runs, approvals, condition evaluation, and execution behavior.
 
+## Release Readiness
+
+See [docs/release-readiness.md](docs/release-readiness.md) for the pre-deploy
+config, migration, verification, smoke, and operations checklist.
+
 ## Status
 
-🚧 Under active development.
+Under active development.

@@ -61,6 +61,15 @@ cd packages/db && bun run db:push
 > Note: `drizzle-kit push` prompts interactively in a TTY. In non-interactive
 > shells apply the equivalent DDL directly (see `docs/` history for examples).
 
+**Known local caveat (Dec 2026):** on this workspace's current Postgres/Bun setup,
+`drizzle-kit migrate` may exit non-zero on a fresh database after printing only
+`applying migrations...` (no SQL error text captured). Before using migrations
+for deployment, verify the command on the target environment/CI runner and
+confirm `drizzle.__drizzle_migrations` is populated. For existing dev DBs with
+schema already present but an empty migration journal, reconcile journal state on
+a disposable copy before trusting `db:migrate`; `db:push` remains the dev-sync
+fallback.
+
 ## Authentication (`pg_hba.conf`)
 
 The bundled `pg_hba.conf` requires **scram-sha-256** password authentication
