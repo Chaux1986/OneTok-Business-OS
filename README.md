@@ -42,8 +42,12 @@ Or manually:
 docker compose up -d          # PostgreSQL on localhost:5433
 cp .env.example .env          # DATABASE_URL + JWT_SECRET
 bun install
-cd packages/db && bun run db:push && cd ../..
+cd packages/db && bun run db:migrate && cd ../..
 ```
+
+> If you are using an existing dev database that already has schema but an empty
+> Drizzle migration journal, run `cd packages/db && bun run db:baseline` (dry run)
+> then `bun run db:baseline -- --apply` before relying on `db:migrate`.
 
 ### 2. Run
 

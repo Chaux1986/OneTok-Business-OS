@@ -51,11 +51,11 @@ echo.
 echo 3. Installing dependencies...
 bun install
 
-REM Push schema
+REM Apply migrations
 echo.
-echo 4. Pushing schema to database...
+echo 4. Applying database migrations...
 cd packages/db
-bun run db:push
+bun run db:migrate
 cd ..\..
 
 echo.
