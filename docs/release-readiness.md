@@ -45,5 +45,8 @@ cd apps/api && bun run test
 - Serve API over HTTPS in production (refresh cookie is `Secure` in production).
 - Confirm health endpoint (`GET /health`) is monitored.
 - Capture API logs/alerts (Fastify logger output) in your platform logging/monitoring stack.
-- Confirm DB backups/restore procedure.
-- Confirm scheduler ownership (in-process renewal scheduler vs external trigger to `POST /api/billing-invoices/renewals/process`).
+- Confirm DB backups/restore procedure before release (and test restore on a disposable DB).
+- Confirm scheduler ownership:
+  - In-process: set `BILLING_RENEWAL_ENABLED=true` on exactly one API instance.
+  - External scheduler: set `BILLING_RENEWAL_ENABLED=false` and call `POST /api/billing-invoices/renewals/process` on your schedule (idempotent for already-renewed periods).
+- If using Docker Compose, verify service healthchecks (`postgres`, `api`) are green after deploy.

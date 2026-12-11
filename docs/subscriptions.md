@@ -37,6 +37,7 @@ Posting uses the accounting posting engine; if accounts are missing, billing sti
 - Started from `apps/api/src/index.ts` after the API listens.
 - Controlled by env config: `BILLING_RENEWAL_ENABLED` and `BILLING_RENEWAL_INTERVAL_MS`.
 - Prevents overlapping runs, logs pass summaries, and logs per-subscription renewal failures.
+- For multi-instance/externally scheduled deployments, disable the in-process scheduler (`BILLING_RENEWAL_ENABLED=false`) and trigger `POST /api/billing-invoices/renewals/process` from a single scheduler/cron owner.
 
 ## Tenant isolation & validation
 
