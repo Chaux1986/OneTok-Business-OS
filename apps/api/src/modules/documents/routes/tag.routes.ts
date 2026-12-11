@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { container } from "../../../container/index.js";
-import { CreateDocumentTagDto } from "../dto/tag.dto.js";
+import { CreateDocumentTagDto, UpdateDocumentTagDto } from "../dto/tag.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
 
@@ -30,7 +30,8 @@ export async function documentTagRoutes(app: FastifyInstance) {
   app.put("/:id", { preHandler: [app.authenticate, requirePermission("document_tags.update")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };
-    const data = await svc.update(id, request.body as Record<string, unknown>, authUser.companyId);
+    const body = UpdateDocumentTagDto.parse(request.body);
+    const data = await svc.update(id, body, authUser.companyId);
     return reply.send({ success: true, data });
   });
 

@@ -1,4 +1,5 @@
 import { BadRequestError, NotFoundError } from "@onetok/shared";
+import { gtDecimal, ltDecimal } from "../../accounting/money.js";
 import type { WorkflowRunRepository } from "../repositories/workflow-run.repository.js";
 import type { WorkflowRepository } from "../repositories/workflow.repository.js";
 import type { WorkflowStepRepository } from "../repositories/step.repository.js";
@@ -304,14 +305,22 @@ function matchNode(node: unknown, ctx: Record<string, unknown>): boolean {
       return actual === n.value;
     case "ne":
       return actual !== n.value;
-    case "gt":
-      return Number(actual) > Number(n.value);
-    case "gte":
-      return Number(actual) >= Number(n.value);
-    case "lt":
-      return Number(actual) < Number(n.value);
-    case "lte":
-      return Number(actual) <= Number(n.value);
+    case "gt": {
+      const cmp = compareValues(actual, n.value);
+      return cmp !== null && cmp > 0;
+    }
+    case "gte": {
+      const cmp = compareValues(actual, n.value);
+      return cmp !== null && cmp >= 0;
+    }
+    case "lt": {
+      const cmp = compareValues(actual, n.value);
+      return cmp !== null && cmp < 0;
+    }
+    case "lte": {
+      const cmp = compareValues(actual, n.value);
+      return cmp !== null && cmp <= 0;
+    }
     case "in":
       return Array.isArray(n.value) && n.value.includes(actual);
     case "not_in":
@@ -331,4 +340,18 @@ function resolvePath(ctx: Record<string, unknown>, path: string): unknown {
     if (typeof acc === "object") return (acc as Record<string, unknown>)[key];
     return undefined;
   }, ctx);
+}
+
+function compareValues(actual: unknown, value: unknown): number | null {
+  const isDecimalString = (v: unknown): v is string =>
+    typeof v === "string" && /^-?\d+(\.\d+)?$/.test(v);
+  if (isDecimalString(actual) && isDecimalString(value)) {
+    if (ltDecimal(actual, value)) return -1;
+    if (gtDecimal(actual, value)) return 1;
+    return 0;
+  }
+  const a = Number(actual);
+  const b = Number(value);
+  if (Number.isNaN(a) || Number.isNaN(b)) return null;
+  return a < b ? -1 : a > b ? 1 : 0;
 }

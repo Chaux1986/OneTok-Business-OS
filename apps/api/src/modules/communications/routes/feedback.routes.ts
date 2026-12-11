@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { container } from "../../../container/index.js";
-import { CreateFeedbackDto } from "../dto/feedback.dto.js";
+import { CreateFeedbackDto, UpdateFeedbackDto } from "../dto/feedback.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
 
@@ -30,7 +30,8 @@ export async function feedbackRoutes(app: FastifyInstance) {
   app.put("/:id", { preHandler: [app.authenticate, requirePermission("feedback.update")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };
-    const data = await svc.update(id, request.body as Record<string, unknown>, authUser.companyId);
+    const body = UpdateFeedbackDto.parse(request.body);
+    const data = await svc.update(id, body, authUser.companyId);
     return reply.send({ success: true, data });
   });
 

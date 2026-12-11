@@ -3,13 +3,14 @@ import { container } from "../../../container/index.js";
 import { AdvanceRunDto, CancelRunDto } from "../dto/engine.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
+import { RunStatusQueryDto } from "../../common/query.dto.js";
 
 export async function workflowRunRoutes(app: FastifyInstance) {
   const svc = container.services.workflowEngine;
 
   app.get("/", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
-    const query = request.query as { status?: string };
+    const query = RunStatusQueryDto.parse(request.query);
     const data = await svc.listRuns(authUser.companyId, query.status);
     return { success: true, data };
   });

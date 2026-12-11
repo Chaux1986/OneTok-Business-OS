@@ -3,6 +3,7 @@ import { container } from "../../../container/index.js";
 import { CreateBillDto } from "../dto/bill.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
+import { StatusSupplierFilterQueryDto } from "../../common/query.dto.js";
 
 
 export async function billRoutes(app: FastifyInstance) {
@@ -10,7 +11,7 @@ export async function billRoutes(app: FastifyInstance) {
 
   app.get("/", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
-    const query = request.query as { status?: string; supplierId?: string };
+    const query = StatusSupplierFilterQueryDto.parse(request.query);
     if (query.supplierId) {
       const data = await svc.listBySupplier(query.supplierId, authUser.companyId);
       return { success: true, data };

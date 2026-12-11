@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { moneyStringSchema } from "../../../lib/zod-money.js";
+import { moneyStringSchema, moneyInputSchema } from "../../../lib/zod-money.js";
 
 export const CreateFixedAssetDto = z.object({
   code: z.string().min(1).max(20),
@@ -16,3 +16,13 @@ export const CreateFixedAssetDto = z.object({
   notes: z.string().optional(),
 });
 export type CreateFixedAssetDtoType = z.infer<typeof CreateFixedAssetDto>;
+
+export const DepreciateFixedAssetDto = z.object({
+  amount: moneyInputSchema,
+});
+export type DepreciateFixedAssetDtoType = z.infer<typeof DepreciateFixedAssetDto>;
+
+export const RunDepreciationDto = z.object({
+  asOfDate: z.string().optional(),
+});
+export type RunDepreciationDtoType = z.infer<typeof RunDepreciationDto>;

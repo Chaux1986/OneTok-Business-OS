@@ -9,3 +9,8 @@ export const CreateLeaveRequestDto = z.object({
   reason: z.string().optional(),
 });
 export type CreateLeaveRequestDtoType = z.infer<typeof CreateLeaveRequestDto>;
+
+export const RejectLeaveRequestDto = z.object({
+  notes: z.string().max(500).optional(),
+});
+export type RejectLeaveRequestDtoType = z.infer<typeof RejectLeaveRequestDto>;

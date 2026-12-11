@@ -3,13 +3,14 @@ import { container } from "../../../container/index.js";
 import { CreateDebitNoteDto, UpdateDebitNoteDto } from "../dto/debit-note.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
+import { CustomerFilterQueryDto } from "../../common/query.dto.js";
 
 export async function debitNoteRoutes(app: FastifyInstance) {
   const svc = container.services.debitNote;
 
   app.get("/", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
-    const query = request.query as { customerId?: string };
+    const query = CustomerFilterQueryDto.parse(request.query);
     if (query.customerId) {
       const data = await svc.listByCustomer(query.customerId, authUser.companyId);
       return { success: true, data };

@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { moneyStringSchema } from "../../../lib/zod-money.js";
 
+export const TerminateEmployeeDto = z.object({
+  endDate: z.string().min(1),
+});
+export type TerminateEmployeeDtoType = z.infer<typeof TerminateEmployeeDto>;
+
 export const CreateEmployeeDto = z.object({
   employeeNumber: z.string().min(1).max(20),
   firstName: z.string().min(1).max(100),

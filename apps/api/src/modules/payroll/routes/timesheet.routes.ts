@@ -4,13 +4,14 @@ import { CreateTimesheetDto } from "../dto/timesheet.dto.js";
 import { parsePartial } from "../../common/partial-parse.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
+import { TimesheetFilterQueryDto } from "../../common/query.dto.js";
 
 export async function timesheetRoutes(app: FastifyInstance) {
   const svc = container.services.timesheet;
 
   app.get("/", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
-    const query = request.query as { employeeId?: string; from?: string; to?: string };
+    const query = TimesheetFilterQueryDto.parse(request.query);
     const data = await svc.list(authUser.companyId, query.employeeId, query.from, query.to);
     return { success: true, data };
   });

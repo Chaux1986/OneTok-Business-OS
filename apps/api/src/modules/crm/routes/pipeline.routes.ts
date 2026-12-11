@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { container } from "../../../container/index.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
+import { CreatePipelineDto, CreatePipelineStageDto, MoveLeadDto } from "../dto/pipeline.dto.js";
 
 export async function pipelineRoutes(app: FastifyInstance) {
   const svc = container.services.pipeline;
@@ -14,7 +15,7 @@ export async function pipelineRoutes(app: FastifyInstance) {
 
   app.post("/", { preHandler: [app.authenticate, requirePermission("pipelines.create")] }, async (request, reply) => {
     const authUser = requireUser(request);
-    const body = request.body as { name: string; description?: string };
+    const body = CreatePipelineDto.parse(request.body);
     const data = await svc.createPipeline({ ...body, companyId: authUser.companyId });
     return reply.code(201).send({ success: true, data });
   });
@@ -22,7 +23,7 @@ export async function pipelineRoutes(app: FastifyInstance) {
   app.post("/:id/move-lead", { preHandler: [app.authenticate, requirePermission("leads.update")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };
-    const { leadId, stageId } = request.body as { leadId: string; stageId: string };
+    const { leadId, stageId } = MoveLeadDto.parse(request.body);
     const data = await svc.moveLead(leadId, stageId, authUser.companyId);
     return reply.send({ success: true, data });
   });
@@ -30,7 +31,7 @@ export async function pipelineRoutes(app: FastifyInstance) {
   app.post("/:id/stages", { preHandler: [app.authenticate, requirePermission("pipelines.create")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };
-    const body = request.body as { name: string; color?: string; sortOrder?: number };
+    const body = CreatePipelineStageDto.parse(request.body);
     const data = await svc.addStage({ ...body, pipelineId: id, companyId: authUser.companyId });
     return reply.code(201).send({ success: true, data });
   });

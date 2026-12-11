@@ -13,6 +13,11 @@ import {
 } from "../guards/auth.guard.js";
 
 
+import {
+  AuditPageQueryDto,
+} from "../../common/query.dto.js";
+
+
 
 export async function auditRoutes(
   app: FastifyInstance,
@@ -40,12 +45,15 @@ export async function auditRoutes(
         );
 
 
+      const query =
+        AuditPageQueryDto.parse(
+          request.query,
+        );
+
       const {
         page,
       } =
-        request.query as {
-          page?: string;
-        };
+        query;
 
 
       const logs =

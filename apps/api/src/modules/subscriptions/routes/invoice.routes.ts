@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { container } from "../../../container/index.js";
-import { CreateBillingInvoiceDto } from "../dto/invoice.dto.js";
+import { CreateBillingInvoiceDto, UpdateBillingInvoiceDto } from "../dto/invoice.dto.js";
 import { GenerateInvoiceDto, RecordPaymentDto } from "../dto/billing-engine.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
@@ -73,7 +73,8 @@ export async function billingInvoiceRoutes(app: FastifyInstance) {
   app.put("/:id", { preHandler: [app.authenticate, requirePermission("billing_invoices.update")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };
-    const data = await svc.update(id, request.body as Record<string, unknown>, authUser.companyId);
+    const body = UpdateBillingInvoiceDto.parse(request.body);
+    const data = await svc.update(id, body, authUser.companyId);
     return reply.send({ success: true, data });
   });
 

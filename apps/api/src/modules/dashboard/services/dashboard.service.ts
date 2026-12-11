@@ -1,5 +1,6 @@
 import { db, invoices, bills, customers, suppliers, products, employees, accounts, quotes, taxReturns, auditLogs, bankAccounts, budgets, budgetLines } from "@onetok/db";
 import { eq, and, sql, desc } from "drizzle-orm";
+import { addDecimal } from "../../accounting/money.js";
 
 export class DashboardService {
   async executive(companyId: string) {
@@ -68,11 +69,11 @@ export class DashboardService {
       .groupBy(invoices.customerId).orderBy(sql`1 DESC`).limit(10);
 
     const byStatus = ["draft", "posted", "paid", "overdue", "cancelled"].map((status) => ({
-      status, value: invData.filter((i) => i.status === status).reduce((s, i) => s + Number(i.total || 0), 0),
+      status, value: Number(invData.filter((i) => i.status === status).reduce((s, i) => addDecimal(s, String(i.total || 0)), "0")),
     })).filter((s) => s.value > 0);
 
     return {
-      invoiceCount: invData.length, totalRevenue: invData.reduce((s, i) => s + Number(i.total || 0), 0),
+      invoiceCount: invData.length, totalRevenue: Number(invData.reduce((s, i) => addDecimal(s, String(i.total || 0)), "0")),
       quoteCount: Number(quoteAgg.total || 0), totalQuoteAmount: Number(quoteAmt.amount || 0),
       quoteConversionRate: Number(quoteAgg.total || 0) > 0 ? Math.round((Number(quoteAgg.converted || 0) / Number(quoteAgg.total || 0)) * 100) : 0,
       revenueByStatus: byStatus, customerRevenue: custRevenue.map((c) => ({ customerId: c.customerId, revenue: Number(c.revenue || 0) })),
@@ -85,8 +86,8 @@ export class DashboardService {
     const expAccts = await db.select({ id: accounts.id, code: accounts.code, name: accounts.name })
       .from(accounts).where(and(eq(accounts.companyId, companyId), eq(accounts.type, "expense")));
     return {
-      totalExpenses: billData.reduce((s, b) => s + Number(b.total || 0), 0),
-      billCount: billData.length, unpaidExpenses: billData.filter((b) => b.status !== "paid").reduce((s, b) => s + Number(b.total || 0), 0),
+      totalExpenses: Number(billData.reduce((s, b) => addDecimal(s, String(b.total || 0)), "0")),
+      billCount: billData.length, unpaidExpenses: Number(billData.filter((b) => b.status !== "paid").reduce((s, b) => addDecimal(s, String(b.total || 0)), "0")),
       expenseAccounts: expAccts,
     };
   }

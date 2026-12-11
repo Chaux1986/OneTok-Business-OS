@@ -3,13 +3,14 @@ import { container } from "../../../container/index.js";
 import { CreateSupplierEvaluationDto } from "../dto/supplier-evaluation.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
+import { SupplierFilterQueryDto } from "../../common/query.dto.js";
 
 export async function supplierEvaluationRoutes(app: FastifyInstance) {
   const svc = container.services.supplierEvaluation;
 
   app.get("/", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
-    const query = request.query as { supplierId?: string };
+    const query = SupplierFilterQueryDto.parse(request.query);
     const data = await svc.list(authUser.companyId, query.supplierId);
     return { success: true, data };
   });

@@ -8,6 +8,7 @@ import type { UsageRecordRepository } from "../repositories/usage.repository.js"
 import type { NotificationService } from "../../notifications/services/notification.service.js";
 import type { AccountRepository } from "../../accounting/repositories/account.repository.js";
 import type { PostingEngineService } from "../../accounting/services/posting-engine.service.js";
+import { subDecimal, mulDecimal, absDecimal, isZeroDecimal, ltDecimal, addDecimal } from "../../accounting/money.js";
 
 interface BillingDeps {
   subscriptions: SubscriptionRepository;
@@ -145,7 +146,7 @@ export class BillingEngineService {
     let adjustmentInvoice: InvoiceRow | null = null;
     if (oldPlan && subscription.renewDate) {
       const diff = computeProratedDiff(oldPlan, plan, subscription.renewDate);
-      if (diff !== 0) {
+      if (!isZeroDecimal(diff)) {
         adjustmentInvoice = await this.createAdjustmentInvoice(subscription, oldPlan, plan, diff, companyId, actorId);
       }
     }
@@ -194,18 +195,19 @@ export class BillingEngineService {
         await this.deps.payments.update(payment.id, { journalEntryId }, tx);
       }
 
-      const paidSoFar = Number(await this.deps.payments.sumCompletedByInvoiceId(invoiceId, tx));
-      const outstanding = Math.max(0, Number(invoice.amount) - paidSoFar);
+      const paidSoFar = await this.deps.payments.sumCompletedByInvoiceId(invoiceId, tx);
+      let outstanding = subDecimal(String(invoice.amount), String(paidSoFar));
+      if (ltDecimal(outstanding, "0")) outstanding = "0";
 
       let updated: InvoiceRow | null = null;
-      if (outstanding === 0) {
+      if (isZeroDecimal(outstanding)) {
         updated = await this.deps.invoices.update(invoiceId, { status: "paid", paidAt: now }, tx);
       }
 
       return { payment, updated, paidSoFar, outstanding };
     });
 
-    if (result.outstanding === 0) {
+    if (isZeroDecimal(result.outstanding)) {
       await this.notify(companyId, actorId, "billing", "Invoice paid", `Invoice ${invoice.number ?? ""} has been fully paid`, `/billing-invoices/${invoiceId}`, {
         invoiceId,
         amount: data.amount,
@@ -223,7 +225,7 @@ export class BillingEngineService {
       payment: result.payment,
       invoice: result.updated ?? invoice,
       paidSoFar: result.paidSoFar,
-      outstanding: result.outstanding.toFixed(4),
+      outstanding: result.outstanding,
     };
   }
 
@@ -247,15 +249,16 @@ export class BillingEngineService {
     const records = await this.deps.usage.findBySubscriptionIdInCompany(subscriptionId, companyId);
     const filtered = period ? records.filter((r) => r.period === period) : records;
 
-    const totals = new Map<string, number>();
+    const totals = new Map<string, string>();
     for (const record of filtered) {
-      totals.set(record.metric, (totals.get(record.metric) ?? 0) + Number(record.quantity));
+      const prev = totals.get(record.metric) ?? "0";
+      totals.set(record.metric, addDecimal(prev, String(record.quantity)));
     }
 
     return {
       subscriptionId,
       period: period ?? null,
-      metrics: [...totals.entries()].map(([metric, total]) => ({ metric, total: total.toFixed(4) })),
+      metrics: [...totals.entries()].map(([metric, total]) => ({ metric, total })),
     };
   }
 
@@ -281,14 +284,14 @@ export class BillingEngineService {
     subscription: SubscriptionRow,
     oldPlan: PlanRow,
     newPlan: PlanRow,
-    diff: number,
+    diff: string,
     companyId: string,
     actorId: string,
   ): Promise<InvoiceRow> {
     const issuedDate = new Date();
     const period = periodLabel(issuedDate);
     const number = await this.nextInvoiceNumber(companyId, "ADJ", issuedDate);
-    const amount = diff.toFixed(4);
+    const amount = diff;
 
     const created = await this.deps.invoices.withTransaction(async (tx) => {
       const invoice = await this.deps.invoices.create({
@@ -372,9 +375,9 @@ export class BillingEngineService {
       throw new NotFoundError(`Revenue account (${REVENUE_ACCOUNT_CODE}) not found. Create it in the chart of accounts before billing.`);
     }
 
-    const amount = Number(invoice.amount);
-    const abs = Math.abs(amount).toFixed(4);
-    const debitSide = amount >= 0;
+    const amount = String(invoice.amount);
+    const abs = absDecimal(amount);
+    const debitSide = !ltDecimal(amount, "0");
     const entry = await postingEngine.createAndPost({
       companyId,
       userId,
@@ -466,18 +469,17 @@ export function addDays(date: Date, days: number): Date {
   return result;
 }
 
-export function computeProratedDiff(oldPlan: PlanRow, newPlan: PlanRow, renewDate: Date): number {
+export function computeProratedDiff(oldPlan: PlanRow, newPlan: PlanRow, renewDate: Date): string {
   const cycle = oldPlan.billingCycle ?? newPlan.billingCycle ?? "monthly";
   const now = new Date();
   const periodEnd = new Date(renewDate);
   const periodStart = subtractBillingCycle(periodEnd, cycle);
 
   const totalMs = periodEnd.getTime() - periodStart.getTime();
-  if (totalMs <= 0) return 0;
+  if (totalMs <= 0) return "0";
   const remainingMs = Math.max(0, periodEnd.getTime() - now.getTime());
   const fraction = Math.min(1, remainingMs / totalMs);
-  const diff = (Number(newPlan.price) - Number(oldPlan.price)) * fraction;
-  return Math.round(diff * 10000) / 10000;
+  return mulDecimal(subDecimal(newPlan.price, oldPlan.price), String(fraction));
 }
 
 function subtractBillingCycle(date: Date, cycle: string): Date {

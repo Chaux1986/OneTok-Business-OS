@@ -5,34 +5,34 @@ import type { AccountRepository } from "../../accounting/repositories/account.re
 import type { JournalEntryRepository } from "../../accounting/repositories/journal-entry.repository.js";
 import type { PostingEngineService } from "../../accounting/services/posting-engine.service.js";
 import type { CreatePayRunDtoType } from "../dto/payroll.dto.js";
+import { addDecimal, subDecimal, mulDecimal, divDecimal, isPositive, gteDecimal } from "../../accounting/money.js";
 
 
 const PNG_TAX_BRACKETS = [
-  { threshold: 0, rate: 0, cumulative: 0 },
-  { threshold: 20000, rate: 0.22, cumulative: 0 },
-  { threshold: 35000, rate: 0.30, cumulative: 3300 },
-  { threshold: 70000, rate: 0.35, cumulative: 13800 },
-  { threshold: 120000, rate: 0.37, cumulative: 31300 },
-  { threshold: 350000, rate: 0.40, cumulative: 116900 },
+  { threshold: "0", rate: "0", cumulative: "0" },
+  { threshold: "20000", rate: "0.22", cumulative: "0" },
+  { threshold: "35000", rate: "0.30", cumulative: "3300" },
+  { threshold: "70000", rate: "0.35", cumulative: "13800" },
+  { threshold: "120000", rate: "0.37", cumulative: "31300" },
+  { threshold: "350000", rate: "0.40", cumulative: "116900" },
 ];
 
 
-function calculatePNGTax(annualSalary: number): number {
+export function calculatePNGTax(annualSalary: string): string {
   let bracket = PNG_TAX_BRACKETS[0];
   for (let i = PNG_TAX_BRACKETS.length - 1; i >= 0; i--) {
-    if (annualSalary >= PNG_TAX_BRACKETS[i].threshold) {
+    if (gteDecimal(annualSalary, PNG_TAX_BRACKETS[i].threshold)) {
       bracket = PNG_TAX_BRACKETS[i];
       break;
     }
   }
-  const taxable = annualSalary - bracket.threshold;
-  return bracket.cumulative + taxable * bracket.rate;
+  const taxable = subDecimal(annualSalary, bracket.threshold);
+  return addDecimal(bracket.cumulative, mulDecimal(taxable, bracket.rate));
 }
 
 
-function calculateSuperannuation(annualSalary: number): number {
-  const SG_RATE = 0.06;
-  return annualSalary * SG_RATE;
+export function calculateSuperannuation(annualSalary: string): string {
+  return mulDecimal(annualSalary, "0.06");
 }
 
 
@@ -83,28 +83,29 @@ export class PayRunService {
       employeeCount: activeEmps.length,
     });
 
-    let totalGross = 0;
-    let totalTax = 0;
-    let totalSuper = 0;
-    let totalDeductions = 0;
+    let totalGross = "0";
+    let totalTax = "0";
+    let totalDeductions = "0";
 
     for (const emp of activeEmps) {
-      const annualSalary = Number(emp.baseSalary) || 0;
-      let periodGross = 0;
+      const annualSalary = String(emp.baseSalary || 0);
+      let periodGross = "0";
 
-      if (emp.payFrequency === "monthly") periodGross = annualSalary / 12;
-      else if (emp.payFrequency === "fortnightly") periodGross = annualSalary / 26;
-      else if (emp.payFrequency === "weekly") periodGross = annualSalary / 52;
+      if (emp.payFrequency === "monthly") periodGross = divDecimal(annualSalary, "12");
+      else if (emp.payFrequency === "fortnightly") periodGross = divDecimal(annualSalary, "26");
+      else if (emp.payFrequency === "weekly") periodGross = divDecimal(annualSalary, "52");
 
       const annualTax = calculatePNGTax(annualSalary);
-      let periodTax = 0;
-      if (emp.payFrequency === "monthly") periodTax = annualTax / 12;
-      else if (emp.payFrequency === "fortnightly") periodTax = annualTax / 26;
-      else if (emp.payFrequency === "weekly") periodTax = annualTax / 52;
+      let periodTax = "0";
+      if (emp.payFrequency === "monthly") periodTax = divDecimal(annualTax, "12");
+      else if (emp.payFrequency === "fortnightly") periodTax = divDecimal(annualTax, "26");
+      else if (emp.payFrequency === "weekly") periodTax = divDecimal(annualTax, "52");
 
-      const periodSuper = emp.employmentType === "full_time" ? calculateSuperannuation(annualSalary) / (emp.payFrequency === "monthly" ? 12 : emp.payFrequency === "fortnightly" ? 26 : 52) : 0;
+      const periodSuper = emp.employmentType === "full_time"
+        ? divDecimal(calculateSuperannuation(annualSalary), emp.payFrequency === "monthly" ? "12" : emp.payFrequency === "fortnightly" ? "26" : "52")
+        : "0";
 
-      const netPay = periodGross - periodTax - periodSuper;
+      const netPay = subDecimal(subDecimal(periodGross, periodTax), periodSuper);
 
       const slipNumber = await this.paySlipRepo.getNextNumber(data.companyId);
 
@@ -116,30 +117,29 @@ export class PayRunService {
         startDate: data.startDate,
         endDate: data.endDate,
         payDate: data.payDate,
-        grossPay: String(periodGross),
-        tax: String(periodTax),
-        superannuation: String(periodSuper),
-        totalDeductions: String(periodSuper),
-        netPay: String(netPay),
+        grossPay: periodGross,
+        tax: periodTax,
+        superannuation: periodSuper,
+        totalDeductions: periodSuper,
+        netPay,
       });
 
       await this.paySlipRepo.createLines([
-        { paySlipId: slip.id, type: "earning", category: "base", name: "Base Salary", amount: String(periodGross) },
-        { paySlipId: slip.id, type: "deduction", category: "tax", name: "Income Tax (SWT)", amount: String(periodTax) },
-        ...(periodSuper > 0 ? [{ paySlipId: slip.id, type: "deduction", category: "superannuation", name: "Nambawan Super", amount: String(periodSuper) }] : []),
+        { paySlipId: slip.id, type: "earning", category: "base", name: "Base Salary", amount: periodGross },
+        { paySlipId: slip.id, type: "deduction", category: "tax", name: "Income Tax (SWT)", amount: periodTax },
+        ...(isPositive(periodSuper) ? [{ paySlipId: slip.id, type: "deduction", category: "superannuation", name: "Nambawan Super", amount: periodSuper }] : []),
       ]);
 
-      totalGross += periodGross;
-      totalTax += periodTax;
-      totalSuper += periodSuper;
-      totalDeductions += periodSuper;
+      totalGross = addDecimal(totalGross, periodGross);
+      totalTax = addDecimal(totalTax, periodTax);
+      totalDeductions = addDecimal(totalDeductions, periodSuper);
     }
 
     await this.payRunRepo.update(payRun.id, {
-      totalGross: String(totalGross),
-      totalTax: String(totalTax),
-      totalDeductions: String(totalDeductions),
-      totalNet: String(totalGross - totalTax - totalDeductions),
+      totalGross,
+      totalTax,
+      totalDeductions,
+      totalNet: subDecimal(subDecimal(totalGross, totalTax), totalDeductions),
     });
 
     return this.getById(payRun.id, data.companyId);

@@ -3,6 +3,7 @@ import { container } from "../../../container/index.js";
 import { CreateQuoteDto } from "../dto/invoice.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
+import { StatusCustomerFilterQueryDto } from "../../common/query.dto.js";
 
 
 export async function quoteRoutes(app: FastifyInstance) {
@@ -10,7 +11,7 @@ export async function quoteRoutes(app: FastifyInstance) {
 
   app.get("/", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
-    const query = request.query as { status?: string; customerId?: string };
+    const query = StatusCustomerFilterQueryDto.parse(request.query);
     if (query.customerId) {
       const data = await svc.listByCustomer(query.customerId, authUser.companyId);
       return { success: true, data };

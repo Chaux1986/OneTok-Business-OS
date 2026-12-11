@@ -4,6 +4,7 @@ import { CreateProductCategoryDto, CreateProductDto, UpdateProductCategoryDto, U
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
 import { extractPagination } from "../../common/pagination.js";
+import { BarcodeQueryDto } from "../../common/query.dto.js";
 
 
 export async function productCategoryRoutes(app: FastifyInstance) {
@@ -99,8 +100,7 @@ export async function productRoutes(app: FastifyInstance) {
 
   app.get("/lookup/barcode", { preHandler: app.authenticate }, async (request, reply) => {
     const authUser = requireUser(request);
-    const query = request.query as { code: string };
-    if (!query.code) return reply.code(400).send({ success: false, error: "code is required" });
+    const query = BarcodeQueryDto.parse(request.query);
     const data = await svc.lookupByBarcode(query.code, authUser.companyId);
     return reply.send({ success: true, data });
   });

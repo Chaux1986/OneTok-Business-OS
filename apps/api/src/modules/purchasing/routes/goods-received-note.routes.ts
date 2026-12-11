@@ -3,13 +3,14 @@ import { container } from "../../../container/index.js";
 import { CreateGoodsReceivedNoteDto } from "../dto/goods-received-note.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
+import { PurchaseOrderFilterQueryDto } from "../../common/query.dto.js";
 
 export async function goodsReceivedNoteRoutes(app: FastifyInstance) {
   const svc = container.services.goodsReceivedNote;
 
   app.get("/", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
-    const query = request.query as { purchaseOrderId?: string };
+    const query = PurchaseOrderFilterQueryDto.parse(request.query);
     const data = await svc.list(authUser.companyId, query.purchaseOrderId);
     return { success: true, data };
   });

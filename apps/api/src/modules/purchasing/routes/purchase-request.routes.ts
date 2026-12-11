@@ -3,13 +3,14 @@ import { container } from "../../../container/index.js";
 import { CreatePurchaseRequestDto } from "../dto/purchase-request.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
+import { StatusFilterQueryDto } from "../../common/query.dto.js";
 
 export async function purchaseRequestRoutes(app: FastifyInstance) {
   const svc = container.services.purchaseRequest;
 
   app.get("/", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
-    const query = request.query as { status?: string };
+    const query = StatusFilterQueryDto.parse(request.query);
     const data = await svc.list(authUser.companyId, query.status);
     return { success: true, data };
   });

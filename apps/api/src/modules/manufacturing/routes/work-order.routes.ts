@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { container } from "../../../container/index.js";
-import { CreateWorkOrderDto, CreateBomItemDto } from "../dto/work-order.dto.js";
+import { CreateWorkOrderDto, CreateBomItemDto, CompleteWorkOrderDto, UpdateBomActualCostDto } from "../dto/work-order.dto.js";
 import { parsePartial } from "../../common/partial-parse.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
@@ -54,7 +54,7 @@ export async function workOrderRoutes(app: FastifyInstance) {
   app.post("/:id/complete", { preHandler: [app.authenticate, requirePermission("work_orders.complete")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };
-    const { quantityProduced } = request.body as { quantityProduced: number };
+    const { quantityProduced } = CompleteWorkOrderDto.parse(request.body);
     const data = await svc.complete(id, authUser.companyId, quantityProduced);
     return reply.send({ success: true, data });
   });
@@ -70,7 +70,7 @@ export async function workOrderRoutes(app: FastifyInstance) {
   app.put("/:id/bom/:bomId", { preHandler: [app.authenticate, requirePermission("work_orders.create")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id, bomId } = request.params as { id: string; bomId: string };
-    const { actualCost } = request.body as { actualCost: string };
+    const { actualCost } = UpdateBomActualCostDto.parse(request.body);
     const data = await svc.updateBomActualCost(id, bomId, actualCost, authUser.companyId);
     return reply.send({ success: true, data });
   });

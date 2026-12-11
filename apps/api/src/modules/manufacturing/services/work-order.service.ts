@@ -1,6 +1,7 @@
 import { NotFoundError, BadRequestError } from "@onetok/shared";
 import type { WorkOrderRepository } from "../repositories/work-order.repository.js";
 import type { CreateWorkOrderDtoType, CreateBomItemDtoType } from "../dto/work-order.dto.js";
+import { addDecimal, mulDecimal } from "../../accounting/money.js";
 
 export class WorkOrderService {
   constructor(private readonly repo: WorkOrderRepository) {}
@@ -13,9 +14,9 @@ export class WorkOrderService {
     const order = await this.repo.findById(id);
     if (!order || order.companyId !== companyId) throw new NotFoundError("Work order not found");
     const bom = await this.repo.findBomByWorkOrderId(id);
-    const totalActualCost = bom.reduce((s, i) => s + Number(i.actualCost), 0);
-    const totalEstimatedBom = bom.reduce((s, i) => s + Number(i.totalCost), 0);
-    return { ...order, bom, totalEstimatedBom: String(totalEstimatedBom), totalActualBom: String(totalActualCost) };
+    const totalActualCost = bom.reduce((s, i) => addDecimal(s, String(i.actualCost || 0)), "0");
+    const totalEstimatedBom = bom.reduce((s, i) => addDecimal(s, String(i.totalCost || 0)), "0");
+    return { ...order, bom, totalEstimatedBom, totalActualBom: totalActualCost };
   }
 
   async create(data: CreateWorkOrderDtoType & { companyId: string }) {
@@ -68,11 +69,11 @@ export class WorkOrderService {
     if (!existing || existing.companyId !== companyId) throw new NotFoundError("Work order not found");
     if (existing.status !== "in_progress") throw new BadRequestError("Only in-progress work orders can be completed");
     const bom = await this.repo.findBomByWorkOrderId(id);
-    const actualCost = bom.reduce((s, i) => s + Number(i.actualCost), 0);
+    const actualCost = bom.reduce((s, i) => addDecimal(s, String(i.actualCost || 0)), "0");
     return this.repo.update(id, {
       status: "completed",
       quantityProduced,
-      actualCost: String(actualCost),
+      actualCost,
       completedDate: new Date().toISOString().split("T")[0],
     });
   }
@@ -80,9 +81,9 @@ export class WorkOrderService {
   async addBomItem(workOrderId: string, data: CreateBomItemDtoType & { companyId: string }) {
     const existing = await this.repo.findById(workOrderId);
     if (!existing || existing.companyId !== data.companyId) throw new NotFoundError("Work order not found");
-    const quantity = Number(data.quantity);
-    const unitCost = Number(data.unitCost);
-    const totalCost = quantity * unitCost;
+    const quantity = String(data.quantity);
+    const unitCost = String(data.unitCost);
+    const totalCost = mulDecimal(quantity, unitCost);
     return this.repo.createBomItem({
       workOrderId,
       companyId: data.companyId,
@@ -91,7 +92,7 @@ export class WorkOrderService {
       quantity: data.quantity,
       unit: data.unit || "pcs",
       unitCost: data.unitCost,
-      totalCost: String(totalCost),
+      totalCost,
       actualCost: "0",
       type: data.type || "material",
     });

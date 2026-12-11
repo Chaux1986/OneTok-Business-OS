@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { container } from "../../../container/index.js";
-import { CreateProjectDto, CreateProjectTaskDto, CreateProjectExpenseDto } from "../dto/project.dto.js";
+import { CreateProjectDto, CreateProjectTaskDto, CreateProjectExpenseDto, UpdateProjectDto, UpdateProjectTaskDto } from "../dto/project.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
 
@@ -32,7 +32,8 @@ export async function projectRoutes(app: FastifyInstance) {
   app.put("/:id", { preHandler: [app.authenticate, requirePermission("projects.update")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };
-    const data = await svc.update(id, request.body as Record<string, unknown>, authUser.companyId);
+    const body = UpdateProjectDto.parse(request.body);
+    const data = await svc.update(id, body, authUser.companyId);
     return reply.send({ success: true, data });
   });
 
@@ -54,7 +55,8 @@ export async function projectRoutes(app: FastifyInstance) {
   app.put("/tasks/:taskId", { preHandler: [app.authenticate, requirePermission("projects.update_task")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { taskId } = request.params as { taskId: string };
-    const data = await svc.updateTask(taskId, request.body as Record<string, unknown>, authUser.companyId);
+    const body = UpdateProjectTaskDto.parse(request.body);
+    const data = await svc.updateTask(taskId, body, authUser.companyId);
     return reply.send({ success: true, data });
   });
 

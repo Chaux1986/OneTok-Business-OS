@@ -3,6 +3,7 @@ import { container } from "../../../container/index.js";
 import { CreateApprovalWorkflowDto, UpdateApprovalWorkflowDto, SubmitForApprovalDto, ApproveRejectDto } from "../dto/approval-workflow.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
+import { PendingOnlyQueryDto } from "../../common/query.dto.js";
 
 export async function approvalWorkflowRoutes(app: FastifyInstance) {
   const svc = container.services.approvalWorkflow;
@@ -44,7 +45,7 @@ export async function approvalWorkflowRoutes(app: FastifyInstance) {
 
   app.get("/requests", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
-    const query = request.query as { pendingOnly?: string };
+    const query = PendingOnlyQueryDto.parse(request.query);
     const data = await svc.listRequests(authUser.companyId, query.pendingOnly === "true");
     return { success: true, data };
   });

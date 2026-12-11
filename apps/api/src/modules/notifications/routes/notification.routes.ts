@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import { UnauthorizedError } from "@onetok/shared";
 import { container } from "../../../container/index.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
+import { NotificationListQueryDto, SseTokenQueryDto } from "../../common/query.dto.js";
 
 interface AuthPayload { id: string; companyId: string }
 interface AuthServer extends FastifyInstance { authenticate: (req: FastifyRequest, reply?: FastifyReply) => Promise<void> }
@@ -10,7 +11,7 @@ const authJwt = container.services.jwt;
 const sessions = container.repositories.sessions;
 
 async function sseAuth(request: FastifyRequest) {
-  const queryToken = (request.query as Record<string, string>)?.token;
+  const queryToken = SseTokenQueryDto.parse(request.query).token;
   if (queryToken) {
     const payload = await authJwt.verifySse(queryToken);
     const session = await sessions.findById(payload.sessionId);
@@ -72,8 +73,9 @@ export async function notificationRoutes(app: FastifyInstance) {
 
   app.get("/", { preHandler: [app.authenticate] }, async (request) => {
     const authUser = requireUser(request);
-    const page = Number((request.query as Record<string, string>)?.page) || 1;
-    const limit = Number((request.query as Record<string, string>)?.limit) || 20;
+    const query = NotificationListQueryDto.parse(request.query);
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
     const result = await svc.list(authUser.id, page, limit);
     return { success: true, data: result.data, unreadCount: result.unreadCount };
   });

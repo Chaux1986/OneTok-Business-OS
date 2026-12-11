@@ -5,13 +5,14 @@ import { parsePartial } from "../../common/partial-parse.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
 import { extractPagination } from "../../common/pagination.js";
+import { UserFilterQueryDto } from "../../common/query.dto.js";
 
 export async function salesPerformanceRoutes(app: FastifyInstance) {
   const svc = container.services.salesPerformance;
 
   app.get("/", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
-    const query = request.query as { userId?: string };
+    const query = UserFilterQueryDto.parse(request.query);
     if (query.userId) {
       const data = await svc.listByUser(query.userId, authUser.companyId);
       return { success: true, data };

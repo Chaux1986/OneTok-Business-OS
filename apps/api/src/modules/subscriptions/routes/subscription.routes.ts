@@ -1,9 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import { container } from "../../../container/index.js";
-import { CreateSubscriptionDto } from "../dto/subscription.dto.js";
+import { CreateSubscriptionDto, UpdateSubscriptionDto } from "../dto/subscription.dto.js";
 import { ChangePlanDto, CancelSubscriptionDto } from "../dto/billing-engine.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
+import { UsagePeriodQueryDto } from "../../common/query.dto.js";
 
 export async function subscriptionRoutes(app: FastifyInstance) {
   const svc = container.services.subscription;
@@ -39,7 +40,8 @@ export async function subscriptionRoutes(app: FastifyInstance) {
   app.put("/:id", { preHandler: [app.authenticate, requirePermission("subscriptions.update")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };
-    const data = await svc.update(id, request.body as Record<string, unknown>, authUser.companyId);
+    const body = UpdateSubscriptionDto.parse(request.body);
+    const data = await svc.update(id, body, authUser.companyId);
     return reply.send({ success: true, data });
   });
 
@@ -69,8 +71,8 @@ export async function subscriptionRoutes(app: FastifyInstance) {
   app.get("/:id/usage-summary", { preHandler: app.authenticate }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };
-    const { period } = request.query as { period?: string };
-    const data = await engine.usageSummary(id, authUser.companyId, period);
+    const query = UsagePeriodQueryDto.parse(request.query);
+    const data = await engine.usageSummary(id, authUser.companyId, query.period);
     return reply.send({ success: true, data });
   });
 

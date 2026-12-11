@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { container } from "../../../container/index.js";
-import { CreateExchangeRateDto } from "../dto/tax.dto.js";
+import { CreateExchangeRateDto, ConvertCurrencyQueryDto } from "../dto/tax.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
 
@@ -15,7 +15,7 @@ export async function exchangeRateRoutes(app: FastifyInstance) {
 
   app.get("/convert", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
-    const query = request.query as { amount: string; from: string; to: string };
+    const query = ConvertCurrencyQueryDto.parse(request.query);
     const data = await svc.convert(authUser.companyId, query.amount, query.from, query.to);
     return { success: true, data };
   });

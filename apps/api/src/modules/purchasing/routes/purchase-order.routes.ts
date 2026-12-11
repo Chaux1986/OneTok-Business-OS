@@ -3,6 +3,7 @@ import { container } from "../../../container/index.js";
 import { CreatePurchaseOrderDto } from "../dto/purchase.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
+import { SupplierFilterQueryDto } from "../../common/query.dto.js";
 
 
 export async function purchaseOrderRoutes(app: FastifyInstance) {
@@ -10,7 +11,7 @@ export async function purchaseOrderRoutes(app: FastifyInstance) {
 
   app.get("/", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
-    const query = request.query as { supplierId?: string };
+    const query = SupplierFilterQueryDto.parse(request.query);
     const data = await svc.list(authUser.companyId, query.supplierId);
     return { success: true, data };
   });

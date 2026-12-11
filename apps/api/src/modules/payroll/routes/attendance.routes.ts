@@ -4,15 +4,16 @@ import { CreateAttendanceDto } from "../dto/attendance.dto.js";
 import { parsePartial } from "../../common/partial-parse.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
+import { DateFilterQueryDto } from "../../common/query.dto.js";
 
 export async function attendanceRoutes(app: FastifyInstance) {
   const svc = container.services.attendance;
 
   app.get("/", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
-    const { date } = request.query as { date?: string };
-    if (date) {
-      const data = await svc.getByDate(authUser.companyId, date);
+    const query = DateFilterQueryDto.parse(request.query);
+    if (query.date) {
+      const data = await svc.getByDate(authUser.companyId, query.date);
       return { success: true, data };
     }
     const data = await svc.list(authUser.companyId);

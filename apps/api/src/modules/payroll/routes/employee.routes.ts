@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { container } from "../../../container/index.js";
-import { CreateEmployeeDto } from "../dto/payroll.dto.js";
+import { CreateEmployeeDto, TerminateEmployeeDto } from "../dto/payroll.dto.js";
 import { parsePartial } from "../../common/partial-parse.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
@@ -49,7 +49,7 @@ export async function employeeRoutes(app: FastifyInstance) {
   app.post("/:id/terminate", { preHandler: [app.authenticate, requirePermission("employees.terminate")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };
-    const { endDate } = request.body as { endDate: string };
+    const { endDate } = TerminateEmployeeDto.parse(request.body);
     const data = await svc.terminate(id, authUser.companyId, endDate);
     return reply.send({ success: true, data });
   });

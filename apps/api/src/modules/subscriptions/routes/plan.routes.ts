@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { container } from "../../../container/index.js";
-import { CreateSubscriptionPlanDto } from "../dto/plan.dto.js";
+import { CreateSubscriptionPlanDto, UpdateSubscriptionPlanDto } from "../dto/plan.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
 
@@ -28,7 +28,8 @@ export async function subscriptionPlanRoutes(app: FastifyInstance) {
   app.put("/:id", { preHandler: [app.authenticate, requirePermission("subscription_plans.update")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };
-    const data = await svc.update(id, request.body as Record<string, unknown>);
+    const body = UpdateSubscriptionPlanDto.parse(request.body);
+    const data = await svc.update(id, body);
     return reply.send({ success: true, data });
   });
 

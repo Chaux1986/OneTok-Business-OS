@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { container } from "../../../container/index.js";
-import { CreateFixedAssetDto } from "../dto/fixed-asset.dto.js";
+import { CreateFixedAssetDto, DepreciateFixedAssetDto, RunDepreciationDto } from "../dto/fixed-asset.dto.js";
 import { parsePartial } from "../../common/partial-parse.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
@@ -40,14 +40,14 @@ export async function fixedAssetRoutes(app: FastifyInstance) {
   app.post("/:id/depreciate", { preHandler: [app.authenticate, requirePermission("fixed_assets.depreciate")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };
-    const { amount } = request.body as { amount: string };
-    const data = await svc.depreciate(id, authUser.companyId, String(amount));
+    const { amount } = DepreciateFixedAssetDto.parse(request.body);
+    const data = await svc.depreciate(id, authUser.companyId, amount);
     return reply.send({ success: true, data });
   });
 
   app.post("/run-depreciation", { preHandler: [app.authenticate, requirePermission("fixed_assets.depreciate")] }, async (request, reply) => {
     const authUser = requireUser(request);
-    const { asOfDate } = (request.body ?? {}) as { asOfDate?: string };
+    const { asOfDate } = RunDepreciationDto.parse(request.body ?? {});
     const date = asOfDate ?? new Date().toISOString().split("T")[0];
     const data = await svc.runDepreciation(authUser.companyId, date);
     return reply.send({ success: true, data });

@@ -18,3 +18,12 @@ export const EnrollEmployeeDto = z.object({
   enrollmentDate: z.string().optional(),
 });
 export type EnrollEmployeeDtoType = z.infer<typeof EnrollEmployeeDto>;
+
+export const UpdateEmployeeTrainingDto = z.object({
+  status: z.string().optional(),
+  completionDate: z.string().optional(),
+  score: z.number().nonnegative().optional(),
+  certificateUrl: z.string().optional(),
+  notes: z.string().optional(),
+});
+export type UpdateEmployeeTrainingDtoType = z.infer<typeof UpdateEmployeeTrainingDto>;

@@ -18,6 +18,11 @@ import {
 } from "../guards/permission.guard.js";
 
 
+import {
+  UpdateCompanyDto,
+} from "../dto/company.dto.js";
+
+
 
 export async function companyRoutes(
   app: FastifyInstance,
@@ -86,16 +91,9 @@ export async function companyRoutes(
 
 
       const body =
-        request.body as {
-          name?: string;
-          legalName?: string;
-          registrationNumber?: string;
-          taxNumber?: string;
-          email?: string;
-          phone?: string;
-          address?: string;
-          country?: string;
-        };
+        UpdateCompanyDto.parse(
+          request.body,
+        );
 
 
       const company =

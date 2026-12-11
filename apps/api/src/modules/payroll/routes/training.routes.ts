@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { container } from "../../../container/index.js";
-import { CreateTrainingCourseDto, EnrollEmployeeDto } from "../dto/training.dto.js";
+import { CreateTrainingCourseDto, EnrollEmployeeDto, UpdateEmployeeTrainingDto } from "../dto/training.dto.js";
 import { parsePartial } from "../../common/partial-parse.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
@@ -57,7 +57,7 @@ export async function employeeTrainingRoutes(app: FastifyInstance) {
   app.put("/:id", { preHandler: [app.authenticate, requirePermission("training.update")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };
-    const body = request.body as { status?: string; completionDate?: string; score?: number; certificateUrl?: string; notes?: string };
+    const body = UpdateEmployeeTrainingDto.parse(request.body);
     const data = await svc.updateEnrollment(id, body, authUser.companyId);
     return reply.send({ success: true, data });
   });

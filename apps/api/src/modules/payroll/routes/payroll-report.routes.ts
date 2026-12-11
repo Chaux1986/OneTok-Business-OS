@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { container } from "../../../container/index.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
+import { addDecimal, divDecimal } from "../../accounting/money.js";
 
 interface PayRunRow { totalGross: string; totalNet: string; totalTax: string; }
 interface EmployeeRow { isActive: boolean; }
@@ -23,11 +24,11 @@ export async function payrollReportRoutes(app: FastifyInstance) {
       : (employeesResult as { data?: EmployeeRow[] }).data ?? [];
 
     const employeeCount = empArr.filter((e) => e.isActive).length;
-    let totalGross = 0; let totalNet = 0; let totalTax = 0;
+    let totalGross = "0"; let totalNet = "0"; let totalTax = "0";
     for (const r of payRuns) {
-      totalGross += Number(r.totalGross);
-      totalNet += Number(r.totalNet);
-      totalTax += Number(r.totalTax);
+      totalGross = addDecimal(totalGross, String(r.totalGross));
+      totalNet = addDecimal(totalNet, String(r.totalNet));
+      totalTax = addDecimal(totalTax, String(r.totalTax));
     }
 
     return {
@@ -38,7 +39,7 @@ export async function payrollReportRoutes(app: FastifyInstance) {
         totalGross,
         totalNet,
         totalTax,
-        averageGrossPerRun: payRuns.length > 0 ? totalGross / payRuns.length : 0,
+        averageGrossPerRun: payRuns.length > 0 ? divDecimal(totalGross, String(payRuns.length)) : "0",
       },
     };
   });

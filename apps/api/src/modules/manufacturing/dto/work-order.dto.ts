@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { moneyInputSchema } from "../../../lib/zod-money.js";
 
 export const CreateWorkOrderDto = z.object({
   productName: z.string().min(1).max(255),
@@ -21,3 +22,13 @@ export const CreateBomItemDto = z.object({
   type: z.enum(["material", "labor", "overhead", "subcontractor"]).default("material"),
 });
 export type CreateBomItemDtoType = z.infer<typeof CreateBomItemDto>;
+
+export const CompleteWorkOrderDto = z.object({
+  quantityProduced: z.number().positive(),
+});
+export type CompleteWorkOrderDtoType = z.infer<typeof CompleteWorkOrderDto>;
+
+export const UpdateBomActualCostDto = z.object({
+  actualCost: moneyInputSchema,
+});
+export type UpdateBomActualCostDtoType = z.infer<typeof UpdateBomActualCostDto>;

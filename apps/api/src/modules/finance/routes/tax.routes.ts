@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { container } from "../../../container/index.js";
-import { CreateTaxReturnDto, CreateExchangeRateDto } from "../dto/tax.dto.js";
+import { CreateTaxReturnDto, CreateExchangeRateDto, CalculateTaxReturnDto, ConvertCurrencyDto } from "../dto/tax.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
 
@@ -32,8 +32,8 @@ export async function taxReturnRoutes(app: FastifyInstance) {
   app.post("/:id/calculate", { preHandler: [app.authenticate, requirePermission("tax_returns.calculate")] }, async (request, reply) => {
     const authUser = requireUser(request);
     const { id } = request.params as { id: string };
-    const { totalSales, totalPurchases } = request.body as { totalSales: string; totalPurchases: string };
-    const data = await svc.calculateFromInvoices(id, authUser.companyId, String(totalSales), String(totalPurchases));
+    const { totalSales, totalPurchases } = CalculateTaxReturnDto.parse(request.body);
+    const data = await svc.calculateFromInvoices(id, authUser.companyId, totalSales, totalPurchases);
     return reply.send({ success: true, data });
   });
 
@@ -59,8 +59,8 @@ export async function taxReturnRoutes(app: FastifyInstance) {
 
   app.post("/convert", { preHandler: app.authenticate }, async (request, reply) => {
     const authUser = requireUser(request);
-    const { amount, fromCurrency, toCurrency } = request.body as { amount: string; fromCurrency: string; toCurrency: string };
-    const data = await exchangeRateSvc.convert(authUser.companyId, String(amount), fromCurrency, toCurrency);
+    const { amount, fromCurrency, toCurrency } = ConvertCurrencyDto.parse(request.body);
+    const data = await exchangeRateSvc.convert(authUser.companyId, amount, fromCurrency, toCurrency);
     return reply.send({ success: true, data });
   });
 }

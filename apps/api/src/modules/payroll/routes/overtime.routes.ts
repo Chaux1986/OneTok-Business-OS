@@ -3,13 +3,14 @@ import { container } from "../../../container/index.js";
 import { CreateOvertimeDto } from "../dto/overtime.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
+import { EmployeeFilterQueryDto } from "../../common/query.dto.js";
 
 export async function overtimeRoutes(app: FastifyInstance) {
   const svc = container.services.overtime;
 
   app.get("/", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
-    const query = request.query as { employeeId?: string };
+    const query = EmployeeFilterQueryDto.parse(request.query);
     if (query.employeeId) return { success: true, data: await svc.listByEmployee(query.employeeId, authUser.companyId) };
     const data = await svc.list(authUser.companyId);
     return { success: true, data };

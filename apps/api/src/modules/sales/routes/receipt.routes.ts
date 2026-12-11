@@ -3,13 +3,14 @@ import { container } from "../../../container/index.js";
 import { CreateReceiptDto } from "../dto/invoice.dto.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
+import { CustomerFilterQueryDto } from "../../common/query.dto.js";
 
 export async function receiptRoutes(app: FastifyInstance) {
   const svc = container.services.receipt;
 
   app.get("/", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
-    const query = request.query as { customerId?: string };
+    const query = CustomerFilterQueryDto.parse(request.query);
     const data = await svc.list(authUser.companyId, query.customerId);
     return { success: true, data };
   });

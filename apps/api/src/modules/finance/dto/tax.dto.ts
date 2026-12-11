@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { rateStringSchema } from "../../../lib/zod-money.js";
+import { rateStringSchema, moneyInputSchema } from "../../../lib/zod-money.js";
 
 export const CreateTaxReturnDto = z.object({
   taxType: z.enum(["GST", "VAT", "WHT"]).default("GST"),
@@ -15,6 +15,26 @@ export const CreateExchangeRateDto = z.object({
   rate: rateStringSchema,
 });
 export type CreateExchangeRateDtoType = z.infer<typeof CreateExchangeRateDto>;
+
+export const CalculateTaxReturnDto = z.object({
+  totalSales: moneyInputSchema,
+  totalPurchases: moneyInputSchema,
+});
+export type CalculateTaxReturnDtoType = z.infer<typeof CalculateTaxReturnDto>;
+
+export const ConvertCurrencyDto = z.object({
+  amount: moneyInputSchema,
+  fromCurrency: z.string().length(3),
+  toCurrency: z.string().length(3),
+});
+export type ConvertCurrencyDtoType = z.infer<typeof ConvertCurrencyDto>;
+
+export const ConvertCurrencyQueryDto = z.object({
+  amount: moneyInputSchema,
+  from: z.string().length(3),
+  to: z.string().length(3),
+});
+export type ConvertCurrencyQueryDtoType = z.infer<typeof ConvertCurrencyQueryDto>;
 
 export const CreateLeaveRequestDto = z.object({
   employeeId: z.string().uuid(),
