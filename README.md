@@ -109,6 +109,17 @@ transfers, statements, rules, petty cash, payment schedules, EFT payments,
 cashbook, and reconciliation behavior — decimal money handling, update-DTO
 whitelists, atomic balance updates, and tenant isolation.
 
+## Subscriptions & Billing
+
+See [docs/subscriptions.md](docs/subscriptions.md) for plans/subscriptions,
+invoice generation, payments, plan changes/proration, renewals, GL posting,
+and the renewal scheduler.
+
+## Workflow
+
+See [docs/workflow.md](docs/workflow.md) for workflow definitions, steps,
+transitions, runs, approvals, condition evaluation, and execution behavior.
+
 ## Status
 
 🚧 Under active development.
