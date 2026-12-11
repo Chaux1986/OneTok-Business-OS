@@ -10,6 +10,7 @@ import {
   subDecimal,
   absDecimal,
   isPositive,
+  isZeroDecimal,
 } from "../money.js";
 
 export class PeriodService {
@@ -56,10 +57,10 @@ export class PeriodService {
 
     if (journalRepo && accountRepo && balanceRepo && postingEngine) {
       return this.periodRepo.withTransaction(async (tx) => {
-        const latest = await this.periodRepo.findByIdInCompany(id, companyId, tx);
+        const latest = await this.periodRepo.findByIdInCompanyForUpdate(id, companyId, tx);
         if (!latest || latest.status === "closed") throw new ConflictError("Period is already closed");
 
-        const unposted = await journalRepo.findByCompanyId(companyId, { status: "draft", fromDate: startDate, toDate: endDate });
+        const unposted = await journalRepo.findByCompanyId(companyId, { status: "draft", fromDate: startDate, toDate: endDate }, tx);
         if (unposted.length > 0) throw new BadRequestError("Cannot close period: there are unposted journal entries");
 
         const incomeTypes = ["income", "other_income"];
@@ -81,22 +82,30 @@ export class PeriodService {
         for (const ia of incomeAccounts) {
           const bal = balances.find((b) => b.accountId === ia.id);
           const amount = bal ? subDecimal(String(bal.closingCredit), String(bal.closingDebit)) : "0";
-          if (isPositive(amount)) {
-            closingLines.push({ accountId: ia.id, debit: amount, credit: "0" });
+          if (!isZeroDecimal(amount)) {
+            if (isPositive(amount)) {
+              closingLines.push({ accountId: ia.id, debit: amount, credit: "0" });
+            } else {
+              closingLines.push({ accountId: ia.id, debit: "0", credit: absDecimal(amount) });
+            }
           }
         }
         for (const ea of expenseAccounts) {
           const bal = balances.find((b) => b.accountId === ea.id);
           const amount = bal ? subDecimal(String(bal.closingDebit), String(bal.closingCredit)) : "0";
-          if (isPositive(amount)) {
-            closingLines.push({ accountId: ea.id, credit: amount, debit: "0" });
+          if (!isZeroDecimal(amount)) {
+            if (isPositive(amount)) {
+              closingLines.push({ accountId: ea.id, credit: amount, debit: "0" });
+            } else {
+              closingLines.push({ accountId: ea.id, debit: absDecimal(amount), credit: "0" });
+            }
           }
         }
-        if (netIncome !== "0.0000") {
-          if (netIncome.startsWith("-")) {
-            closingLines.push({ accountId: retainedEarningsAccount.id, debit: absDecimal(netIncome), credit: "0" });
-          } else {
+        if (!isZeroDecimal(netIncome)) {
+          if (isPositive(netIncome)) {
             closingLines.push({ accountId: retainedEarningsAccount.id, debit: "0", credit: netIncome });
+          } else {
+            closingLines.push({ accountId: retainedEarningsAccount.id, debit: absDecimal(netIncome), credit: "0" });
           }
         }
 
@@ -106,10 +115,12 @@ export class PeriodService {
           lines: closingLines,
         }, tx);
 
-        return this.periodRepo.update(id, { status: "closed", closedAt: new Date(), closedBy }, tx);
+        const closed = await this.periodRepo.closeIfOpen(id, companyId, new Date(), closedBy, tx);
+        if (!closed) throw new ConflictError("Period is already closed");
+        return closed;
       });
     }
 
-    return this.periodRepo.update(id, { status: "closed", closedAt: new Date(), closedBy });
+    return this.periodRepo.closeIfOpen(id, companyId, new Date(), closedBy);
   }
 }

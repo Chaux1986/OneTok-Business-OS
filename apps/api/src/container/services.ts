@@ -1264,6 +1264,7 @@ export const services = {
   recurringTemplate: new RecurringTemplateService(
     repositories.recurringTemplates,
     repositories.journalEntries,
+    repositories.accountingPeriods,
   ),
 
   department: new DepartmentService(

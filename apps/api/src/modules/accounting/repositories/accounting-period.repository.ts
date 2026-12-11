@@ -68,6 +68,33 @@ export class AccountingPeriodRepository {
   }
 
 
+  async findByIdInCompanyForUpdate(
+    id: string,
+    companyId: string,
+    tx?: Tx,
+  ) {
+
+    const client = tx ?? db;
+
+    const [period] =
+      await client
+        .select()
+        .from(accountingPeriods)
+        .where(
+          and(
+            eq(accountingPeriods.id, id),
+            eq(accountingPeriods.companyId, companyId),
+          ),
+        )
+        .limit(1)
+        .for("update");
+
+
+    return period ?? null;
+
+  }
+
+
   async findByCompanyId(
     companyId: string,
   ) {
@@ -147,6 +174,39 @@ export class AccountingPeriodRepository {
         .set(data)
         .where(
           eq(accountingPeriods.id, id),
+        )
+        .returning();
+
+
+    return period ?? null;
+
+  }
+
+
+  async closeIfOpen(
+    id: string,
+    companyId: string,
+    closedAt: Date,
+    closedBy: string,
+    tx?: Tx,
+  ) {
+
+    const client = tx ?? db;
+
+    const [period] =
+      await client
+        .update(accountingPeriods)
+        .set({
+          status: "closed",
+          closedAt,
+          closedBy,
+        })
+        .where(
+          and(
+            eq(accountingPeriods.id, id),
+            eq(accountingPeriods.companyId, companyId),
+            eq(accountingPeriods.status, "open"),
+          ),
         )
         .returning();
 

@@ -16,6 +16,11 @@ const UpdateForecastDto = z.object({
   lines: z.array(z.object({ accountId: z.string().uuid(), month: z.string().regex(/^(0[1-9]|1[0-2])$/), amount: z.string() })).optional(),
 });
 
+const GenerateForecastDto = z.object({
+  type: z.string().min(1),
+  fiscalYear: z.string().regex(/^\d{4}$/),
+});
+
 export async function forecastRoutes(app: FastifyInstance) {
   const svc = container.services.forecast;
 
@@ -39,7 +44,7 @@ export async function forecastRoutes(app: FastifyInstance) {
 
   app.post("/generate", { preHandler: [app.authenticate, requirePermission("forecasts.create")] }, async (request, reply) => {
     const authUser = requireUser(request);
-    const { type, fiscalYear } = request.body as { type: string; fiscalYear: string };
+    const { type, fiscalYear } = GenerateForecastDto.parse(request.body);
     const data = await svc.generate(authUser.companyId, type, fiscalYear);
     return reply.code(201).send({ success: true, data });
   });

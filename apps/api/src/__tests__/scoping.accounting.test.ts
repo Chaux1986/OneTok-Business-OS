@@ -328,3 +328,69 @@ describe("ReportingService (cross-tenant)", () => {
     expect(await svc.budgetVsActual(COMPANY, "budget-1", "period-1")).toBeNull();
   });
 });
+
+describe("RecurringTemplateService.processDue (period assignment)", () => {
+  test("assigns the open period for the entry date instead of null", async () => {
+    const created: Array<{ periodId: string | null }> = [];
+    const templateRepo = {
+      findDueTemplates: async () => [
+        {
+          id: "tmpl-1", companyId: COMPANY, name: "Rent", type: "expense",
+          frequency: "monthly", interval: 1, dayOfMonth: 1,
+          status: "active", lines: [
+            { accountId: "exp1", debit: "1000.00", credit: "0" },
+            { accountId: "bank", debit: "0", credit: "1000.00" },
+          ],
+        },
+      ],
+      update: async () => ({}),
+    } as unknown as RecurringTemplateRepository;
+    const periodRepo = {
+      findOpenPeriodForDate: async (_companyId: string, date: string) => ({ id: `p-${date}` }),
+    } as unknown as AccountingPeriodRepository;
+    const journalRepo = {
+      getNextNumber: async () => "RE-0001",
+      create: async (data: { periodId: string | null }) => {
+        created.push(data);
+        return { id: "je-1" };
+      },
+      createLines: async () => ({}),
+    } as unknown as JournalEntryRepository;
+
+    const svc = new RecurringTemplateService(templateRepo, journalRepo, periodRepo);
+    await svc.processDue("2026-03-01");
+
+    expect(created).toHaveLength(1);
+    expect(created[0].periodId).toBe("p-2026-03-01");
+  });
+
+  test("falls back to null periodId when no open period exists or no period repo is wired", async () => {
+    const created: Array<{ periodId: string | null }> = [];
+    const templateRepo = {
+      findDueTemplates: async () => [
+        {
+          id: "tmpl-1", companyId: COMPANY, name: "Rent", type: "expense",
+          frequency: "monthly", interval: 1, dayOfMonth: 1,
+          status: "active", lines: [
+            { accountId: "exp1", debit: "1000.00", credit: "0" },
+            { accountId: "bank", debit: "0", credit: "1000.00" },
+          ],
+        },
+      ],
+      update: async () => ({}),
+    } as unknown as RecurringTemplateRepository;
+    const journalRepo = {
+      getNextNumber: async () => "RE-0001",
+      create: async (data: { periodId: string | null }) => {
+        created.push(data);
+        return { id: "je-1" };
+      },
+      createLines: async () => ({}),
+    } as unknown as JournalEntryRepository;
+
+    const svc = new RecurringTemplateService(templateRepo, journalRepo);
+    await svc.processDue("2026-03-01");
+
+    expect(created[0].periodId).toBeNull();
+  });
+});

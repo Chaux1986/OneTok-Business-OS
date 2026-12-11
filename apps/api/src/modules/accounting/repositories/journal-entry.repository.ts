@@ -135,7 +135,10 @@ export class JournalEntryRepository {
       fromDate?: string;
       toDate?: string;
     },
+    tx?: Tx,
   ) {
+
+    const client = tx ?? db;
 
     const conditions = [
       eq(
@@ -166,7 +169,7 @@ export class JournalEntryRepository {
     }
 
 
-    const query = db
+    const query = client
       .select()
       .from(journalEntries)
       .where(and(...conditions));

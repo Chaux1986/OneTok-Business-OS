@@ -31,9 +31,20 @@ Covers `apps/api/src/modules/accounting` and the finance schema in
 ## Money handling
 
 All money columns are `decimal(19,4)` and all balance arithmetic happens in
-PostgreSQL. Service-level sums (period close, line balance checks) use the
-BigInt-backed helpers in `apps/api/src/modules/accounting/money.ts`, never
-JavaScript `Number()`, to avoid floating-point drift.
+PostgreSQL. Service-level sums (period close, line balance checks, and every
+report in `ReportingService` — trial balance, balance sheet, P&L, aged AR/AP,
+customer/supplier statements, budget-vs-actual, cash flow) use the BigInt-backed
+helpers in `apps/api/src/modules/accounting/money.ts`, never JavaScript
+`Number()` accumulation, to avoid floating-point drift. Reports whose web
+contract is string-typed (trial balance, balance sheet) return decimal strings;
+number-typed reports (P&L, statements, cash flow) convert to `Number` only at
+the output boundary.
+
+The same rule applies across the accounting module: budget list totals,
+multi-currency conversion and FX gain/loss, financial-ratio inputs, and
+consolidation ownership/elimination arithmetic all accumulate with the
+`money.ts` helpers (ratios themselves are floats by nature; their input sums
+are not).
 
 ## Account balances
 

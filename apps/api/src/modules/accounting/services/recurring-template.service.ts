@@ -1,5 +1,6 @@
 import { JournalEntryRepository } from "../repositories/journal-entry.repository.js";
 import { RecurringTemplateRepository } from "../repositories/recurring-template.repository.js";
+import { AccountingPeriodRepository } from "../repositories/accounting-period.repository.js";
 import { sanitizeUpdate } from "../../common/sanitize.js";
 
 function addMonths(date: Date, n: number): Date {
@@ -63,6 +64,7 @@ export class RecurringTemplateService {
   constructor(
     private readonly repo: RecurringTemplateRepository,
     private readonly journalRepo: JournalEntryRepository,
+    private readonly periodRepo?: AccountingPeriodRepository,
   ) {}
 
   async list(companyId: string) {
@@ -167,11 +169,15 @@ export class RecurringTemplateService {
 
       if (!lines || lines.length < 2) continue;
 
+      const periodId = this.periodRepo
+        ? (await this.periodRepo.findOpenPeriodForDate(template.companyId, asOfDate))?.id ?? null
+        : null;
+
       const number = await this.journalRepo.getNextNumber(template.companyId, "recurring");
 
       const entry = await this.journalRepo.create({
         companyId: template.companyId,
-        periodId: null,
+        periodId,
         number,
         date: asOfDate,
         type: "recurring",

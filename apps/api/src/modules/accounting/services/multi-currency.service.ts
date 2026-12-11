@@ -1,6 +1,7 @@
 import { db, exchangeRates } from "@onetok/db";
 import { eq, and } from "drizzle-orm";
 import type { JournalEntryRepository } from "../repositories/journal-entry.repository.js";
+import { mulDecimal, subDecimal, addDecimal } from "../money.js";
 
 export class MultiCurrencyService {
   constructor(
@@ -13,7 +14,7 @@ export class MultiCurrencyService {
       and(eq(exchangeRates.companyId, companyId), eq(exchangeRates.fromCurrency, fromCurrency), eq(exchangeRates.toCurrency, toCurrency), eq(exchangeRates.isActive, true)),
     ).limit(1);
     if (!rate) throw new Error(`Exchange rate not found for ${fromCurrency} → ${toCurrency}`);
-    return amount * Number(rate.rate);
+    return Number(mulDecimal(String(amount), String(rate.rate)));
   }
 
   async getBalancesInReportingCurrency(companyId: string, periodId?: string, reportingCurrency: string = "PGK") {
@@ -33,28 +34,33 @@ export class MultiCurrencyService {
 
     const results = [];
     for (const row of data) {
-      let debit = Number(row.closingDebit);
-      let credit = Number(row.closingCredit);
+      let debit = String(row.closingDebit);
+      let credit = String(row.closingCredit);
       const currency = row.currency || "PGK";
       if (currency !== reportingCurrency) {
-        debit = await this.convert(companyId, debit, currency, reportingCurrency);
-        credit = await this.convert(companyId, credit, currency, reportingCurrency);
+        const [rate] = await db.select().from(exchangeRates).where(
+          and(eq(exchangeRates.companyId, companyId), eq(exchangeRates.fromCurrency, currency), eq(exchangeRates.toCurrency, reportingCurrency), eq(exchangeRates.isActive, true)),
+        ).limit(1);
+        if (rate) {
+          debit = mulDecimal(debit, String(rate.rate));
+          credit = mulDecimal(credit, String(rate.rate));
+        }
       }
-      results.push({ ...row, convertedDebit: debit, convertedCredit: credit });
+      results.push({ ...row, convertedDebit: Number(debit), convertedCredit: Number(credit) });
     }
     return results;
   }
 
   async calculateFxGainLoss(companyId: string, periodId?: string, reportingCurrency: string = "PGK") {
     const results = await this.getBalancesInReportingCurrency(companyId, periodId, reportingCurrency);
-    let totalGainLoss = 0;
+    let totalGainLoss = "0";
     for (const row of results) {
       if ((row.currency || "PGK") !== reportingCurrency) {
-        const originalBalance = Number(row.closingDebit) - Number(row.closingCredit);
-        const convertedBalance = row.convertedDebit - row.convertedCredit;
-        totalGainLoss += convertedBalance - originalBalance;
+        const originalBalance = subDecimal(String(row.closingDebit), String(row.closingCredit));
+        const convertedBalance = subDecimal(String(row.convertedDebit), String(row.convertedCredit));
+        totalGainLoss = addDecimal(totalGainLoss, subDecimal(convertedBalance, originalBalance));
       }
     }
-    return { totalUnrealizedGainLoss: totalGainLoss, lineItems: results.filter((r) => (r.currency || "PGK") !== reportingCurrency) };
+    return { totalUnrealizedGainLoss: Number(totalGainLoss), lineItems: results.filter((r) => (r.currency || "PGK") !== reportingCurrency) };
   }
 }

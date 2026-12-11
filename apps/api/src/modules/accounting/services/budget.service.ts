@@ -8,6 +8,7 @@ import type {
 } from "../repositories/account.repository.js";
 
 import { ConflictError } from "@onetok/shared";
+import { addDecimal } from "../money.js";
 
 export class BudgetService {
   constructor(
@@ -21,8 +22,8 @@ export class BudgetService {
     const result = [];
     for (const b of items) {
       const lines = await this.budgetLineRepo.findByBudgetId(b.id);
-      const total = lines.reduce((sum, l) => sum + Number(l.amount), 0);
-      result.push({ ...b, totalLines: total, lineCount: lines.length });
+      const total = lines.reduce((sum, l) => addDecimal(sum, String(l.amount)), "0");
+      result.push({ ...b, totalLines: Number(total), lineCount: lines.length });
     }
     return result;
   }

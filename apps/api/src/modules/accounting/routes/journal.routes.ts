@@ -12,6 +12,10 @@ import {
 } from "../dto/journal.dto.js";
 
 import {
+  JournalListQueryDto,
+} from "../dto/query.dto.js";
+
+import {
   requireUser,
 } from "../../auth/guards/auth.guard.js";
 
@@ -47,21 +51,20 @@ export async function journalRoutes(
       const authUser =
         requireUser(request);
 
+      const query =
+        JournalListQueryDto.parse(
+          request.query,
+        );
+
       const pagination =
         extractPagination(
           request.query as Record<string, unknown>,
         );
 
-      const { fromDate, toDate } =
-        request.query as {
-          fromDate?: string;
-          toDate?: string;
-        };
-
       const result =
         await journalService.list(
           authUser.companyId,
-          { ...pagination, fromDate, toDate },
+          { ...pagination, fromDate: query.fromDate, toDate: query.toDate },
         );
 
       return {

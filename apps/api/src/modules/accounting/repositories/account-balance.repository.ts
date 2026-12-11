@@ -1,6 +1,7 @@
 import {
   db,
   accountBalances,
+  accountingPeriods,
 } from "@onetok/db";
 
 import {
@@ -92,18 +93,46 @@ export class AccountBalanceRepository {
     const debitDelta = sql`${debit}::numeric`;
     const creditDelta = sql`${credit}::numeric`;
 
+    const priorDebit = sql`COALESCE((
+      SELECT prev.closing_debit
+      FROM ${accountBalances} prev
+      INNER JOIN ${accountingPeriods} prevPeriod
+        ON prevPeriod.id = prev.period_id
+      INNER JOIN ${accountingPeriods} curPeriod
+        ON curPeriod.id = ${periodId}
+      WHERE prev.account_id = ${accountId}
+        AND prevPeriod.company_id = curPeriod.company_id
+        AND prevPeriod.end_date < curPeriod.start_date
+      ORDER BY prevPeriod.end_date DESC
+      LIMIT 1
+    ), 0)::numeric`;
+
+    const priorCredit = sql`COALESCE((
+      SELECT prev.closing_credit
+      FROM ${accountBalances} prev
+      INNER JOIN ${accountingPeriods} prevPeriod
+        ON prevPeriod.id = prev.period_id
+      INNER JOIN ${accountingPeriods} curPeriod
+        ON curPeriod.id = ${periodId}
+      WHERE prev.account_id = ${accountId}
+        AND prevPeriod.company_id = curPeriod.company_id
+        AND prevPeriod.end_date < curPeriod.start_date
+      ORDER BY prevPeriod.end_date DESC
+      LIMIT 1
+    ), 0)::numeric`;
+
     return client
       .insert(accountBalances)
       .values({
         companyId,
         accountId,
         periodId,
-        openingDebit: "0",
-        openingCredit: "0",
+        openingDebit: priorDebit,
+        openingCredit: priorCredit,
         periodDebit: debitDelta,
         periodCredit: creditDelta,
-        closingDebit: sql`GREATEST(${debitDelta} - ${creditDelta}, 0)`,
-        closingCredit: sql`GREATEST(${creditDelta} - ${debitDelta}, 0)`,
+        closingDebit: sql`GREATEST(${priorDebit} + ${debitDelta} - ${priorCredit} - ${creditDelta}, 0)`,
+        closingCredit: sql`GREATEST(${priorCredit} + ${creditDelta} - ${priorDebit} - ${debitDelta}, 0)`,
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({

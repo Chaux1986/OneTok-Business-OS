@@ -3,6 +3,7 @@ import { container } from "../../../container/index.js";
 import { requireUser } from "../../auth/guards/auth.guard.js";
 import { requirePermission } from "../../auth/guards/permission.guard.js";
 import { z } from "zod";
+import { ConsolidationQueryDto } from "../dto/query.dto.js";
 
 const CreateMappingDto = z.object({
   subsidiaryCompanyId: z.string().uuid(), parentAccountId: z.string().uuid(),
@@ -34,8 +35,8 @@ export async function consolidationRoutes(app: FastifyInstance) {
 
   app.get("/report", { preHandler: app.authenticate }, async (request) => {
     const authUser = requireUser(request);
-    const { periodId, reportingCurrency } = request.query as { periodId: string; reportingCurrency?: string };
-    const data = await svc.consolidate(authUser.companyId, periodId, reportingCurrency);
+    const query = ConsolidationQueryDto.parse(request.query);
+    const data = await svc.consolidate(authUser.companyId, query.periodId, query.reportingCurrency);
     return { success: true, data };
   });
 }

@@ -15,3 +15,7 @@ export const rateStringSchema = z
 export const percentStringSchema = z
   .string()
   .regex(PERCENT_REGEX, "Must be a percentage with up to 2 decimal places");
+
+export const moneyInputSchema = z
+  .union([z.number().finite(), moneyStringSchema])
+  .transform((v) => String(v));

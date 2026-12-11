@@ -1,6 +1,7 @@
 import { NotFoundError } from "@onetok/shared";
-import { db, consolidationMappings, accountBalances, accounts } from "@onetok/db";
-import { eq, and } from "drizzle-orm";
+import { db, consolidationMappings, accountBalances, accounts, accountingPeriods } from "@onetok/db";
+import { eq, and, desc } from "drizzle-orm";
+import { addDecimal, subDecimal, mulDecimal, divDecimal, absDecimal, negateDecimal, minDecimal, isPositive, isZeroDecimal, ltDecimal } from "../money.js";
 
 export class ConsolidationService {
   async getMappings(parentCompanyId: string) {
@@ -27,16 +28,26 @@ export class ConsolidationService {
     await db.delete(consolidationMappings).where(eq(consolidationMappings.id, id));
   }
 
-  async consolidate(parentCompanyId: string, periodId: string, reportingCurrency = "PGK") {
+  async consolidate(parentCompanyId: string, periodId?: string, reportingCurrency = "PGK") {
     const mappings = await this.getMappings(parentCompanyId);
     if (!mappings.length) throw new NotFoundError("No consolidation mappings found");
 
+    if (!periodId) {
+      const [latest] = await db.select({ id: accountingPeriods.id }).from(accountingPeriods)
+        .where(eq(accountingPeriods.companyId, parentCompanyId))
+        .orderBy(desc(accountingPeriods.endDate))
+        .limit(1);
+      if (!latest) throw new NotFoundError("No accounting period found for consolidation");
+      periodId = latest.id;
+    }
+
     const uniqueSubsidiaries = [...new Set(mappings.map((m) => m.subsidiaryCompanyId))];
-    const consolidated: { accountId: string; code: string; name: string; amount: number; ownership: number }[] = [];
+    const consolidated: { accountId: string; code: string; name: string; amount: string; ownership: number }[] = [];
 
     for (const subId of uniqueSubsidiaries) {
       const subMappings = mappings.filter((m) => m.subsidiaryCompanyId === subId);
       const ownership = Number(subMappings[0].ownershipPercentage) / 100;
+      const ownershipShare = divDecimal(subMappings[0].ownershipPercentage || "100", "100");
       const subBalances = await db.select({
         accountId: accountBalances.accountId,
         code: accounts.code,
@@ -50,10 +61,10 @@ export class ConsolidationService {
       for (const sb of subBalances) {
         const parentMapping = subMappings.find((m) => m.subsidiaryAccountId === sb.accountId);
         const parentAccountId = parentMapping?.parentAccountId ?? sb.accountId;
-        const amount = (Number(sb.closingDebit) - Number(sb.closingCredit)) * ownership;
+        const amount = mulDecimal(subDecimal(sb.closingDebit, sb.closingCredit), ownershipShare);
         const existing = consolidated.find((c) => c.accountId === parentAccountId);
         if (existing) {
-          existing.amount += amount;
+          existing.amount = addDecimal(existing.amount, amount);
         } else {
           consolidated.push({ accountId: parentAccountId, code: sb.code, name: sb.name, amount, ownership });
         }
@@ -72,9 +83,9 @@ export class ConsolidationService {
 
     for (const pb of parentBalances) {
       const existing = consolidated.find((c) => c.accountId === pb.accountId);
-      const amount = Number(pb.closingDebit) - Number(pb.closingCredit);
+      const amount = subDecimal(pb.closingDebit, pb.closingCredit);
       if (existing) {
-        existing.amount += amount;
+        existing.amount = addDecimal(existing.amount, amount);
       } else {
         consolidated.push({ accountId: pb.accountId, code: pb.code, name: pb.name, amount, ownership: 1 });
       }
@@ -85,18 +96,26 @@ export class ConsolidationService {
       const parentEntry = consolidated.find((c) => c.accountId === im.parentAccountId);
       const subEntry = consolidated.find((c) => c.accountId === im.subsidiaryAccountId);
       if (parentEntry && subEntry) {
-        const elimination = Math.min(Math.abs(parentEntry.amount), Math.abs(subEntry.amount));
-        parentEntry.amount -= elimination * (parentEntry.amount >= 0 ? 1 : -1);
+        const elimination = minDecimal(absDecimal(parentEntry.amount), absDecimal(subEntry.amount));
+        parentEntry.amount = isPositive(parentEntry.amount) || isZeroDecimal(parentEntry.amount)
+          ? subDecimal(parentEntry.amount, elimination)
+          : addDecimal(parentEntry.amount, elimination);
       }
     }
 
-    let totalAssets = 0, totalLiabilities = 0, totalEquity = 0;
+    let totalAssets = "0", totalLiabilities = "0";
     for (const c of consolidated) {
-      if (c.amount > 0) totalAssets += c.amount;
-      else if (c.amount < 0) totalLiabilities += Math.abs(c.amount);
+      if (isPositive(c.amount)) totalAssets = addDecimal(totalAssets, c.amount);
+      else if (ltDecimal(c.amount, "0")) totalLiabilities = addDecimal(totalLiabilities, absDecimal(c.amount));
     }
-    totalEquity = totalAssets - totalLiabilities;
+    const totalEquity = subDecimal(totalAssets, totalLiabilities);
 
-    return { consolidated, totalAssets, totalLiabilities, totalEquity, subsidiaryCount: uniqueSubsidiaries.length };
+    return {
+      consolidated: consolidated.map((c) => ({ ...c, amount: Number(c.amount) })),
+      totalAssets: Number(totalAssets),
+      totalLiabilities: Number(totalLiabilities),
+      totalEquity: Number(totalEquity),
+      subsidiaryCount: uniqueSubsidiaries.length,
+    };
   }
 }
