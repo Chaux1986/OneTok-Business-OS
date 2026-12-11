@@ -17,6 +17,7 @@ Practical checks before deploying OneTok Business OS.
 - Confirm `DATABASE_URL` points to the intended database.
 - Back up the database before applying migrations in production.
 - If using an existing dev database that predates the Drizzle migration journal, reconcile carefully (`db:push` is for dev sync; fresh environments should use migrations). CI validates migrations on a fresh PostgreSQL instance.
+- **Known blocker (local verification, Dec 2026):** fresh-DB migration can fail in `0002_dizzy_deathbird.sql` when altering `asset_categories.useful_life_months` to numeric without `USING` (`column "useful_life_months" cannot be cast automatically to type numeric`). Fix/migration-baseline reconciliation is required before trusting production migrations.
 
 ## Build / verification gate
 
