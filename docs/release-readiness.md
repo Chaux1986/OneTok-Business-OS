@@ -17,7 +17,8 @@ Practical checks before deploying OneTok Business OS.
 - Confirm `DATABASE_URL` points to the intended database.
 - Back up the database before applying migrations in production.
 - If using an existing dev database that predates the Drizzle migration journal, reconcile carefully (`db:push` is for dev sync; fresh environments should use migrations). CI validates migrations on a fresh PostgreSQL instance.
-- Fresh-DB migration was verified locally after fixing `packages/db/drizzle/0002_dizzy_deathbird.sql` to use explicit `USING` casts/default handling for text-to-numeric asset columns. For pre-journal dev DBs with schema already present, reconcile migration journal state on a disposable copy before trusting `db:migrate`.
+- Fresh-DB migration was verified locally after fixing `packages/db/drizzle/0002_dizzy_deathbird.sql` to use explicit `USING` casts/default handling for text-to-numeric asset columns.
+- For pre-journal dev DBs with schema already present but an empty `drizzle.__drizzle_migrations` table, use `cd packages/db && bun run db:baseline` (dry run), then `bun run db:baseline -- --apply` on a disposable copy before trusting `db:migrate`. The baseline script only records journal rows; it does not run schema SQL.
 
 ## Build / verification gate
 

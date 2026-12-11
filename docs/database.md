@@ -64,10 +64,21 @@ cd packages/db && bun run db:push
 **Migration note (Dec 2026):** a fresh-DB migration blocker was found and fixed in
 `packages/db/drizzle/0002_dizzy_deathbird.sql` (text-to-numeric asset column
 conversions needed explicit `USING`/default handling). Fresh migration now applies
-successfully in local verification. For existing dev DBs with schema already
-present but an empty Drizzle migration journal, reconcile journal state on a
-disposable copy before trusting `db:migrate`; `db:push` remains the dev-sync
-fallback.
+successfully in local verification.
+
+For an existing dev DB where schema is already present but
+`drizzle.__drizzle_migrations` is empty, baseline the journal on a disposable
+copy first, then apply if it matches:
+
+```sh
+cd packages/db
+bun run db:baseline          # dry run
+bun run db:baseline -- --apply
+bun run db:migrate            # should report migrations already applied
+```
+
+`db:baseline` only inserts migration journal rows; it does **not** run schema
+SQL. `db:push` remains the dev-sync fallback.
 
 ## Authentication (`pg_hba.conf`)
 
