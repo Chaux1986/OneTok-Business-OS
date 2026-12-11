@@ -406,10 +406,7 @@ export class JournalEntryRepository {
 
     const client = tx ?? db;
 
-    const prefix =
-      type.slice(0, 2)
-        .toUpperCase()
-        .replace(/[^A-Z0-9]/g, "");
+    const prefix = this.numberPrefix(type);
 
     const pattern =
       sql.raw(`'^${prefix}-'`);
@@ -438,7 +435,7 @@ export class JournalEntryRepository {
               journalEntries.companyId,
               companyId,
             ),
-            eq(journalEntries.type, type),
+            sql`${journalEntries.number} LIKE ${`${prefix}-%`}`,
           ),
         );
 
@@ -451,6 +448,27 @@ export class JournalEntryRepository {
 
     return `${prefix}-${nextNum}`;
 
+  }
+
+  private numberPrefix(type: string): string {
+    const known: Record<string, string> = {
+      general: "GE",
+      manual: "MA",
+      recurring: "RC",
+      reversing: "RV",
+      adjusting: "AD",
+      closing: "CL",
+      opening: "OP",
+      billing_invoice: "BI",
+      billing_payment: "BP",
+    };
+
+    if (known[type]) return known[type];
+
+    const parts = type.split(/[^A-Za-z0-9]+/).filter(Boolean);
+    const initials = parts.map((p) => p[0] ?? "").join("").toUpperCase().slice(0, 3);
+    const fallback = (initials || type.slice(0, 2)).toUpperCase().replace(/[^A-Z0-9]/g, "");
+    return (fallback || "JE").slice(0, 3);
   }
 
 

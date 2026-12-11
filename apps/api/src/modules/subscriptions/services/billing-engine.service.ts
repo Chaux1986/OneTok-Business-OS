@@ -89,11 +89,11 @@ export class BillingEngineService {
         `Billing invoice ${number} for ${plan.name} (${period})`,
         tx,
       );
-      if (journalEntryId) {
-        await this.deps.invoices.update(invoice.id, { journalEntryId }, tx);
-      }
+      const finalInvoice = journalEntryId
+        ? ((await this.deps.invoices.update(invoice.id, { journalEntryId }, tx)) ?? { ...invoice, journalEntryId })
+        : invoice;
 
-      return { invoice, line, journalEntryId };
+      return { invoice: finalInvoice, line, journalEntryId };
     });
 
     await this.notify(companyId, actorId, "billing", "Invoice generated", `Invoice ${number} for ${plan.name} (${period})`, `/billing-invoices/${created.invoice.id}`, {
