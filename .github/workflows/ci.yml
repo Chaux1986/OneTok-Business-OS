@@ -51,6 +51,8 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://onetok:onetok_dev@localhost:5432/onetok
+      JWT_SECRET: ci-test-jwt-secret-0123456789
+      ENCRYPTION_KEY: ci-test-encryption-key-0123456789
 
     steps:
       - uses: actions/checkout@v4
