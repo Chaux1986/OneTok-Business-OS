@@ -3,6 +3,7 @@ import { api } from "../lib/api.js";
 import { PageHeaderV2 } from "../components/index.js";
 import { useParams } from "react-router-dom";
 import { toast } from "react-hot-toast";
+import { sumDecimal } from "../lib/money.js";
 
 interface JournalLine {
   id: string; accountId: string; debit: string; credit: string;
@@ -35,7 +36,7 @@ export function JournalEntryDetailPage() {
 
   const { data: entry, isLoading } = useQuery({
     queryKey: ["journal-entry", id],
-    queryFn: async () => { const { data } = await api.get(`/journal/${id}`); return data.data as JournalEntry; },
+    queryFn: async () => { const { data } = await api.get(`/journal-entries/${id}`); return data.data as JournalEntry; },
   });
 
   const { data: accounts = [] } = useQuery({
@@ -47,13 +48,13 @@ export function JournalEntryDetailPage() {
   const accountMap = new Map(accounts.map((a) => [a.id, a]));
 
   const postMutation = useMutation({
-    mutationFn: async () => api.post(`/journal/${id}/post`, {}),
+    mutationFn: async () => api.post(`/journal-entries/${id}/post`, {}),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["journal-entry", id] }); toast.success("Journal entry posted"); },
     onError: (err: Error) => toast.error(err.message),
   });
 
   const voidMutation = useMutation({
-    mutationFn: async () => api.post(`/journal/${id}/void`, { reason: "Voided from detail page" }),
+    mutationFn: async () => api.post(`/journal-entries/${id}/void`, { reason: "Voided from detail page" }),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["journal-entry", id] }); toast.success("Journal entry voided"); },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -61,9 +62,9 @@ export function JournalEntryDetailPage() {
   if (isLoading) return <div className="page-container"><div className="animate-pulse space-y-4"><div className="h-8 w-48 rounded" style={{ backgroundColor: "var(--color-surface)" }} /><div className="h-32 rounded" style={{ backgroundColor: "var(--color-surface)" }} /><div className="h-64 rounded" style={{ backgroundColor: "var(--color-surface)" }} /></div></div>;
   if (!entry) return <div className="page-container"><div className="text-center py-12"><h2 className="text-lg font-semibold" style={{ color: "var(--color-text)" }}>Journal entry not found</h2></div></div>;
 
-  const totalDebit = entry.lines.reduce((s, l) => s + Number(l.debit), 0);
-  const totalCredit = entry.lines.reduce((s, l) => s + Number(l.credit), 0);
-  const balanced = Math.abs(totalDebit - totalCredit) < 0.001;
+  const totalDebit = sumDecimal(entry.lines.map((l) => l.debit));
+  const totalCredit = sumDecimal(entry.lines.map((l) => l.credit));
+  const balanced = totalDebit === totalCredit;
 
   return (
     <div className="page-container">

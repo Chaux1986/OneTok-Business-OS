@@ -6,7 +6,7 @@ import { useMemo } from "react";
 export function EquityReportsPage() {
   const { data: rawData = {} } = useQuery({
     queryKey: ["reports", "balance-sheet"],
-    queryFn: async () => { const { data } = await api.get("/api/reports/balance-sheet"); return data.data ?? {}; },
+    queryFn: async () => { const { data } = await api.get("/reports/balance-sheet"); return data.data ?? {}; },
   });
 
   const equityItems = useMemo(() => rawData.equity ?? [], [rawData]);

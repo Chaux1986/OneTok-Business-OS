@@ -8,6 +8,7 @@ import {
 import { useState, useMemo } from "react";
 import { format } from "date-fns";
 import type { ColumnDef } from "@tanstack/react-table";
+import { sumDecimal } from "../lib/money.js";
 
 interface Invoice { id: string; total: string | number; status: string; date: string; number: string; customerId: string; }
 interface Account { code: string; balance: string | number; type: string; }
@@ -80,11 +81,11 @@ export function DashboardPage() {
   });
   const { data: recentJournal = [] } = useQuery({
     queryKey: ["journal", "recent"],
-    queryFn: async () => { const { data } = await api.get("/journal?limit=5"); return data.data ?? []; },
+    queryFn: async () => { const { data } = await api.get("/journal-entries?limit=5"); return data.data ?? []; },
   });
 
-  const totalRevenue = useMemo(() => invoices.reduce((sum: number, i: Invoice) => sum + Number(i.total || 0), 0), [invoices]);
-  const postedRevenue = useMemo(() => invoices.filter((i: Invoice) => i.status === "posted" || i.status === "paid").reduce((sum: number, i: Invoice) => sum + Number(i.total || 0), 0), [invoices]);
+  const totalRevenue = useMemo(() => Number(sumDecimal(invoices.map((i: Invoice) => i.total))), [invoices]);
+  const postedRevenue = useMemo(() => Number(sumDecimal(invoices.filter((i: Invoice) => i.status === "posted" || i.status === "paid").map((i: Invoice) => i.total))), [invoices]);
   const activeCustomers = useMemo(() => customers.filter((c: Customer) => c.isActive).length, [customers]);
   const totalStock = useMemo(() => products.reduce((sum: number, p: Product) => sum + Number(p.stock || 0), 0), [products]);
   const draftInvoices = useMemo(() => invoices.filter((i: Invoice) => i.status === "draft").length, [invoices]);

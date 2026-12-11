@@ -11,16 +11,16 @@ export function ProfitCentersPage() {
 
   const { data: rawData = [], isLoading } = useQuery({
     queryKey: ["profit-centers"],
-    queryFn: async () => { const { data } = await api.get("/api/profit-centers"); return data.data ?? []; },
+    queryFn: async () => { const { data } = await api.get("/profit-centers"); return data.data ?? []; },
   });
 
   const createMutation = useMutation({
-    mutationFn: async (body: typeof form) => { const { data } = await api.post("/api/profit-centers", body); return data.data; },
+    mutationFn: async (body: typeof form) => { const { data } = await api.post("/profit-centers", body); return data.data; },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["profit-centers"] }); setShowCreate(false); setForm({ code: "", name: "", description: "" }); },
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => api.delete(`/api/profit-centers/${id}`),
+    mutationFn: async (id: string) => api.delete(`/profit-centers/${id}`),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["profit-centers"] }); setDeleteId(null); },
   });
 

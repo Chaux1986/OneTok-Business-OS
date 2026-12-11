@@ -18,7 +18,7 @@ export function ExpenseDashboardPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard", "expense"],
     queryFn: async () => {
-      const { data } = await api.get("/api/dashboard/expense");
+      const { data } = await api.get("/dashboard/expense");
       return data.data as ExpenseData;
     },
   });

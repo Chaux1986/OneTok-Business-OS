@@ -31,9 +31,7 @@ export function ImportPage() {
       if (!file || !entity) throw new Error("No file or entity selected");
       const formData = new FormData();
       formData.append("file", file);
-      const { data } = await api.post(`/import/${entity}`, formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      const { data } = await api.post(`/import/${entity}`, formData);
       return data.data as { imported: number; errors: Array<{ row: number; message: string }> };
     },
     onSuccess: (d) => {

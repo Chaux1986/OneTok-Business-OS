@@ -24,7 +24,7 @@ function GaugeCard({ label, value, maxScore = 100 }: { label: string; value: num
 export function BusinessHealthScorePage() {
   const { data: rawData = {} } = useQuery({
     queryKey: ["dashboard", "health-score"],
-    queryFn: async () => { const { data } = await api.get("/api/dashboard/health-score"); return data.data ?? {}; },
+    queryFn: async () => { const { data } = await api.get("/dashboard/health-score"); return data.data ?? {}; },
   });
 
   const overallScore = useMemo(() => Number(rawData.overallScore ?? 0), [rawData]);

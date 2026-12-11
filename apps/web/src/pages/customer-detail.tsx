@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { PageHeaderV2, AdvancedDataTable, StatusBadge, TabbedLayout } from "../components/index.js";
 import type { ColumnDef } from "@tanstack/react-table";
+import { sumDecimal } from "../lib/money.js";
 
 interface Customer {
   id: string; code: string; name: string; email: string | null;
@@ -89,9 +90,9 @@ export function CustomerDetailPage() {
     );
   }
 
-  const totalInvoiced = invoices.reduce((sum, i) => sum + Number(i.total), 0);
-  const totalQuoted = quotes.reduce((sum, q) => sum + Number(q.total), 0);
-  const totalReceived = receipts.reduce((sum, r) => sum + Number(r.amount), 0);
+  const totalInvoiced = Number(sumDecimal(invoices.map((i) => i.total)));
+  const totalQuoted = Number(sumDecimal(quotes.map((q) => q.total)));
+  const totalReceived = Number(sumDecimal(receipts.map((r) => r.amount)));
 
   const invoiceColumns: ColumnDef<Invoice>[] = [
     { accessorKey: "number", header: "Invoice", cell: ({ row }) => <Link to={`/invoices/${row.original.id}`} className="text-sm font-mono font-medium" style={{ color: "var(--color-brand)" }}>{row.original.number}</Link> },

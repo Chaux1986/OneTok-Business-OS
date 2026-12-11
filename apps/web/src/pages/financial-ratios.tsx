@@ -16,7 +16,7 @@ function RatioCard({ label, value, suffix = "", good = true }: { label: string; 
 export function FinancialRatiosPage() {
   const { data: rawData = {} } = useQuery({
     queryKey: ["financial-ratios"],
-    queryFn: async () => { const { data } = await api.get("/api/financial-ratios"); return data.data ?? {}; },
+    queryFn: async () => { const { data } = await api.get("/financial-ratios"); return data.data ?? {}; },
   });
 
   const liquidity = useMemo(() => rawData.liquidity ?? {}, [rawData]);

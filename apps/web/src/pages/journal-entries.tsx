@@ -5,6 +5,7 @@ import { PageHeaderV2, AdvancedDataTable, StatusBadge, ModalV2, EmptyState, Conf
 import { toast } from "react-hot-toast";
 import { Link } from "react-router-dom";
 import { type ColumnDef } from "@tanstack/react-table";
+import { sumDecimal } from "../lib/money.js";
 
 interface JournalEntry {
   id: string;
@@ -158,9 +159,9 @@ export function JournalEntriesPage() {
     }));
   }
 
-  const totalDebit = form.lines.reduce((sum, l) => sum + (Number(l.debit) || 0), 0);
-  const totalCredit = form.lines.reduce((sum, l) => sum + (Number(l.credit) || 0), 0);
-  const isBalanced = Math.abs(totalDebit - totalCredit) < 0.01;
+  const totalDebit = Number(sumDecimal(form.lines.map((l) => l.debit)));
+  const totalCredit = Number(sumDecimal(form.lines.map((l) => l.credit)));
+  const isBalanced = sumDecimal(form.lines.map((l) => l.debit)) === sumDecimal(form.lines.map((l) => l.credit));
 
   const columns: ColumnDef<JournalEntry>[] = [
     { accessorKey: "number", header: "Number", cell: ({ row }) => <Link to={`/journal/${row.original.id}`} className="text-sm font-mono font-medium" style={{ color: "var(--color-brand)" }}>{row.original.number}</Link> },

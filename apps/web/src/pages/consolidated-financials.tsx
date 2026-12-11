@@ -6,7 +6,7 @@ import { useMemo } from "react";
 export function ConsolidatedFinancialsPage() {
   const { data: rawData = {} } = useQuery({
     queryKey: ["consolidated-financials"],
-    queryFn: async () => { const { data } = await api.get("/api/consolidation/report"); return data.data ?? {}; },
+    queryFn: async () => { const { data } = await api.get("/consolidation/report"); return data.data ?? {}; },
   });
 
   const consolidated = useMemo(() => rawData.consolidated ?? [], [rawData]);

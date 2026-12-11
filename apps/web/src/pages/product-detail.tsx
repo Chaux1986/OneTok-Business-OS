@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { PageHeaderV2, StatusBadge } from "../components/index.js";
+import { mulDecimal } from "../lib/money.js";
 import { toast } from "react-hot-toast";
 
 interface StockLevel {
@@ -85,7 +86,7 @@ export function ProductDetailPage() {
   }
 
   const totalStock = product.stockLevels.reduce((s, l) => s + l.quantity, 0);
-  const stockValue = totalStock * Number(product.costPrice);
+  const stockValue = mulDecimal(String(totalStock), product.costPrice);
 
   return (
     <div className="page-container">

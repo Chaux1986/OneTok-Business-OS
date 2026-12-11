@@ -35,7 +35,7 @@ function TwoFactorSection() {
 
   async function handleSetup() {
     setError("");
-    const { data } = await api.post("/2fa/setup");
+    const { data } = await api.post("/auth/2fa/setup");
     setSecret(data.data.secret);
     setOtpauth(data.data.otpauth);
     setStep("setup");
@@ -44,7 +44,7 @@ function TwoFactorSection() {
   async function handleEnable() {
     setError("");
     try {
-      await api.post("/2fa/enable", { token: totpCode });
+      await api.post("/auth/2fa/enable", { token: totpCode });
       queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
       setStep("idle");
       setTotpCode("");
@@ -60,7 +60,7 @@ function TwoFactorSection() {
   async function handleDisable() {
     setError("");
     try {
-      await api.post("/2fa/disable", { password: disablePassword });
+      await api.post("/auth/2fa/disable", { password: disablePassword });
       queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
       setStep("idle");
       setDisablePassword("");

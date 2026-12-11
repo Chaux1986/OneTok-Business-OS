@@ -25,7 +25,7 @@ export function FinancialDashboardPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard", "financial"],
     queryFn: async () => {
-      const { data } = await api.get("/api/dashboard/financial");
+      const { data } = await api.get("/dashboard/financial");
       return data.data as FinancialData;
     },
   });

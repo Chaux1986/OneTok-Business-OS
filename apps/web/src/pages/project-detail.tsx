@@ -5,6 +5,7 @@ import { PageHeaderV2, AdvancedDataTable, StatusBadge, TabbedLayout, ModalV2, Em
 import type { ColumnDef } from "@tanstack/react-table";
 import { toast } from "react-hot-toast";
 import { useState } from "react";
+import { sumDecimal, subDecimal } from "../lib/money.js";
 
 interface ProjectTask {
   id: string; name: string; description: string | null;
@@ -145,8 +146,8 @@ export function ProjectDetailPage() {
     { accessorKey: "dueDate", header: "Due", cell: ({ row }) => <span className="text-sm" style={{ color: "var(--color-text-secondary)" }}>{row.original.dueDate || "—"}</span> },
   ];
 
-  const totalExpenses = project.expenses.reduce((s, e) => s + Number(e.amount), 0);
-  const remaining = Math.max(0, Number(project.budget) - totalExpenses);
+  const totalExpenses = sumDecimal(project.expenses.map((e) => e.amount));
+  const remaining = Math.max(0, Number(subDecimal(project.budget, totalExpenses)));
 
   return (
     <div className="page-container">

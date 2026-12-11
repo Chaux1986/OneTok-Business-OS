@@ -30,7 +30,7 @@ export function SalesDashboardPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard", "sales"],
     queryFn: async () => {
-      const { data } = await api.get("/api/dashboard/sales");
+      const { data } = await api.get("/dashboard/sales");
       return data.data as SalesData;
     },
   });

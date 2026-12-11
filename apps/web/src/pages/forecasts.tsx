@@ -11,12 +11,12 @@ export function ForecastsPage() {
 
   const { data: rawData = [], isLoading } = useQuery({
     queryKey: ["forecasts"],
-    queryFn: async () => { const { data } = await api.get("/api/forecasts"); return data.data ?? []; },
+    queryFn: async () => { const { data } = await api.get("/forecasts"); return data.data ?? []; },
   });
 
   const createMutation = useMutation({
     mutationFn: async (body: typeof form) => {
-      const { data } = await api.post("/api/forecasts", body);
+      const { data } = await api.post("/forecasts", body);
       return data.data;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["forecasts"] }); setShowCreate(false); setForm({ name: "", type: "revenue", fiscalYear: "", description: "" }); },
@@ -24,14 +24,14 @@ export function ForecastsPage() {
 
   const generateMutation = useMutation({
     mutationFn: async (body: { type: string; fiscalYear: string }) => {
-      const { data } = await api.post("/api/forecasts/generate", body);
+      const { data } = await api.post("/forecasts/generate", body);
       return data.data;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["forecasts"] }); setShowGenerate(false); },
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => api.delete(`/api/forecasts/${id}`),
+    mutationFn: async (id: string) => api.delete(`/forecasts/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["forecasts"] }),
   });
 

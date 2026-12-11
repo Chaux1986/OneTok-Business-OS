@@ -21,7 +21,7 @@ export function ExecutiveDashboardPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard", "executive"],
     queryFn: async () => {
-      const { data } = await api.get("/api/dashboard/executive");
+      const { data } = await api.get("/dashboard/executive");
       return data.data as ExecutiveData;
     },
   });

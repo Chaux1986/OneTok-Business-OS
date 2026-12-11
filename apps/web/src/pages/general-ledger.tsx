@@ -17,7 +17,7 @@ export function GeneralLedgerPage() {
     queryFn: async () => {
       const params = new URLSearchParams();
       if (selectedAccount) params.set("accountId", selectedAccount);
-      const { data } = await api.get(`/api/general-ledger?${params}`);
+      const { data } = await api.get(`/general-ledger?${params}`);
       return data.data as LedgerEntry[];
     },
   });

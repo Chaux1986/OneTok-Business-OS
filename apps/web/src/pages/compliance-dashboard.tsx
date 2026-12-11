@@ -6,7 +6,7 @@ import { useMemo } from "react";
 export function ComplianceDashboardPage() {
   const { data: rawData = {} } = useQuery({
     queryKey: ["dashboard", "compliance"],
-    queryFn: async () => { const { data } = await api.get("/api/dashboard/compliance"); return data.data ?? {}; },
+    queryFn: async () => { const { data } = await api.get("/dashboard/compliance"); return data.data ?? {}; },
   });
 
   const taxStats = [

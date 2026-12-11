@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { PageHeaderV2, AdvancedDataTable, StatusBadge, TabbedLayout } from "../components/index.js";
 import type { ColumnDef } from "@tanstack/react-table";
+import { sumDecimal } from "../lib/money.js";
 
 interface Supplier {
   id: string; code: string; name: string; email: string | null;
@@ -51,7 +52,7 @@ export function SupplierDetailPage() {
     enabled: !!id,
   });
 
-  const totalPaid = payments.reduce((sum, p) => sum + Number(p.amount), 0);
+  const totalPaid = Number(sumDecimal(payments.map((p) => p.amount)));
 
   if (isLoading) {
     return (
@@ -82,8 +83,8 @@ export function SupplierDetailPage() {
     );
   }
 
-  const totalBilled = bills.reduce((sum, b) => sum + Number(b.total), 0);
-  const totalOrdered = purchaseOrders.reduce((sum, po) => sum + Number(po.total), 0);
+  const totalBilled = Number(sumDecimal(bills.map((b) => b.total)));
+  const totalOrdered = Number(sumDecimal(purchaseOrders.map((po) => po.total)));
 
   const billColumns: ColumnDef<Bill>[] = [
     { accessorKey: "number", header: "Bill", cell: ({ row }) => <Link to={`/bills/${row.original.id}`} className="text-sm font-mono font-medium" style={{ color: "var(--color-brand)" }}>{row.original.number}</Link> },

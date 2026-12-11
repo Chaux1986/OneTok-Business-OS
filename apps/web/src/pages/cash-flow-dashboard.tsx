@@ -6,7 +6,7 @@ import { useMemo } from "react";
 export function CashFlowDashboardPage() {
   const { data: rawData = {} } = useQuery({
     queryKey: ["dashboard", "cash-flow"],
-    queryFn: async () => { const { data } = await api.get("/api/dashboard/cash-flow"); return data.data ?? {}; },
+    queryFn: async () => { const { data } = await api.get("/dashboard/cash-flow"); return data.data ?? {}; },
   });
 
   const inflow = useMemo(() => Number(rawData.totalInflow ?? 0), [rawData]);

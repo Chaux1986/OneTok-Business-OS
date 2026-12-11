@@ -27,7 +27,7 @@ function SeverityBadge({ severity }: { severity: string }) {
 export function AiInsightsDashboardPage() {
   const { data: rawData = {} } = useQuery({
     queryKey: ["dashboard", "insights"],
-    queryFn: async () => { const { data } = await api.get("/api/dashboard/insights"); return data.data ?? {}; },
+    queryFn: async () => { const { data } = await api.get("/dashboard/insights"); return data.data ?? {}; },
   });
 
   const anomalies = useMemo(() => rawData.anomalies ?? [], [rawData]);

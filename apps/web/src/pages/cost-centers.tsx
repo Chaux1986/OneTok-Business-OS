@@ -11,16 +11,16 @@ export function CostCentersPage() {
 
   const { data: rawData = [], isLoading } = useQuery({
     queryKey: ["cost-centers"],
-    queryFn: async () => { const { data } = await api.get("/api/cost-centers"); return data.data ?? []; },
+    queryFn: async () => { const { data } = await api.get("/cost-centers"); return data.data ?? []; },
   });
 
   const createMutation = useMutation({
-    mutationFn: async (body: typeof form) => { const { data } = await api.post("/api/cost-centers", body); return data.data; },
+    mutationFn: async (body: typeof form) => { const { data } = await api.post("/cost-centers", body); return data.data; },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["cost-centers"] }); setShowCreate(false); setForm({ code: "", name: "", description: "" }); },
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => api.delete(`/api/cost-centers/${id}`),
+    mutationFn: async (id: string) => api.delete(`/cost-centers/${id}`),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["cost-centers"] }); setDeleteId(null); },
   });
 

@@ -6,7 +6,7 @@ import { useMemo } from "react";
 export function KpiDashboardPage() {
   const { data: rawData = {} } = useQuery({
     queryKey: ["dashboard", "kpi"],
-    queryFn: async () => { const { data } = await api.get("/api/dashboard/kpi"); return data.data ?? {}; },
+    queryFn: async () => { const { data } = await api.get("/dashboard/kpi"); return data.data ?? {}; },
   });
 
   const metrics = useMemo(() => [

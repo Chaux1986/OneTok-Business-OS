@@ -2,6 +2,7 @@ import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { PageHeaderV2, StatusBadge, EmptyState } from "../components/index.js";
+import { sumDecimal } from "../lib/money.js";
 
 interface PaySlipLine {
   id: string;
@@ -59,8 +60,8 @@ export function PaySlipDetailPage() {
 
   const earnings = slip.lines.filter((l) => l.type === "earning");
   const deductions = slip.lines.filter((l) => l.type === "deduction");
-  const earningsTotal = earnings.reduce((s, l) => s + Number(l.amount), 0);
-  const deductionsTotal = deductions.reduce((s, l) => s + Number(l.amount), 0);
+  const earningsTotal = sumDecimal(earnings.map((l) => l.amount));
+  const deductionsTotal = sumDecimal(deductions.map((l) => l.amount));
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">

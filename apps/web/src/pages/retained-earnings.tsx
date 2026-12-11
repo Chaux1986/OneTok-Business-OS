@@ -6,13 +6,13 @@ import { useMemo } from "react";
 export function RetainedEarningsPage() {
   const { data: rawData = {} } = useQuery({
     queryKey: ["reports", "retained-earnings"],
-    queryFn: async () => { const { data } = await api.get("/api/reports/profit-and-loss"); return data.data ?? {}; },
+    queryFn: async () => { const { data } = await api.get("/reports/profit-and-loss"); return data.data ?? {}; },
   });
 
   const { data: balanceData = {} } = useQuery({
     queryKey: ["reports", "balance-sheet-latest"],
     queryFn: async () => {
-      const { data } = await api.get("/api/reports/balance-sheet");
+      const { data } = await api.get("/reports/balance-sheet");
       return data.data ?? {};
     },
   });
