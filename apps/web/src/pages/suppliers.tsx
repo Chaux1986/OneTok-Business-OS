@@ -88,13 +88,32 @@ export function SuppliersPage() {
     },
   ];
 
+  const activeCount = suppliers.filter((s) => s.isActive).length;
+  const withEmailCount = suppliers.filter((s) => !!s.email).length;
+  const withPhoneCount = suppliers.filter((s) => !!s.phone).length;
+
   return (
     <div className="page-container">
       <PageHeaderV2
         title="Suppliers"
-        subtitle={`${suppliers.length} suppliers`}
+        subtitle="Manage vendor records and keep supplier details up to date."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Supplier</button>}
       />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total suppliers", value: String(suppliers.length), note: "All vendor records", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Active", value: String(activeCount), note: "Available for purchasing", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "With email", value: String(withEmailCount), note: "Contactable by email", tone: "text-blue-600 dark:text-blue-400" },
+          { label: "With phone", value: String(withPhoneCount), note: "Phone on file", tone: "text-slate-900 dark:text-slate-100" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
 
       <AdvancedDataTable
         columns={columns}
@@ -102,6 +121,10 @@ export function SuppliersPage() {
         isLoading={isLoading}
         searchable={true}
         pageSize={10}
+        exportable={true}
+        exportFilename="suppliers"
+        title="All suppliers"
+        subtitle="Search, review, and manage supplier accounts"
         emptyTitle="No suppliers yet"
         emptyDescription="Add your first supplier to get started."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Add Supplier</button>}

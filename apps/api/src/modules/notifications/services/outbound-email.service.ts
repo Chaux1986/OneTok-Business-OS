@@ -15,9 +15,9 @@ export class OutboundEmailService {
 
     await this.transport.send({
       to,
-      subject: "Reset your Wantok Ledger password",
+      subject: "Reset your OneTok Business OS password",
       text: [
-        "You requested a password reset for your Wantok Ledger account.",
+        "You requested a password reset for your OneTok Business OS account.",
         "",
         `Reset your password here: ${resetUrl}`,
         "",
@@ -34,9 +34,9 @@ export class OutboundEmailService {
 
     await this.transport.send({
       to,
-      subject: "You have been invited to Wantok Ledger",
+      subject: "You have been invited to OneTok Business OS",
       text: [
-        "You have been invited to join a Wantok Ledger company.",
+        "You have been invited to join a OneTok Business OS company.",
         "",
         `Accept your invitation here: ${inviteUrl}`,
         "",

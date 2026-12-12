@@ -161,16 +161,16 @@ export function AdvancedDataTable<T = any>({
       <div className="card overflow-hidden">
         {title && (
           <div className="px-5 py-4 border-b" style={{ borderColor: "var(--color-border)" }}>
-            <div className="h-5 w-48 rounded animate-pulse" style={{ backgroundColor: "var(--color-surface-hover)" }} />
-            {subtitle && <div className="h-4 w-32 rounded animate-pulse mt-1" style={{ backgroundColor: "var(--color-surface)" }} />}
+            <div className="h-5 w-48 rounded-lg animate-pulse" style={{ backgroundColor: "var(--color-surface-hover)" }} />
+            {subtitle && <div className="h-4 w-32 rounded-lg animate-pulse mt-2" style={{ backgroundColor: "var(--color-surface)" }} />}
           </div>
         )}
         <div className="p-5 space-y-4">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="flex gap-4">
-              <div className="h-4 flex-1 rounded animate-pulse" style={{ backgroundColor: "var(--color-surface-hover)" }} />
-              <div className="h-4 w-24 rounded animate-pulse" style={{ backgroundColor: "var(--color-surface-hover)" }} />
-              <div className="h-4 w-20 rounded animate-pulse" style={{ backgroundColor: "var(--color-surface-hover)" }} />
+            <div key={i} className="flex gap-4 items-center">
+              <div className="h-4 flex-1 rounded-md animate-pulse" style={{ backgroundColor: "var(--color-surface-hover)" }} />
+              <div className="h-4 w-24 rounded-md animate-pulse" style={{ backgroundColor: "var(--color-surface-hover)" }} />
+              <div className="h-4 w-20 rounded-md animate-pulse" style={{ backgroundColor: "var(--color-surface-hover)" }} />
             </div>
           ))}
         </div>
@@ -182,20 +182,20 @@ export function AdvancedDataTable<T = any>({
     <div className="card overflow-hidden">
       {/* Toolbar */}
       {(title || searchable || actions || exportable) && (
-        <div className="flex items-center justify-between gap-4 px-5 py-3 border-b" style={{ borderColor: "var(--color-border)" }}>
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-4 px-5 py-4 border-b flex-wrap" style={{ borderColor: "var(--color-border)", background: "linear-gradient(180deg, rgba(255,255,255,0.35), transparent)" }}>
+          <div className="flex items-center gap-3 min-w-0">
             {title && (
-              <div>
-                <h3 className="text-sm font-semibold" style={{ color: "var(--color-text)" }}>{title}</h3>
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold tracking-tight" style={{ color: "var(--color-text)" }}>{title}</h3>
                 {subtitle && <p className="text-xs mt-0.5" style={{ color: "var(--color-text-muted)" }}>{subtitle}</p>}
               </div>
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             {searchable && (
               <div className="relative">
-                <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} style={{ color: "var(--color-text-muted)" }}>
+                <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} style={{ color: "var(--color-text-muted)" }}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                 </svg>
                 <input
@@ -206,12 +206,13 @@ export function AdvancedDataTable<T = any>({
                     setPagination((prev) => ({ ...prev, pageIndex: 0 }));
                   }}
                   placeholder={searchPlaceholder}
-                  className="w-52 pl-8 pr-3 py-1.5 border rounded-lg text-xs placeholder-surface-400 focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition-all" style={{ backgroundColor: "var(--color-surface)", borderColor: "var(--color-border)", color: "var(--color-text)" }}
+                  className="w-56 sm:w-64 pl-9 pr-8 py-2 border rounded-xl text-sm outline-none transition-all"
+                  style={{ backgroundColor: "var(--color-surface)", borderColor: "var(--color-border)", color: "var(--color-text)" }}
                 />
                 {globalFilter && (
                   <button
                     onClick={() => setGlobalFilter("")}
-                    className="absolute right-2 top-1/2 -translate-y-1/2" style={{ color: "var(--color-text-muted)" }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 hover:opacity-70" style={{ color: "var(--color-text-muted)" }}
                   >
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -274,12 +275,13 @@ export function AdvancedDataTable<T = any>({
 
       {/* Selected count */}
       {enableSelection && selectedRows.length > 0 && (
-        <div className="flex items-center gap-2 px-5 py-2 bg-brand-50 border-b border-brand-100">
-          <span className="text-xs font-medium text-brand-700">{selectedRows.length} selected</span>
+        <div className="flex items-center gap-2 px-5 py-2.5 border-b" style={{ backgroundColor: "rgba(59,130,246,0.06)", borderColor: "rgba(59,130,246,0.12)" }}>
+          <span className="text-xs font-medium" style={{ color: "var(--color-accent)" }}>{selectedRows.length} selected</span>
           {onSelectionChange && (
             <button
               onClick={() => onSelectionChange(selectedRows)}
-              className="text-xs text-brand-600 hover:text-brand-800 font-medium ml-auto"
+              className="text-xs font-medium ml-auto hover:underline"
+              style={{ color: "var(--color-accent)" }}
             >
               Bulk action
             </button>
@@ -296,13 +298,13 @@ export function AdvancedDataTable<T = any>({
                 {headerGroup.headers.map((header) => (
                   <th
                     key={header.id}
-                    className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider cursor-pointer select-none transition-colors" style={{ color: "var(--color-text-muted)" }}
+                    className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.08em] cursor-pointer select-none transition-colors hover:text-slate-700 dark:hover:text-slate-200" style={{ color: "var(--color-text-muted)" }}
                     onClick={header.column.getToggleSortingHandler()}
                   >
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5">
                       {flexRender(header.column.columnDef.header, header.getContext())}
                       {header.column.getIsSorted() && (
-                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <svg className="w-3 h-3" style={{ color: "var(--color-accent)" }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                           {header.column.getIsSorted() === "asc" ? (
                             <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
                           ) : (
@@ -321,13 +323,13 @@ export function AdvancedDataTable<T = any>({
               <tr>
                 <td colSpan={columns.length} className="px-4 py-12">
                   <div className="flex flex-col items-center justify-center text-center">
-                    <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-3" style={{ backgroundColor: "var(--color-surface-hover)", color: "var(--color-text-muted)" }}>
+                    <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-3 border" style={{ backgroundColor: "var(--color-surface)", borderColor: "var(--color-border)", color: "var(--color-text-muted)" }}>
                       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
                       </svg>
                     </div>
-                    <h3 className="text-sm font-semibold mb-0.5" style={{ color: "var(--color-text)" }}>{emptyTitle}</h3>
-                    {emptyDescription && <p className="text-xs mb-4" style={{ color: "var(--color-text-muted)" }}>{emptyDescription}</p>}
+                    <h3 className="text-sm font-semibold mb-1" style={{ color: "var(--color-text)" }}>{emptyTitle}</h3>
+                    {emptyDescription && <p className="text-xs mb-4 max-w-sm" style={{ color: "var(--color-text-muted)" }}>{emptyDescription}</p>}
                     {emptyAction}
                   </div>
                 </td>
@@ -337,10 +339,11 @@ export function AdvancedDataTable<T = any>({
                   <tr
                     key={row.id}
                     onClick={() => handleRowClick(row.original)}
-                    style={{ borderColor: "var(--color-border)" }}
-                    className={`border-b transition-colors ${
-                      onRowClick ? "cursor-pointer" : ""
-                    } ${row.getIsSelected() ? "bg-brand-50/50" : ""} ${editable ? "group" : ""}`}
+                    style={{
+                      borderColor: "var(--color-border)",
+                      backgroundColor: row.getIsSelected() ? "rgba(59,130,246,0.05)" : undefined,
+                    }}
+                    className={`border-b transition-colors ${onRowClick ? "cursor-pointer" : ""} ${editable ? "group" : ""}`}
                   >
                     {row.getVisibleCells().map((cell) => {
                       const isEditing = editable && editingCell?.row === rowIdx && editingCell?.col === cell.column.id;

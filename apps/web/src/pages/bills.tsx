@@ -134,13 +134,33 @@ export function BillsPage() {
     },
   ];
 
+  const totalValue = bills.reduce((s, b) => s + Number(b.total || 0), 0);
+  const outstanding = bills.reduce((s, b) => s + Math.max(0, Number(b.total || 0) - Number(b.amountPaid || 0)), 0);
+  const draftCount = bills.filter((b) => b.status === "draft").length;
+  const overdueCount = bills.filter((b) => b.status === "overdue").length;
+
   return (
     <div className="page-container">
       <PageHeaderV2
         title="Bills"
-        subtitle={`${bills.length} bills`}
+        subtitle="Track supplier bills, approvals, and what’s still outstanding."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Bill</button>}
       />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total bills", value: `PGK ${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, note: `${bills.length} bills`, tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Outstanding", value: `PGK ${outstanding.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, note: "Awaiting payment", tone: "text-amber-600 dark:text-amber-400" },
+          { label: "Drafts", value: String(draftCount), note: "Ready to post", tone: "text-blue-600 dark:text-blue-400" },
+          { label: "Overdue", value: String(overdueCount), note: "Need attention", tone: "text-rose-600 dark:text-rose-400" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
 
       <AdvancedDataTable
         columns={columns}
@@ -148,6 +168,10 @@ export function BillsPage() {
         isLoading={isLoading}
         searchable={true}
         pageSize={10}
+        exportable={true}
+        exportFilename="bills"
+        title="All bills"
+        subtitle="Search, review, and manage supplier bills"
         emptyTitle="No bills yet"
         emptyDescription="Create your first bill to get started."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Create Bill</button>}

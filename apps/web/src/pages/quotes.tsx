@@ -111,12 +111,16 @@ export function QuotesPage() {
     },
   ];
 
+  const totalValue = quotes.reduce((s, q) => s + Number(q.total || 0), 0);
+  const draftCount = quotes.filter((q) => q.status === "draft").length;
+  const acceptedCount = quotes.filter((q) => q.status === "accepted").length;
+
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Quotes" subtitle={`${quotes.length} quotes`}
+      <PageHeaderV2 title="Quotes" subtitle="Create and track sales proposals from draft to acceptance."
         actions={
-          <button onClick={() => setShowCreate(true)} className="btn-primary text-xs gap-1.5">
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+          <button onClick={() => setShowCreate(true)} className="btn-primary">
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
             </svg>
             New Quote
@@ -124,14 +128,27 @@ export function QuotesPage() {
         }
       />
 
-      <div className="card mb-4 p-3 flex items-center gap-2">
-        <span className="text-xs font-medium" style={{ color: "var(--color-text-secondary)" }}>Status:</span>
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total quotes", value: String(quotes.length), note: "All proposals", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Draft", value: String(draftCount), note: "Awaiting action", tone: "text-blue-600 dark:text-blue-400" },
+          { label: "Accepted", value: String(acceptedCount), note: "Won proposals", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "Total value", value: `$${formatCurrency(String(totalValue))}`, note: "Quoted amount", tone: "text-slate-900 dark:text-slate-100" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="card mb-4 p-3 flex items-center gap-2 flex-wrap">
+        <span className="text-xs font-medium mr-1" style={{ color: "var(--color-text-secondary)" }}>Status</span>
         {["", "draft", "accepted", "voided"].map((s) => (
           <button key={s} onClick={() => setStatusFilter(s)}
-            className={`text-xs px-3 py-1 rounded-lg font-medium transition-colors ${
-              statusFilter === s ? "bg-brand-600 text-white" : ""
-            }`}
-            style={statusFilter !== s ? { color: "var(--color-text-secondary)", backgroundColor: "var(--color-surface)" } : {}}
+            className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-colors border ${statusFilter === s ? "bg-brand-600 text-white border-transparent" : ""}`}
+            style={statusFilter !== s ? { color: "var(--color-text-secondary)", backgroundColor: "var(--color-surface)", borderColor: "var(--color-border)" } : {}}
           >
             {s || "All"}
           </button>
@@ -144,6 +161,10 @@ export function QuotesPage() {
         isLoading={isLoading}
         searchable={true}
         pageSize={10}
+        exportable={true}
+        exportFilename="quotes"
+        title="All quotes"
+        subtitle="Search and manage sales quotes"
         onRowClick={(row) => navigate(`/quotes/${row.id}`)}
         emptyTitle="No quotes yet"
         emptyDescription="Create your first quote to start tracking sales proposals."

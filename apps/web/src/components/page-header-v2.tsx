@@ -106,18 +106,17 @@ export function PageHeaderV2({ title, subtitle, actions, breadcrumbs, className 
   }, [location.pathname, breadcrumbs]);
 
   return (
-    <div className={`mb-6 ${className}`}>
-      {/* Breadcrumbs */}
-      <nav className="flex items-center gap-1.5 mb-2 text-xs" style={{ color: "var(--color-text-muted)" }}>
+    <div className={`mb-7 ${className}`}>
+      <nav className="flex items-center gap-1.5 mb-3 text-[11px]" style={{ color: "var(--color-text-muted)" }}>
         {autoBreadcrumbs.map((crumb, i) => (
           <span key={crumb.href || i} className="flex items-center gap-1.5">
             {i > 0 && (
-              <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} style={{ color: "var(--color-text-muted)" }}>
+              <svg className="w-3 h-3 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
               </svg>
             )}
             {crumb.href && i < autoBreadcrumbs.length - 1 ? (
-              <Link to={crumb.href} className="transition-colors" style={{ color: "var(--color-text-muted)" }}>
+              <Link to={crumb.href} className="transition-colors hover:text-slate-700 dark:hover:text-slate-200" style={{ color: "var(--color-text-muted)" }}>
                 {crumb.label}
               </Link>
             ) : (
@@ -127,18 +126,17 @@ export function PageHeaderV2({ title, subtitle, actions, breadcrumbs, className 
         ))}
       </nav>
 
-      {/* Title row */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: "var(--color-text)" }}>{title}</h1>
+          <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-[-0.02em] leading-tight" style={{ color: "var(--color-text)" }}>{title}</h1>
           {subtitle && (
             typeof subtitle === "string"
-              ? <p className="text-sm mt-0.5" style={{ color: "var(--color-text-secondary)" }}>{subtitle}</p>
-              : subtitle
+              ? <p className="text-sm mt-1.5 max-w-2xl" style={{ color: "var(--color-text-secondary)" }}>{subtitle}</p>
+              : <div className="mt-1.5">{subtitle}</div>
           )}
         </div>
         {actions && (
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex items-center gap-2 flex-shrink-0 pt-1">
             {actions}
           </div>
         )}

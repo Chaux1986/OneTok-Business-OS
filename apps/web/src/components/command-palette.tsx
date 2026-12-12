@@ -131,19 +131,21 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[15vh]"
-      style={{ backgroundColor: "rgba(0,0,0,0.5)", backdropFilter: "blur(4px)" }}
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4"
+      style={{ backgroundColor: "rgba(15,23,42,0.45)", backdropFilter: "blur(8px)" }}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl rounded-2xl shadow-modal overflow-hidden animate-slide-up"
-        style={{ backgroundColor: "var(--color-card)" }}
+        className="w-full max-w-2xl rounded-2xl overflow-hidden animate-slide-up"
+        style={{ backgroundColor: "var(--color-card)", border: "1px solid var(--color-border)", boxShadow: "0 24px 60px rgba(15,23,42,0.22)" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 px-4 py-3 border-b" style={{ borderColor: "var(--color-border)" }}>
-          <svg className="w-5 h-5 flex-shrink-0" style={{ color: "var(--color-text-muted)" }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-          </svg>
+        <div className="flex items-center gap-3 px-5 py-4 border-b" style={{ borderColor: "var(--color-border)", background: "linear-gradient(180deg, rgba(248,250,252,0.9), rgba(255,255,255,0.6))" }}>
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)", color: "var(--color-text-muted)" }}>
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+          </div>
           <input
             ref={inputRef}
             type="text"
@@ -155,22 +157,18 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             style={{ color: "var(--color-text)" }}
             autoFocus
           />
-          <kbd className="px-1.5 py-0.5 text-[11px] font-mono rounded border flex-shrink-0"
-            style={{
-              color: "var(--color-text-muted)",
-              backgroundColor: "var(--color-surface-hover)",
-              borderColor: "var(--color-border)",
-            }}
+          <kbd className="px-2 py-1 text-[10px] font-mono rounded-md border flex-shrink-0"
+            style={{ color: "var(--color-text-muted)", backgroundColor: "var(--color-surface)", borderColor: "var(--color-border)" }}
           >
-            Esc
+            ESC
           </kbd>
         </div>
 
-        <div ref={listRef} className="max-h-[400px] overflow-y-auto py-2">
+        <div ref={listRef} className="max-h-[420px] overflow-y-auto py-2">
           {!hasResults && (
-            <div className="flex flex-col items-center py-10 text-center px-4">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-2"
-                style={{ backgroundColor: "var(--color-surface-hover)" }}
+            <div className="flex flex-col items-center py-12 text-center px-4">
+              <div className="w-11 h-11 rounded-2xl flex items-center justify-center mb-3 border"
+                style={{ backgroundColor: "var(--color-surface)", borderColor: "var(--color-border)" }}
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}
                   style={{ color: "var(--color-text-muted)" }}
@@ -178,7 +176,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                 </svg>
               </div>
-              <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>No results found</p>
+              <p className="text-sm font-medium" style={{ color: "var(--color-text)" }}>No results found</p>
+              <p className="text-xs mt-1" style={{ color: "var(--color-text-muted)" }}>Try a different page or action name.</p>
             </div>
           )}
 
@@ -196,24 +195,23 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   <button
                     key={item.route}
                     data-index={idx}
-                    className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-left transition-colors"
+                    className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-left transition-all"
                     style={{
                       backgroundColor: isSelected ? "var(--color-surface-hover)" : "transparent",
+                      boxShadow: isSelected ? "inset 0 0 0 1px var(--color-border)" : "none",
                     }}
                     onMouseEnter={() => setSelectedIndex(idx)}
                     onClick={() => execute("page", i)}
                   >
-                    <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
-                      style={{ backgroundColor: "var(--color-surface-hover)" }}
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 border"
+                      style={{ backgroundColor: "var(--color-surface)", borderColor: "var(--color-border)", color: "var(--color-text-secondary)" }}
                     >
-                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}
-                        style={{ color: "var(--color-text-secondary)" }}
-                      >
+                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                         <path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
                       </svg>
                     </div>
                     <span className="text-sm font-medium" style={{ color: "var(--color-text)" }}>{item.label}</span>
-                    <span className="text-xs ml-auto" style={{ color: "var(--color-text-muted)" }}>{item.route}</span>
+                    <span className="text-xs ml-auto font-mono" style={{ color: "var(--color-text-muted)" }}>{item.route}</span>
                   </button>
                 );
               })}
@@ -234,23 +232,22 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   <button
                     key={item.label}
                     data-index={idx}
-                    className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-left transition-colors"
+                    className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-left transition-all"
                     style={{
                       backgroundColor: isSelected ? "var(--color-surface-hover)" : "transparent",
+                      boxShadow: isSelected ? "inset 0 0 0 1px var(--color-border)" : "none",
                     }}
                     onMouseEnter={() => setSelectedIndex(idx)}
                     onClick={() => execute("action", i)}
                   >
-                    <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
-                      style={{ backgroundColor: "var(--color-surface-hover)" }}
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 border"
+                      style={{ backgroundColor: "var(--color-surface)", borderColor: "var(--color-border)", color: "var(--color-text-secondary)" }}
                     >
-                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}
-                        style={{ color: "var(--color-text-secondary)" }}
-                      >
+                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                       </svg>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <span className="text-sm font-medium" style={{ color: "var(--color-text)" }}>{item.label}</span>
                       <span className="text-xs ml-2" style={{ color: "var(--color-text-secondary)" }}>{item.description}</span>
                     </div>
@@ -260,17 +257,17 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             </div>
           )}
 
-          <div className="flex items-center gap-4 px-5 py-2.5 border-t mt-1" style={{ borderColor: "var(--color-border)", backgroundColor: "var(--color-surface-hover)" }}>
+          <div className="flex items-center gap-4 px-5 py-3 border-t mt-1" style={{ borderColor: "var(--color-border)", backgroundColor: "var(--color-surface)" }}>
             <div className="flex items-center gap-1.5 text-xs" style={{ color: "var(--color-text-muted)" }}>
-              <kbd className="px-1 py-0.5 text-[10px] font-mono rounded border" style={{ backgroundColor: "var(--color-card)", borderColor: "var(--color-border)" }}>↑↓</kbd>
+              <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded border" style={{ backgroundColor: "var(--color-card)", borderColor: "var(--color-border)" }}>Up/Down</kbd>
               <span>Navigate</span>
             </div>
             <div className="flex items-center gap-1.5 text-xs" style={{ color: "var(--color-text-muted)" }}>
-              <kbd className="px-1 py-0.5 text-[10px] font-mono rounded border" style={{ backgroundColor: "var(--color-card)", borderColor: "var(--color-border)" }}>↵</kbd>
+              <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded border" style={{ backgroundColor: "var(--color-card)", borderColor: "var(--color-border)" }}>Enter</kbd>
               <span>Open</span>
             </div>
-            <div className="flex items-center gap-1.5 text-xs" style={{ color: "var(--color-text-muted)" }}>
-              <kbd className="px-1 py-0.5 text-[10px] font-mono rounded border" style={{ backgroundColor: "var(--color-card)", borderColor: "var(--color-border)" }}>Esc</kbd>
+            <div className="flex items-center gap-1.5 text-xs ml-auto" style={{ color: "var(--color-text-muted)" }}>
+              <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded border" style={{ backgroundColor: "var(--color-card)", borderColor: "var(--color-border)" }}>Esc</kbd>
               <span>Close</span>
             </div>
           </div>
