@@ -184,17 +184,36 @@ export function JournalEntriesPage() {
     },
   ];
 
+  const postedCount = entries.filter((e) => e.status === "posted").length;
+  const draftCount = entries.filter((e) => e.status === "draft").length;
+  const manualCount = entries.filter((e) => e.type === "manual" || e.type === "general").length;
+
   return (
     <div className="page-container">
       <PageHeaderV2
         title="Journal Entries"
-        subtitle={`${entries.length} entries`}
+        subtitle="Record, review, and post accounting journals with confidence."
         actions={
           <button className="btn-primary" onClick={() => setShowForm(true)}>
             New Entry
           </button>
         }
       />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total entries", value: String(entries.length), note: "All journal entries", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Posted", value: String(postedCount), note: "Finalized journals", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "Drafts", value: String(draftCount), note: "Pending review/posting", tone: "text-amber-600 dark:text-amber-400" },
+          { label: "Manual/General", value: String(manualCount), note: "Manually created", tone: "text-blue-600 dark:text-blue-400" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
 
       <div className="flex gap-6">
         <div className="flex-1">
@@ -204,6 +223,10 @@ export function JournalEntriesPage() {
             isLoading={isLoading}
             searchable={true}
             pageSize={10}
+            exportable={true}
+            exportFilename="journal-entries"
+            title="All journal entries"
+            subtitle="Search and manage journal entries"
             emptyTitle="No journal entries"
             emptyDescription="Create your first journal entry to get started."
             onRowClick={(row) => setSelectedId(row.id)}

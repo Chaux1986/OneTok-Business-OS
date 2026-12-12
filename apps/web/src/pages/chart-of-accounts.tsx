@@ -175,17 +175,36 @@ export function ChartOfAccountsPage() {
     },
   ];
 
+  const activeCount = accounts.filter((a) => a.isActive).length;
+  const systemCount = accounts.filter((a) => a.isSystem).length;
+  const typeCount = new Set(accounts.map((a) => a.type)).size;
+
   return (
     <div className="page-container">
       <PageHeaderV2
         title="Chart of Accounts"
-        subtitle={`${accounts.length} accounts`}
+        subtitle="Structure your general ledger with a clean, organized account list."
         actions={
           <button className="btn-primary" onClick={() => setShowForm(true)}>
             New Account
           </button>
         }
       />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total accounts", value: String(accounts.length), note: "Ledger accounts", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Active", value: String(activeCount), note: "Available for posting", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "System accounts", value: String(systemCount), note: "Protected defaults", tone: "text-blue-600 dark:text-blue-400" },
+          { label: "Account types", value: String(typeCount), note: "In use", tone: "text-slate-900 dark:text-slate-100" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
 
       <div className="card mb-4 p-4">
         <div className="flex items-center gap-3">
@@ -211,6 +230,10 @@ export function ChartOfAccountsPage() {
         isLoading={isLoading}
         searchable={true}
         pageSize={10}
+        exportable={true}
+        exportFilename="chart-of-accounts"
+        title="All accounts"
+        subtitle="Search and manage your chart of accounts"
         emptyTitle="No accounts found"
         emptyDescription="Create your first account to get started."
         emptyAction={

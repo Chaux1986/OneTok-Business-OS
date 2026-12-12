@@ -77,26 +77,47 @@ export function BankAccountsPage() {
     setShowForm(true);
   }
 
+  const activeCount = accounts.filter((a) => a.isActive).length;
+  const totalBalance = accounts.reduce((s, a) => s + Number(a.currentBalance || 0), 0);
+  const currencies = new Set(accounts.map((a) => a.currency)).size;
+
   return (
     <div className="page-container">
       <PageHeaderV2
         title="Bank Accounts"
-        subtitle={`${accounts.length} accounts`}
+        subtitle="Monitor cash positions and manage connected bank accounts."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Account</button>}
       />
 
-      {isLoading ? (
-        <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>Loading...</p>
-      ) : (
-        <div className="card">
-          <AdvancedDataTable
-            columns={columns}
-            data={accounts}
-            searchable={true}
-            pageSize={10}
-          />
-        </div>
-      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total accounts", value: String(accounts.length), note: "All bank accounts", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Active", value: String(activeCount), note: "Available for transactions", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "Combined balance", value: `PGK ${totalBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, note: "Across listed accounts", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Currencies", value: String(currencies), note: "Currency coverage", tone: "text-blue-600 dark:text-blue-400" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
+
+      <AdvancedDataTable
+        columns={columns}
+        data={accounts}
+        isLoading={isLoading}
+        searchable={true}
+        pageSize={10}
+        exportable={true}
+        exportFilename="bank-accounts"
+        title="All bank accounts"
+        subtitle="Search and manage bank account records"
+        emptyTitle="No bank accounts yet"
+        emptyDescription="Add your first bank account to get started."
+        emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Add Account</button>}
+      />
 
       <ModalV2
         open={showForm}
