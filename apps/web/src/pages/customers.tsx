@@ -91,13 +91,32 @@ export function CustomersPage() {
     },
   ];
 
+  const activeCount = customers.filter((c) => c.isActive).length;
+  const withEmailCount = customers.filter((c) => !!c.email).length;
+  const totalCreditLimit = customers.reduce((s, c) => s + Number(c.creditLimit || 0), 0);
+
   return (
     <div className="page-container">
       <PageHeaderV2
         title="Customers"
-        subtitle={`${customers.length} customers`}
+        subtitle="Manage customer records, contact details, and account status."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Customer</button>}
       />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total customers", value: String(customers.length), note: "All customer records", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Active", value: String(activeCount), note: "Ready for transactions", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "With email", value: String(withEmailCount), note: "Contactable by email", tone: "text-blue-600 dark:text-blue-400" },
+          { label: "Credit limit", value: `PGK ${totalCreditLimit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, note: "Combined limit", tone: "text-slate-900 dark:text-slate-100" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
 
       <AdvancedDataTable
         columns={columns}
@@ -105,6 +124,10 @@ export function CustomersPage() {
         isLoading={isLoading}
         searchable={true}
         pageSize={10}
+        exportable={true}
+        exportFilename="customers"
+        title="All customers"
+        subtitle="Search, review, and manage customer accounts"
         emptyTitle="No customers yet"
         emptyDescription="Add your first customer to get started."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Add Customer</button>}
