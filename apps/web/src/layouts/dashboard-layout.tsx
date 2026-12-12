@@ -302,7 +302,7 @@ export function DashboardLayout() {
                 </div>
                 <div>
                   <span className="text-sm font-bold text-white/90 tracking-tight">ONETOK</span>
-                  <span className="text-[10px] text-[#D39A29]/60 ml-1.5 font-medium">LEDGER</span>
+                  <span className="text-[10px] text-[#D39A29]/60 ml-1.5 font-medium">BUSINESS OS</span>
                 </div>
               </div>
               {isMobile && (

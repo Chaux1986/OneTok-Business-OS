@@ -1,17 +1,17 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../contexts/auth-context.js";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { registerSchema, type RegisterForm } from "../lib/validation.js";
 import { FormField } from "../components/form-field.js";
-import { BirdOfParadise, KunduDrum, SepikBorder, DiamondEyePattern, ChevronSpear, WovenDivider, WoodGrain, TapaBorderStrip, FooterZigzag } from "../components/svg-assets.js";
-
 
 export function RegisterPage() {
   const { user, register, isLoading } = useAuth();
-
-  const form = useForm<RegisterForm>({ resolver: zodResolver(registerSchema), defaultValues: { companyName: "", email: "", firstName: "", lastName: "", password: "" } });
+  const form = useForm<RegisterForm>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: { companyName: "", email: "", firstName: "", lastName: "", password: "" },
+  });
   const [error, setError] = useState("");
 
   if (user) return <Navigate to="/" replace />;
@@ -27,243 +27,114 @@ export function RegisterPage() {
         lastName: data.lastName || undefined,
       });
     } catch (err) {
-      const apiError = err as { response?: { data?: { error?: string } } };
-      setError(apiError.response?.data?.error || "Registration failed");
+      const apiError = err as { response?: { data?: { error?: string; message?: string } } };
+      setError(apiError.response?.data?.error || apiError.response?.data?.message || "Registration failed. Please try again.");
     }
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0] flex flex-col">
-      <div className="flex-1 flex items-center justify-center p-6">
-        <div className="w-full max-w-[1500px] h-[900px] flex shadow-[0_20px_60px_rgba(0,0,0,0.12)] rounded-[28px] overflow-hidden bg-white">
-          {/* ===== LEFT PANEL (33%) ===== */}
-          <div className="w-[33%] relative bg-[#1A0E0A] flex flex-col items-center justify-center overflow-hidden">
-            <div className="absolute inset-0 opacity-[0.04]">
-              <WoodGrain className="w-full h-full" />
-            </div>
-            <div className="absolute inset-0 opacity-[0.06]">
-              <DiamondEyePattern className="w-full h-full" />
-            </div>
-            <div className="absolute top-0 left-0 w-12 h-full opacity-[0.12] overflow-hidden">
-              <svg width="100%" height="100%">
-                <defs>
-                  <pattern id="reg-left-tribal" x="0" y="0" width="48" height="48" patternUnits="userSpaceOnUse">
-                    <path d="M 24 0 L 48 24 L 24 48 L 0 24 Z" fill="none" stroke="#8B1A1A" strokeWidth="1" />
-                    <path d="M 24 8 L 40 24 L 24 40 L 8 24 Z" fill="none" stroke="#D4A934" strokeWidth="0.6" opacity="0.6" />
-                    <circle cx="24" cy="24" r="3" fill="#8B1A1A" opacity="0.5" />
-                  </pattern>
-                </defs>
-                <rect width="100%" height="100%" fill="url(#reg-left-tribal)" />
-              </svg>
-            </div>
-            <div className="absolute top-0 right-0 w-12 h-full opacity-[0.12] overflow-hidden">
-              <svg width="100%" height="100%">
-                <defs>
-                  <pattern id="reg-right-tribal" x="0" y="0" width="48" height="48" patternUnits="userSpaceOnUse">
-                    <path d="M 24 0 L 48 24 L 24 48 L 0 24 Z" fill="none" stroke="#8B1A1A" strokeWidth="1" />
-                    <path d="M 24 8 L 40 24 L 24 40 L 8 24 Z" fill="none" stroke="#D4A934" strokeWidth="0.6" opacity="0.6" />
-                    <circle cx="24" cy="24" r="3" fill="#8B1A1A" opacity="0.5" />
-                  </pattern>
-                </defs>
-                <rect width="100%" height="100%" fill="url(#reg-right-tribal)" />
-              </svg>
-            </div>
-            <div className="absolute top-0 left-0 right-0 z-10">
-              <SepikBorder className="w-full h-9" />
-            </div>
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(212,169,52,0.06)_0%,transparent_70%)]" />
-
-            <div className="relative z-10 flex flex-col items-center text-center px-8">
-              <BirdOfParadise className="w-[248px] h-[240px] drop-shadow-[0_0_50px_rgba(212,169,52,0.2)]" />
-              <div className="h-8" />
-              <h1 className="text-[56px] font-bold text-[#D4A934] tracking-[0.12em] leading-none" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>WANTOK</h1>
-              <h2 className="text-[40px] font-bold text-[#8B1A1A] tracking-[0.18em] leading-none mt-1" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>LEDGER</h2>
-              <p className="text-[15px] text-white/70 mt-5 tracking-[0.04em] font-light">Wantok Technologies Ltd</p>
-              <div className="flex items-center gap-4 my-8">
-                <div className="w-10 h-px bg-[#D4A934]/30" />
-                <WovenDivider className="w-5 h-5 text-[#D4A934]/50" />
-                <div className="w-10 h-px bg-[#D4A934]/30" />
-              </div>
-              <div className="text-[15px] leading-relaxed">
-                <p className="text-white/60">Set up your company.</p>
-                <p className="text-white/70 font-medium">Start your journey.</p>
-                <p className="text-[#D4A934] font-medium mt-1">Join us today.</p>
+    <div className="min-h-screen bg-[#F6F7FB] text-slate-900">
+      <div className="min-h-screen grid lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="hidden lg:flex flex-col justify-between bg-[#111827] text-white px-14 py-12 relative overflow-hidden">
+          <div className="absolute inset-0 opacity-40" style={{ backgroundImage: "radial-gradient(circle at 20% 20%, #3B82F6 0, transparent 35%), radial-gradient(circle at 80% 30%, #14B8A6 0, transparent 28%), radial-gradient(circle at 60% 80%, #6366F1 0, transparent 30%)" }} />
+          <div className="relative">
+            <div className="inline-flex items-center gap-3 mb-14">
+              <div className="h-10 w-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center font-bold text-sm tracking-wide">OT</div>
+              <div>
+                <p className="text-sm font-semibold tracking-wide">OneTok</p>
+                <p className="text-xs text-white/60 -mt-0.5">Business OS</p>
               </div>
             </div>
 
-            <div className="absolute bottom-0 left-0 right-0 z-10">
-              <SepikBorder className="w-full h-9 transform rotate-180" />
+            <p className="text-xs font-semibold tracking-[0.24em] uppercase text-white/55 mb-5">Set up your workspace</p>
+            <h1 className="text-5xl font-semibold leading-[1.08] max-w-[560px]">
+              Start running your business with clarity.
+            </h1>
+            <p className="mt-6 text-base text-white/70 max-w-[500px] leading-7">
+              Create your company in OneTok Business OS and bring your finance, operations, and team workflows together.
+            </p>
+
+            <div className="mt-12 grid gap-4 max-w-[460px]">
+              {[
+                ["Quick setup", "Create your company and admin account in one step."],
+                ["Built for daily work", "Invoices, bills, approvals, and reporting in one system."],
+                ["Secure by default", "Role-based access and a clean audit trail."],
+              ].map(([title, desc]) => (
+                <div key={title} className="flex gap-3">
+                  <div className="mt-1 h-5 w-5 rounded-full bg-emerald-400/15 border border-emerald-300/30 flex items-center justify-center flex-shrink-0">
+                    <svg className="h-3 w-3 text-emerald-300" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.704 5.29a1 1 0 010 1.415l-7.2 7.2a1 1 0 01-1.415 0l-3.2-3.2A1 1 0 016.303 9.29l2.493 2.492 6.493-6.492a1 1 0 011.415 0z" clipRule="evenodd" /></svg>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-white/90">{title}</p>
+                    <p className="text-sm text-white/55">{desc}</p>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 
-          {/* ===== RIGHT PANEL (67%) ===== */}
-          <div className="w-[67%] bg-[#FAF6F0] relative flex items-center justify-center overflow-hidden">
-            <div className="absolute top-0 right-0 w-72 h-56 opacity-[0.04] overflow-hidden">
-              <svg width="100%" height="100%">
-                <defs>
-                  <pattern id="reg-watermark" x="0" y="0" width="60" height="60" patternUnits="userSpaceOnUse">
-                    <path d="M30 5 L55 30 L30 55 L5 30 Z" fill="none" stroke="#8B1A1A" strokeWidth="1" />
-                    <path d="M30 14 L46 30 L30 46 L14 30 Z" fill="none" stroke="#D4A934" strokeWidth="0.6" />
-                  </pattern>
-                </defs>
-                <rect width="100%" height="100%" fill="url(#reg-watermark)" />
-              </svg>
-            </div>
+          <p className="relative text-xs text-white/35">© {new Date().getFullYear()} OneTok Business OS</p>
+        </div>
 
-            <div className="w-full max-w-[520px] px-8 relative z-10">
-              <div className="flex items-center gap-4 mb-6">
-                <div className="w-[60px] h-[60px] rounded-full bg-white flex items-center justify-center shadow-[0_4px_15px_rgba(0,0,0,0.06)] flex-shrink-0">
-                  <KunduDrum className="w-[24px] h-[44px]" />
-                </div>
+        <div className="flex items-center justify-center px-6 py-10 sm:px-10">
+          <div className="w-full max-w-[480px]">
+            <div className="lg:hidden mb-8">
+              <div className="inline-flex items-center gap-3 mb-6">
+                <div className="h-10 w-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-sm">OT</div>
                 <div>
-                  <h1 className="text-[38px] font-bold text-[#1A1A1A] tracking-tight leading-tight" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
-                    Create Your Company
-                  </h1>
-                  <p className="text-[15px] text-[#666] mt-0.5">
-                    Get started with Wantok Ledger
-                  </p>
+                  <p className="text-sm font-semibold tracking-wide text-slate-900">OneTok</p>
+                  <p className="text-xs text-slate-500 -mt-0.5">Business OS</p>
                 </div>
               </div>
+            </div>
 
-              <div className="flex items-center gap-4 mb-8">
-                <div className="flex-1 h-px bg-[#D0D0D0]/60" />
-                <WovenDivider className="w-[12px] h-[12px] text-[#D4A934]/40" />
-                <div className="flex-1 h-px bg-[#D0D0D0]/60" />
+            <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm px-7 py-8 sm:px-8">
+              <div className="mb-7">
+                <p className="text-xs font-semibold tracking-[0.18em] uppercase text-slate-500 mb-2">OneTok Business OS</p>
+                <h2 className="text-2xl font-semibold text-slate-900 tracking-tight">Create your company</h2>
+                <p className="text-sm text-slate-500 mt-2">Set up your workspace and admin account.</p>
               </div>
 
               {error && (
-                <div className="mb-5 bg-red-50 border border-red-200 text-red-700 text-sm p-3.5 rounded-[9px]">
-                  {error}
+                <div className="mb-5 flex items-start gap-3 p-3.5 bg-red-50 border border-red-100 rounded-xl">
+                  <svg className="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>
+                  <p className="text-sm text-red-700">{error}</p>
                 </div>
               )}
 
-              <form onSubmit={form.handleSubmit(onSubmit)}>
-                <FormField label="Company Name" error={form.formState.errors.companyName} className="mb-4">
-                  <div className="relative">
-                    <svg className="absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#999]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />
-                    </svg>
-                    <input
-                      type="text"
-                      {...form.register("companyName")}
-                      placeholder="Your Company Ltd"
-                      style={{ height: "50px" }}
-                      className="w-full pl-[44px] pr-4 bg-white border border-[#D0D0D0] rounded-[9px] text-[14px] text-[#1A1A1A] placeholder-[#AAA] outline-none transition-all focus:border-[#D4A934] focus:shadow-[0_0_0_3px_rgba(212,169,52,0.12)]"
-                    />
-                  </div>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+                <FormField label="Company name" error={form.formState.errors.companyName}>
+                  <input id="companyName" type="text" {...form.register("companyName")} className="block w-full px-4 py-3 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition" placeholder="Your company name" />
                 </FormField>
 
-                <FormField label="Email" error={form.formState.errors.email} className="mb-4">
-                  <div className="relative">
-                    <svg className="absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#999]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
-                    </svg>
-                    <input
-                      type="email"
-                      {...form.register("email")}
-                      placeholder="you@company.pg"
-                      style={{ height: "50px" }}
-                      className="w-full pl-[44px] pr-4 bg-white border border-[#D0D0D0] rounded-[9px] text-[14px] text-[#1A1A1A] placeholder-[#AAA] outline-none transition-all focus:border-[#D4A934] focus:shadow-[0_0_0_3px_rgba(212,169,52,0.12)]"
-                    />
-                  </div>
-                </FormField>
-
-                <div className="grid grid-cols-2 gap-4 mb-4">
-                  <FormField label="First Name" error={form.formState.errors.firstName}>
-                    <input
-                      type="text"
-                      {...form.register("firstName")}
-                      placeholder="First"
-                      style={{ height: "50px" }}
-                      className="w-full px-4 bg-white border border-[#D0D0D0] rounded-[9px] text-[14px] text-[#1A1A1A] placeholder-[#AAA] outline-none transition-all focus:border-[#D4A934] focus:shadow-[0_0_0_3px_rgba(212,169,52,0.12)]"
-                    />
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField label="First name" error={form.formState.errors.firstName}>
+                    <input id="firstName" type="text" autoComplete="given-name" {...form.register("firstName")} className="block w-full px-4 py-3 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition" placeholder="John" />
                   </FormField>
-                  <FormField label="Last Name" error={form.formState.errors.lastName}>
-                    <input
-                      type="text"
-                      {...form.register("lastName")}
-                      placeholder="Last"
-                      style={{ height: "50px" }}
-                      className="w-full px-4 bg-white border border-[#D0D0D0] rounded-[9px] text-[14px] text-[#1A1A1A] placeholder-[#AAA] outline-none transition-all focus:border-[#D4A934] focus:shadow-[0_0_0_3px_rgba(212,169,52,0.12)]"
-                    />
+                  <FormField label="Last name" error={form.formState.errors.lastName}>
+                    <input id="lastName" type="text" autoComplete="family-name" {...form.register("lastName")} className="block w-full px-4 py-3 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition" placeholder="Smith" />
                   </FormField>
                 </div>
 
-                <FormField label="Password" error={form.formState.errors.password} className="mb-5">
-                  <div className="relative">
-                    <svg className="absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#999]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
-                    </svg>
-                    <input
-                      type="password"
-                      {...form.register("password")}
-                      placeholder="Min 8 characters"
-                      style={{ height: "50px" }}
-                      className="w-full pl-[44px] pr-4 bg-white border border-[#D0D0D0] rounded-[9px] text-[14px] text-[#1A1A1A] placeholder-[#AAA] outline-none transition-all focus:border-[#D4A934] focus:shadow-[0_0_0_3px_rgba(212,169,52,0.12)]"
-                    />
-                  </div>
+                <FormField label="Email address" error={form.formState.errors.email}>
+                  <input id="email" type="email" autoComplete="email" {...form.register("email")} className="block w-full px-4 py-3 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition" placeholder="you@company.com" />
                 </FormField>
 
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  style={{ height: "50px" }}
-                  className="w-full bg-[#2E7D32] text-white rounded-[9px] font-semibold text-[15px] hover:bg-[#256A28] active:bg-[#1B5E20] transition-colors disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm"
-                >
-                  {isLoading ? (
-                    <span className="flex items-center gap-2">
-                      <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                      </svg>
-                      Creating account...
-                    </span>
-                  ) : "Create account"}
+                <FormField label="Password" error={form.formState.errors.password}>
+                  <input id="password" type="password" autoComplete="new-password" {...form.register("password")} className="block w-full px-4 py-3 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition" placeholder="Min 8 characters" />
+                </FormField>
+
+                <button type="submit" disabled={isLoading} className="w-full px-4 py-3 rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition">
+                  {isLoading ? "Creating account..." : "Create account"}
                 </button>
               </form>
 
-              <div className="flex items-center gap-4 my-5">
-                <div className="flex-1 h-px bg-[#D0D0D0]/60" />
-                <span className="text-[13px] text-[#999] font-medium">or</span>
-                <div className="flex-1 h-px bg-[#D0D0D0]/60" />
-              </div>
-
-              <p className="text-[14px] text-center text-[#666]">
-                Already have an account?{" "}
-                <Link to="/login" className="text-[#2E7D32] hover:text-[#256A28] font-semibold transition-colors">
-                  Sign in
-                </Link>
+              <p className="mt-6 text-center text-sm text-slate-500">
+                Already have an account? <Link to="/login" className="font-medium text-slate-900 hover:underline">Sign in</Link>
               </p>
             </div>
-          </div>
-        </div>
-      </div>
 
-      {/* ===== FOOTER ===== */}
-      <div className="bg-[#1A0E0A] relative overflow-hidden" style={{ height: "70px" }}>
-        <div className="absolute top-0 left-0 right-0 z-10">
-          <TapaBorderStrip className="w-full h-6" />
-        </div>
-        <div className="absolute inset-0 opacity-[0.06]">
-          <ChevronSpear className="w-full h-full" />
-        </div>
-        <div className="absolute inset-0 opacity-[0.05]">
-          <FooterZigzag className="w-full h-full" />
-        </div>
-        <div className="absolute inset-0 opacity-[0.04]">
-          <DiamondEyePattern className="w-full h-full" />
-        </div>
-        <div className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 z-20">
-          <div className="flex items-center gap-3 bg-[#1B3D2F] px-5 py-2 rounded-[6px] shadow-[0_4px_15px_rgba(0,0,0,0.3)]">
-            <KunduDrum className="w-[18px] h-[32px]" />
-            <div>
-              <p className="text-[14px] font-semibold text-[#D4A934] leading-tight tracking-[0.02em]">
-                Strongim Bisnis. Strongim Kantri.
-              </p>
-              <p className="text-[11px] text-white/70 leading-tight mt-0.5">
-                Stronger Business. Stronger Country.
-              </p>
-            </div>
+            <p className="mt-6 text-center text-xs text-slate-400">By creating an account, you agree to your organization's usage terms.</p>
           </div>
         </div>
       </div>

@@ -82,7 +82,7 @@ const envSchema = z.object({
   SMTP_FROM: z
     .string()
     .optional()
-    .default("Wantok Ledger <no-reply@wantokledger.com>"),
+    .default("OneTok Business OS <no-reply@onetok.com>"),
 
 
   // In-process subscription renewal scheduler. Runs due renewals on an
