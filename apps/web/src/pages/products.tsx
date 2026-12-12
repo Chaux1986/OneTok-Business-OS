@@ -87,26 +87,47 @@ export function ProductsPage() {
     },
   ];
 
+  const activeCount = products.filter((p) => p.isActive).length;
+  const inventoryCount = products.filter((p) => p.type === "inventory").length;
+  const avgSell = products.length ? products.reduce((s, p) => s + Number(p.sellPrice || 0), 0) / products.length : 0;
+
   return (
     <div className="page-container">
       <PageHeaderV2
         title="Products"
-        subtitle={`${products.length} products`}
+        subtitle="Manage your catalog, pricing, and stock-ready items."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Product</button>}
       />
 
-      {isLoading ? (
-        <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>Loading...</p>
-      ) : (
-        <div className="card">
-          <AdvancedDataTable
-            columns={columns}
-            data={products}
-            searchable={true}
-            pageSize={10}
-          />
-        </div>
-      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total products", value: String(products.length), note: "Catalog items", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Active", value: String(activeCount), note: "Available for use", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "Inventory items", value: String(inventoryCount), note: "Stock-tracked products", tone: "text-blue-600 dark:text-blue-400" },
+          { label: "Avg. sell price", value: fmt(String(avgSell)), note: "Across all products", tone: "text-slate-900 dark:text-slate-100" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
+
+      <AdvancedDataTable
+        columns={columns}
+        data={products}
+        isLoading={isLoading}
+        searchable={true}
+        pageSize={10}
+        exportable={true}
+        exportFilename="products"
+        title="All products"
+        subtitle="Search and manage your product catalog"
+        emptyTitle="No products yet"
+        emptyDescription="Add your first product to get started."
+        emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Add Product</button>}
+      />
 
       <ModalV2
         open={showForm}
