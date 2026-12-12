@@ -129,6 +129,11 @@ transitions, runs, approvals, condition evaluation, and execution behavior.
 See [docs/release-readiness.md](docs/release-readiness.md) for the pre-deploy
 config, migration, verification, smoke, and operations checklist.
 
+## Deploy Runbook
+
+See [docs/deploy-runbook.md](docs/deploy-runbook.md) for a Docker Compose
+deploy/migration/backup/smoke/rollback runbook.
+
 ## Status
 
 Under active development.
