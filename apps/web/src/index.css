@@ -4,21 +4,21 @@
 
 @layer base {
   :root {
-    --color-bg: #F7F2EB;
-    --color-bg-alt: #FAF6F0;
+    --color-bg: #F6F7FB;
+    --color-bg-alt: #F1F4F9;
     --color-surface: #ffffff;
-    --color-surface-hover: #f9fafb;
-    --color-border: #e5e7eb;
-    --color-border-light: #f3f4f6;
-    --color-text: #111827;
-    --color-text-secondary: #6b7280;
-    --color-text-muted: #9ca3af;
-    --color-sidebar: #24130A;
-    --color-sidebar-text: rgba(255,255,255,0.7);
-    --color-sidebar-text-muted: rgba(255,255,255,0.3);
-    --color-sidebar-hover: rgba(255,255,255,0.05);
-    --color-sidebar-active: rgba(211,154,41,0.15);
-    --color-topbar: #ffffff;
+    --color-surface-hover: #F8FAFC;
+    --color-border: #E5E7EB;
+    --color-border-light: #EEF2F7;
+    --color-text: #0F172A;
+    --color-text-secondary: #475569;
+    --color-text-muted: #64748B;
+    --color-sidebar: #111827;
+    --color-sidebar-text: rgba(255,255,255,0.78);
+    --color-sidebar-text-muted: rgba(255,255,255,0.38);
+    --color-sidebar-hover: rgba(255,255,255,0.06);
+    --color-sidebar-active: rgba(59,130,246,0.16);
+    --color-topbar: rgba(255,255,255,0.92);
     --color-card: #ffffff;
   }
 
@@ -78,12 +78,12 @@
 
 @layer components {
   .page-container {
-    @apply max-w-7xl mx-auto px-6 py-8;
+    @apply max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8;
     background-color: var(--color-bg);
   }
 
   .card {
-    @apply rounded-xl border shadow-card;
+    @apply rounded-2xl border shadow-card;
     background-color: var(--color-card);
     border-color: var(--color-border);
   }

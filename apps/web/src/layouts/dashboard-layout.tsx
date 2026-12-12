@@ -291,18 +291,19 @@ export function DashboardLayout() {
         }`}
       >
         {/* Logo */}
-        <div className={`flex items-center h-14 border-b border-white/5 flex-shrink-0 ${collapsed ? "justify-center px-2" : "px-4"}`}>
+        <div className={`flex items-center h-16 border-b border-white/5 flex-shrink-0 ${collapsed ? "justify-center px-2" : "px-4"}`}>
           {!collapsed || isMobile ? (
             <div className="flex items-center justify-between w-full">
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-[#D39A29]/20 border border-[#D39A29]/30 flex items-center justify-center">
-                  <svg className="w-4 h-4 text-[#D39A29]" viewBox="0 0 20 20" fill="currentColor">
-                    <path d="M10 2 L18 10 L10 18 L2 10 Z" />
-                  </svg>
+                <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-400/20 flex items-center justify-center">
+                  <span className="text-[11px] font-bold text-blue-200 tracking-wide">OT</span>
                 </div>
                 <div>
-                  <span className="text-sm font-bold text-white/90 tracking-tight">ONETOK</span>
-                  <span className="text-[10px] text-[#D39A29]/60 ml-1.5 font-medium">BUSINESS OS</span>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-sm font-semibold text-white tracking-tight">OneTok</span>
+                    <span className="text-[10px] text-white/45 font-medium tracking-[0.14em] uppercase">Business OS</span>
+                  </div>
+                  <p className="text-[10px] text-white/35 mt-0.5">Workspace</p>
                 </div>
               </div>
               {isMobile && (
@@ -314,10 +315,8 @@ export function DashboardLayout() {
               )}
             </div>
           ) : (
-            <div className="w-7 h-7 rounded-lg bg-[#D39A29]/20 border border-[#D39A29]/30 flex items-center justify-center">
-              <svg className="w-4 h-4 text-[#D39A29]" viewBox="0 0 20 20" fill="currentColor">
-                <path d="M10 2 L18 10 L10 18 L2 10 Z" />
-              </svg>
+            <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-400/20 flex items-center justify-center">
+              <span className="text-[11px] font-bold text-blue-200 tracking-wide">OT</span>
             </div>
           )}
         </div>
@@ -335,7 +334,7 @@ export function DashboardLayout() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search... (Ctrl+K)"
-                className="w-full pl-8 pr-3 py-1.5 bg-white/5 text-sm text-white/70 rounded-lg border border-white/10 focus:ring-2 focus:ring-[#D39A29]/30 focus:border-[#D39A29]/40 outline-none placeholder-white/20 transition-all"
+                className="w-full pl-8 pr-3 py-1.5 bg-white/5 text-sm text-white/70 rounded-lg border border-white/10 focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400/40 outline-none placeholder-white/20 transition-all"
               />
             </div>
           </div>
@@ -358,7 +357,7 @@ export function DashboardLayout() {
                               title={item.label}
                               className={`flex items-center justify-center w-10 h-9 rounded-lg mb-0.5 transition-all duration-200 ${
                                 isActive
-                                  ? "bg-[#D39A29]/15 text-[#D39A29] shadow-sm"
+                                  ? "bg-blue-500/15 text-blue-300 shadow-sm"
                                   : "text-white/30 hover:bg-white/5 hover:text-white/60"
                               }`}
                             >
@@ -397,12 +396,12 @@ export function DashboardLayout() {
                           to={item.to}
                           className={`group relative flex items-center gap-2.5 px-2.5 py-[7px] rounded-lg mb-px text-[13px] transition-all duration-200 ${
                             isActive
-                              ? "bg-[#D39A29]/15 text-[#D39A29] font-medium"
+                              ? "bg-blue-500/15 text-blue-300 font-medium"
                               : "text-white/50 hover:bg-white/5 hover:text-white/80"
                           }`}
                         >
                           {isActive && (
-                            <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-4 rounded-full bg-[#D39A29]" />
+                            <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-4 rounded-full bg-blue-400" />
                           )}
                           <NavIcon d={item.iconPath} />
                           <span>{item.label}</span>
@@ -422,7 +421,7 @@ export function DashboardLayout() {
             <div className="flex items-center gap-3 px-3 py-3">
               <button
                 onClick={() => setShowUserMenu(!showUserMenu)}
-                className="w-8 h-8 rounded-full bg-[#D39A29]/20 border border-[#D39A29]/30 flex items-center justify-center text-xs font-bold text-[#D39A29] flex-shrink-0 hover:bg-[#D39A29]/30 transition-colors"
+                className="w-8 h-8 rounded-full bg-blue-500/15 border border-blue-400/20 flex items-center justify-center text-xs font-bold text-blue-300 flex-shrink-0 hover:bg-blue-400/30 transition-colors"
               >
                 {user?.email?.charAt(0).toUpperCase() || "U"}
               </button>
@@ -456,7 +455,7 @@ export function DashboardLayout() {
               <button
                 onClick={logout}
                 title="Sign out"
-                className="flex items-center justify-center w-7 h-7 rounded-lg text-white/20 hover:text-[#D39A29]/60 hover:bg-white/5 transition-colors"
+                className="flex items-center justify-center w-7 h-7 rounded-lg text-white/20 hover:text-blue-300/60 hover:bg-white/5 transition-colors"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
@@ -468,12 +467,13 @@ export function DashboardLayout() {
       </aside>
 
       {/* Top bar */}
-      <div className={`fixed top-0 right-0 h-14 flex items-center justify-between px-4 sm:px-6 z-20 transition-all duration-300 ${
+      <div className={`fixed top-0 right-0 h-16 flex items-center justify-between px-4 sm:px-6 z-20 transition-all duration-300 ${
         isMobile ? "left-0" : collapsed ? "left-[60px]" : "left-[240px]"
       }`} style={{
         backgroundColor: "var(--color-topbar)",
         borderBottom: "1px solid var(--color-border)",
-        boxShadow: scrolled ? "0 1px 3px rgba(0,0,0,0.05)" : "none",
+        backdropFilter: "blur(10px)",
+        boxShadow: scrolled ? "0 6px 20px rgba(15,23,42,0.05)" : "none",
       }}>
         <div className="flex items-center gap-3">
           {isMobile && (
