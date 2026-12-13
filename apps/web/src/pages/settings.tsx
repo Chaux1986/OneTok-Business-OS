@@ -341,7 +341,7 @@ export function SettingsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Settings" subtitle="Manage your account settings" />
+      <PageHeaderV2 title="Settings" subtitle="Manage your profile, security, and active sessions." />
 
       <div className="space-y-8">
         <div className="card p-6">

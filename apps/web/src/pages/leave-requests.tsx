@@ -122,13 +122,32 @@ export function LeaveRequestsPage() {
     setShowForm(true);
   }
 
+  const pendingCount = requests.filter((r) => r.status === "pending").length;
+  const approvedCount = requests.filter((r) => r.status === "approved").length;
+  const totalDays = requests.reduce((s, r) => s + Number(r.days || 0), 0);
+
   return (
     <div className="page-container">
       <PageHeaderV2
         title="Leave Requests"
-        subtitle={`${requests.length} requests`}
+        subtitle="Review leave requests and keep approvals moving."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>Add Leave Request</button>}
       />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total requests", value: String(requests.length), note: "All leave requests", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Pending", value: String(pendingCount), note: "Awaiting decision", tone: "text-amber-600 dark:text-amber-400" },
+          { label: "Approved", value: String(approvedCount), note: "Approved leave", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "Total days", value: String(totalDays), note: "Days requested", tone: "text-blue-600 dark:text-blue-400" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
 
       <AdvancedDataTable
         columns={columns}
@@ -136,6 +155,10 @@ export function LeaveRequestsPage() {
         isLoading={isLoading}
         searchable={true}
         pageSize={10}
+        exportable={true}
+        exportFilename="leave-requests"
+        title="All leave requests"
+        subtitle="Search, review, and action leave requests"
         emptyTitle="No leave requests yet"
         emptyDescription="Add your first leave request to get started."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Add Leave Request</button>}
