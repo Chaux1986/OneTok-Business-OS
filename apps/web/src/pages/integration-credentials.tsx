@@ -60,10 +60,15 @@ export function IntegrationCredentialsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Integration Credentials" subtitle={`${credentials.length} credentials`}
+      <PageHeaderV2 title="Integration Credentials" subtitle="Manage credentials for connected integrations."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Credential</button>}
       />
-      <AdvancedDataTable columns={columns} data={credentials} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="integration-credentials"
+        title="All credentials"
+        subtitle="Search, sort, and export credentials"
+        columns={columns} data={credentials} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No credentials" emptyDescription="Store secrets used by your integrations."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Credential</button>}
       />

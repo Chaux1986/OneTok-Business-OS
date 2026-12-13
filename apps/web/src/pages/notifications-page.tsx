@@ -47,7 +47,7 @@ export function NotificationsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Notifications" subtitle={`${notifications.length} notifications`}
+      <PageHeaderV2 title="Notifications" subtitle="Review system notifications and updates."
         actions={
           notifications.length > 0 && (
             <button onClick={() => markAllRead.mutate()} className="btn-secondary text-sm">Mark All Read</button>

@@ -106,13 +106,15 @@ export function TaxReturnsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2
-        title="Tax Returns (GST)"
-        subtitle={`${returns.length} returns`}
+      <PageHeaderV2 title="Tax Returns (GST)" subtitle="Create, review, and manage returns."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Return</button>}
       />
 
       <AdvancedDataTable
+        exportable={true}
+        exportFilename="tax-returns"
+        title="All returns"
+        subtitle="Search, sort, and export returns"
         columns={columns}
         data={returns}
         isLoading={isLoading}

@@ -83,10 +83,15 @@ export function SalesTargetsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Sales Targets" subtitle={`${targets.length} targets`}
+      <PageHeaderV2 title="Sales Targets" subtitle="Set and track sales targets by period."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Target</button>}
       />
-      <AdvancedDataTable columns={columns} data={targets} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="sales-targets"
+        title="All targets"
+        subtitle="Search, sort, and export targets"
+        columns={columns} data={targets} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No sales targets" emptyDescription="Create your first sales target to get started."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Create Target</button>}
       />

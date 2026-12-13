@@ -69,10 +69,15 @@ export function ProjectRisksPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Project Risks" subtitle={`${risks.length} risks`}
+      <PageHeaderV2 title="Project Risks" subtitle="Track project risks, severity, and mitigation."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Risk</button>}
       />
-      <AdvancedDataTable columns={columns} data={risks} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="project-risks"
+        title="All risks"
+        subtitle="Search, sort, and export risks"
+        columns={columns} data={risks} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No risks" emptyDescription="Register and track project risks."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Risk</button>}
       />

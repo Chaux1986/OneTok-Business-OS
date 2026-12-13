@@ -61,10 +61,15 @@ export function DocumentVersionsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Document Versions" subtitle={`${versions.length} versions`}
+      <PageHeaderV2 title="Document Versions" subtitle="Review version history for workspace documents."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Version</button>}
       />
-      <AdvancedDataTable columns={columns} data={versions} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="document-versions"
+        title="All versions"
+        subtitle="Search, sort, and export versions"
+        columns={columns} data={versions} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No versions" emptyDescription="Track history of your documents."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Version</button>}
       />

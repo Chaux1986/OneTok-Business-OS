@@ -52,10 +52,15 @@ export function TrainingPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Training Courses" subtitle={`${courses.length} courses`}
+      <PageHeaderV2 title="Training Courses" subtitle="Manage training courses and employee completion."
         actions={<button className="btn-primary" onClick={() => { setForm({ title: "", description: "", provider: "", duration: "", cost: "0", category: "", isMandatory: false }); setShowForm(true); }}>New Course</button>}
       />
-      <AdvancedDataTable columns={columns} data={courses} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="training"
+        title="All courses"
+        subtitle="Search, sort, and export courses"
+        columns={columns} data={courses} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No training courses" emptyDescription="Create training and development courses."
         emptyAction={<button className="btn-primary" onClick={() => { setForm({ title: "", description: "", provider: "", duration: "", cost: "0", category: "", isMandatory: false }); setShowForm(true); }}>Create Course</button>}
       />

@@ -54,10 +54,15 @@ export function AnnualReturnsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Annual Returns" subtitle={`${returns.length} returns`}
+      <PageHeaderV2 title="Annual Returns" subtitle="Prepare and manage annual return filings."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Return</button>}
       />
-      <AdvancedDataTable columns={columns} data={returns} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="annual-returns"
+        title="All returns"
+        subtitle="Search, sort, and export returns"
+        columns={columns} data={returns} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No annual returns" emptyDescription="File annual tax returns with IRC."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Create Return</button>}
       />

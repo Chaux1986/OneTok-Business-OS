@@ -54,10 +54,15 @@ export function AssetDisposalsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Asset Disposals" subtitle={`${disposals.length} disposals`}
+      <PageHeaderV2 title="Asset Disposals" subtitle="Track asset disposals and proceeds."
         actions={<button className="btn-primary" onClick={() => { setForm({ assetId: "", disposalDate: new Date().toISOString().split("T")[0], disposalMethod: "sold", proceeds: "0", reason: "", notes: "" }); setShowForm(true); }}>New Disposal</button>}
       />
-      <AdvancedDataTable columns={columns} data={disposals} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="asset-disposals"
+        title="All disposals"
+        subtitle="Search, sort, and export disposals"
+        columns={columns} data={disposals} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No disposals" emptyDescription="Record asset disposals."
         emptyAction={<button className="btn-primary" onClick={() => { setForm({ assetId: "", disposalDate: new Date().toISOString().split("T")[0], disposalMethod: "sold", proceeds: "0", reason: "", notes: "" }); setShowForm(true); }}>Record Disposal</button>}
       />

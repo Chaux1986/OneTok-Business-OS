@@ -61,10 +61,15 @@ export function IntegrationLogsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Integration Logs" subtitle={`${logs.length} logs`}
+      <PageHeaderV2 title="Integration Logs" subtitle="Inspect integration activity and troubleshoot failures."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Log</button>}
       />
-      <AdvancedDataTable columns={columns} data={logs} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="integration-logs"
+        title="All logs"
+        subtitle="Search, sort, and export logs"
+        columns={columns} data={logs} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No logs" emptyDescription="Track runs of your integrations."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Log</button>}
       />

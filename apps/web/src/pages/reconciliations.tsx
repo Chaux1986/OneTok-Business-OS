@@ -62,9 +62,7 @@ export function ReconciliationsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2
-        title="Bank Reconciliations"
-        subtitle={`${reconciliations.length} reconciliations`}
+      <PageHeaderV2 title="Bank Reconciliations" subtitle="Create, review, and manage reconciliations."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Reconciliation</button>}
       />
 
@@ -73,6 +71,10 @@ export function ReconciliationsPage() {
       ) : (
         <div className="card">
           <AdvancedDataTable
+            exportable={true}
+            exportFilename="reconciliations"
+            title="All reconciliations"
+            subtitle="Search, sort, and export reconciliations"
             columns={columns}
             data={reconciliations}
             searchable={true}

@@ -60,10 +60,15 @@ export function DocumentSharesPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Document Shares" subtitle={`${shares.length} shares`}
+      <PageHeaderV2 title="Document Shares" subtitle="Manage document sharing and access."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Share</button>}
       />
-      <AdvancedDataTable columns={columns} data={shares} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="document-shares"
+        title="All shares"
+        subtitle="Search, sort, and export shares"
+        columns={columns} data={shares} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No shares" emptyDescription="Share documents with your team."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Share</button>}
       />

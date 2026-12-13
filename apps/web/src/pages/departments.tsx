@@ -94,10 +94,15 @@ export function DepartmentsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Departments" subtitle={`${departments.length} departments`}
+      <PageHeaderV2 title="Departments" subtitle="Manage departments and reporting structure."
         actions={<button className="btn-primary" onClick={() => { setEditId(null); resetForm(); setShowForm(true); }}>Add Department</button>} />
 
-      <AdvancedDataTable columns={columns} data={departments} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="departments"
+        title="All departments"
+        subtitle="Search, sort, and export departments"
+        columns={columns} data={departments} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No departments yet" emptyDescription="Departments help organize your company structure."
         emptyAction={<button className="btn-primary" onClick={() => { setEditId(null); resetForm(); setShowForm(true); }}>Add Department</button>} />
 

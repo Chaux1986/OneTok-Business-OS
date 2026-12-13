@@ -60,10 +60,15 @@ export function SystemSettingsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="System Settings" subtitle={`${settings.length} settings`}
+      <PageHeaderV2 title="System Settings" subtitle="Configure system-wide settings for the workspace."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Setting</button>}
       />
-      <AdvancedDataTable columns={columns} data={settings} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="system-settings"
+        title="All settings"
+        subtitle="Search, sort, and export settings"
+        columns={columns} data={settings} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No settings" emptyDescription="Configure system-wide preferences and constants."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Setting</button>}
       />

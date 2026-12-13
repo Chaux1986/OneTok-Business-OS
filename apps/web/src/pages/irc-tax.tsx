@@ -52,10 +52,15 @@ export function IrcTaxPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="IRC Tax" subtitle={`${records.length} records`}
+      <PageHeaderV2 title="IRC Tax" subtitle="Maintain IRC tax records and rate calculations."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Record</button>}
       />
-      <AdvancedDataTable columns={columns} data={records} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="irc-tax"
+        title="All IRC tax records"
+        subtitle="Search, sort, and export IRC tax records"
+        columns={columns} data={records} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No IRC records" emptyDescription="Create salary withholding tax (SWT) records."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Create Record</button>}
       />

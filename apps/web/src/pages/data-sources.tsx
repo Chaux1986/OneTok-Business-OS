@@ -60,10 +60,15 @@ export function DataSourcesPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Data Sources" subtitle={`${sources.length} sources`}
+      <PageHeaderV2 title="Data Sources" subtitle="Connect and manage data sources for reporting."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Source</button>}
       />
-      <AdvancedDataTable columns={columns} data={sources} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="data-sources"
+        title="All sources"
+        subtitle="Search, sort, and export sources"
+        columns={columns} data={sources} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No sources" emptyDescription="Connect databases and external services for analytics."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Source</button>}
       />

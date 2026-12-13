@@ -91,9 +91,7 @@ export function ProjectsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2
-        title="Projects"
-        subtitle={`${projects.length} projects`}
+      <PageHeaderV2 title="Projects" subtitle="Create, review, and manage projects."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Project</button>}
       />
 
@@ -102,6 +100,10 @@ export function ProjectsPage() {
       ) : (
         <div className="card">
           <AdvancedDataTable
+            exportable={true}
+            exportFilename="projects"
+            title="All projects"
+            subtitle="Search, sort, and export projects"
             columns={columns}
             data={projects}
             searchable={true}

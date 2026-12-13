@@ -79,9 +79,7 @@ export function LeadsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2
-        title="Leads"
-        subtitle={`${leads.length} leads`}
+      <PageHeaderV2 title="Leads" subtitle="Create, review, and manage leads."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Lead</button>}
       />
 
@@ -90,6 +88,10 @@ export function LeadsPage() {
       ) : (
         <div className="card">
           <AdvancedDataTable
+            exportable={true}
+            exportFilename="leads"
+            title="All leads"
+            subtitle="Search, sort, and export leads"
             columns={columns}
             data={leads}
             searchable={true}

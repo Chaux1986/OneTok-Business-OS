@@ -81,10 +81,15 @@ export function SalesPerformancePage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Sales Performance" subtitle={`${records.length} records`}
+      <PageHeaderV2 title="Sales Performance" subtitle="Review sales performance and progress against targets."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Record</button>}
       />
-      <AdvancedDataTable columns={columns} data={records} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="sales-performance"
+        title="All sales performance records"
+        subtitle="Search, sort, and export sales performance records"
+        columns={columns} data={records} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No performance records" emptyDescription="Track sales performance by creating records."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Create Record</button>}
       />

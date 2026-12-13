@@ -51,10 +51,14 @@ export function PeriodsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Accounting Periods" subtitle={`${periods.length} periods`}
+      <PageHeaderV2 title="Accounting Periods" subtitle="Manage accounting periods and monitor close status."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Period</button>} />
 
       <AdvancedDataTable
+        exportable={true}
+        exportFilename="periods"
+        title="All periods"
+        subtitle="Search, sort, and export periods"
         columns={columns}
         data={periods}
         isLoading={isLoading}

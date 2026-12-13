@@ -60,10 +60,15 @@ export function QueriesPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Queries" subtitle={`${queries.length} queries`}
+      <PageHeaderV2 title="Queries" subtitle="Save and manage reusable data queries."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Query</button>}
       />
-      <AdvancedDataTable columns={columns} data={queries} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="queries"
+        title="All queries"
+        subtitle="Search, sort, and export queries"
+        columns={columns} data={queries} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No queries" emptyDescription="Save and reuse queries across data sources."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Query</button>}
       />

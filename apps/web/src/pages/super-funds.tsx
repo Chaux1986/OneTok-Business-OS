@@ -52,10 +52,15 @@ export function SuperFundsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Super Funds" subtitle={`${funds.length} funds`}
+      <PageHeaderV2 title="Super Funds" subtitle="Manage superannuation funds and contributions."
         actions={<button className="btn-primary" onClick={() => { setForm({ name: "", fundNumber: "", employerNumber: "", contactEmail: "", isActive: true }); setShowForm(true); }}>New Super Fund</button>}
       />
-      <AdvancedDataTable columns={columns} data={funds} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="super-funds"
+        title="All funds"
+        subtitle="Search, sort, and export funds"
+        columns={columns} data={funds} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No super funds" emptyDescription="Add superannuation fund providers."
         emptyAction={<button className="btn-primary" onClick={() => { setForm({ name: "", fundNumber: "", employerNumber: "", contactEmail: "", isActive: true }); setShowForm(true); }}>Create Fund</button>}
       />

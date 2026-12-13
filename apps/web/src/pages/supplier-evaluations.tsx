@@ -62,10 +62,15 @@ export function SupplierEvaluationsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Supplier Evaluations" subtitle={`${evaluations.length} evaluations`}
+      <PageHeaderV2 title="Supplier Evaluations" subtitle="Create, review, and manage evaluations."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Evaluation</button>}
       />
-      <AdvancedDataTable columns={columns} data={evaluations} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="supplier-evaluations"
+        title="All evaluations"
+        subtitle="Search, sort, and export evaluations"
+        columns={columns} data={evaluations} isLoading={isLoading} searchable={true} pageSize={10}
         onRowClick={(row) => navigate(`/supplier-evaluations/${row.id}`)}
         emptyTitle="No evaluations" emptyDescription="Evaluate your suppliers to track performance."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Create Evaluation</button>}

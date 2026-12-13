@@ -67,10 +67,15 @@ export function DocumentsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Documents" subtitle={`${documents.length} documents`}
+      <PageHeaderV2 title="Documents" subtitle="Store, organise, and share workspace documents."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Document</button>}
       />
-      <AdvancedDataTable columns={columns} data={documents} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="documents"
+        title="All documents"
+        subtitle="Search, sort, and export documents"
+        columns={columns} data={documents} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No documents" emptyDescription="Manage and organize your documents."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Document</button>}
       />

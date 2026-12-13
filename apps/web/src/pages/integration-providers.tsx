@@ -60,10 +60,15 @@ export function IntegrationProvidersPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Integration Providers" subtitle={`${providers.length} providers`}
+      <PageHeaderV2 title="Integration Providers" subtitle="Manage available integration providers."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Provider</button>}
       />
-      <AdvancedDataTable columns={columns} data={providers} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="integration-providers"
+        title="All providers"
+        subtitle="Search, sort, and export providers"
+        columns={columns} data={providers} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No providers" emptyDescription="Add external systems your business integrates with."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Provider</button>}
       />

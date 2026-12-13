@@ -59,10 +59,15 @@ export function SmsMessagesPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="SMS Messages" subtitle={`${messages.length} messages`}
+      <PageHeaderV2 title="SMS Messages" subtitle="Review SMS messages sent from the workspace."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New SMS</button>}
       />
-      <AdvancedDataTable columns={columns} data={messages} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="sms-messages"
+        title="All messages"
+        subtitle="Search, sort, and export messages"
+        columns={columns} data={messages} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No SMS messages" emptyDescription="Send and track text message communications."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create SMS</button>}
       />

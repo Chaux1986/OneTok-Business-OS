@@ -53,10 +53,15 @@ export function JobPostingsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Job Postings" subtitle={`${postings.length} postings`}
+      <PageHeaderV2 title="Job Postings" subtitle="Manage open roles and job postings."
         actions={<button className="btn-primary" onClick={() => { setForm({ title: "", department: "", location: "", employmentType: "full_time", description: "", requirements: "", salaryRange: "", closingDate: "" }); setShowForm(true); }}>New Job Posting</button>}
       />
-      <AdvancedDataTable columns={columns} data={postings} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="job-postings"
+        title="All postings"
+        subtitle="Search, sort, and export postings"
+        columns={columns} data={postings} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No job postings" emptyDescription="Create job postings to start recruiting."
         emptyAction={<button className="btn-primary" onClick={() => { setForm({ title: "", department: "", location: "", employmentType: "full_time", description: "", requirements: "", salaryRange: "", closingDate: "" }); setShowForm(true); }}>Create Posting</button>}
       />

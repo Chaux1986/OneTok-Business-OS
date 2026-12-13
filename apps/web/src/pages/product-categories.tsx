@@ -67,10 +67,14 @@ export function ProductCategoriesPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Product Categories" subtitle={`${categories.length} categories`}
+      <PageHeaderV2 title="Product Categories" subtitle="Organise products into sales categories."
         actions={<button className="btn-primary" onClick={() => { setEditingId(null); setForm({ name: "", description: "" }); setShowForm(true); }}>New Category</button>} />
 
       <AdvancedDataTable
+        exportable={true}
+        exportFilename="product-categories"
+        title="All categories"
+        subtitle="Search, sort, and export categories"
         columns={columns}
         data={categories}
         isLoading={isLoading}

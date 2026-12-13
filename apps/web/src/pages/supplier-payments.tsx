@@ -65,10 +65,14 @@ export function SupplierPaymentsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Supplier Payments" subtitle={`${payments.length} payments`}
+      <PageHeaderV2 title="Supplier Payments" subtitle="Track payments made to suppliers."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>Record Payment</button>} />
 
       <AdvancedDataTable
+        exportable={true}
+        exportFilename="supplier-payments"
+        title="All payments"
+        subtitle="Search, sort, and export payments"
         columns={columns}
         data={payments}
         isLoading={isLoading}

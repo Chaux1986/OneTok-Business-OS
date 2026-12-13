@@ -47,10 +47,15 @@ export function WithholdingTaxPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Withholding Tax" subtitle={`${records.length} records`}
+      <PageHeaderV2 title="Withholding Tax" subtitle="Manage withholding tax records and thresholds."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New WHT</button>}
       />
-      <AdvancedDataTable columns={columns} data={records} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="withholding-tax"
+        title="All withholding tax records"
+        subtitle="Search, sort, and export withholding tax records"
+        columns={columns} data={records} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No WHT records" emptyDescription="Record withholding tax on supplier payments."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Create Record</button>}
       />

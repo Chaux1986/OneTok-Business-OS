@@ -74,10 +74,15 @@ export function PromotionsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Promotions" subtitle={`${promotions.length} promotions`}
+      <PageHeaderV2 title="Promotions" subtitle="Manage promotional campaigns and offers."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Promotion</button>}
       />
-      <AdvancedDataTable columns={columns} data={promotions} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="promotions"
+        title="All promotions"
+        subtitle="Search, sort, and export promotions"
+        columns={columns} data={promotions} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No promotions" emptyDescription="Create your first promotion to get started."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Create Promotion</button>}
       />

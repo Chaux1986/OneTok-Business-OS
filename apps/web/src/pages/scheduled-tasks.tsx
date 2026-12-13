@@ -62,10 +62,15 @@ export function ScheduledTasksPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Scheduled Tasks" subtitle={`${tasks.length} tasks`}
+      <PageHeaderV2 title="Scheduled Tasks" subtitle="Manage recurring scheduled tasks and jobs."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Task</button>}
       />
-      <AdvancedDataTable columns={columns} data={tasks} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="scheduled-tasks"
+        title="All tasks"
+        subtitle="Search, sort, and export tasks"
+        columns={columns} data={tasks} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No tasks" emptyDescription="Schedule recurring jobs and automations."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Task</button>}
       />

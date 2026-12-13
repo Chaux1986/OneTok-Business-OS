@@ -75,10 +75,15 @@ export function ProjectMilestonesPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Project Milestones" subtitle={`${milestones.length} milestones`}
+      <PageHeaderV2 title="Project Milestones" subtitle="Track project milestones and delivery."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Milestone</button>}
       />
-      <AdvancedDataTable columns={columns} data={milestones} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="project-milestones"
+        title="All milestones"
+        subtitle="Search, sort, and export milestones"
+        columns={columns} data={milestones} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No milestones" emptyDescription="Track key project milestones."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Milestone</button>}
       />

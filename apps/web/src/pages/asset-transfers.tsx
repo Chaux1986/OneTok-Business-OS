@@ -51,10 +51,15 @@ export function AssetTransfersPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Asset Transfers" subtitle={`${transfers.length} transfers`}
+      <PageHeaderV2 title="Asset Transfers" subtitle="Record transfers of assets between locations."
         actions={<button className="btn-primary" onClick={() => { setForm({ assetId: "", toLocation: "", fromLocation: "", toDepartment: "", fromDepartment: "", transferDate: new Date().toISOString().split("T")[0], reason: "", authorizedBy: "", notes: "" }); setShowForm(true); }}>New Transfer</button>}
       />
-      <AdvancedDataTable columns={columns} data={transfers} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="asset-transfers"
+        title="All transfers"
+        subtitle="Search, sort, and export transfers"
+        columns={columns} data={transfers} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No transfers" emptyDescription="Record asset location transfers."
         emptyAction={<button className="btn-primary" onClick={() => { setForm({ assetId: "", toLocation: "", fromLocation: "", toDepartment: "", fromDepartment: "", transferDate: new Date().toISOString().split("T")[0], reason: "", authorizedBy: "", notes: "" }); setShowForm(true); }}>Record Transfer</button>}
       />

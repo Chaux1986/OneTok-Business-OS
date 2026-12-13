@@ -67,10 +67,15 @@ export function InteractionsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Interactions" subtitle={`${interactions.length} interactions`}
+      <PageHeaderV2 title="Interactions" subtitle="Review customer interactions and touchpoints."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Interaction</button>}
       />
-      <AdvancedDataTable columns={columns} data={interactions} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="interactions"
+        title="All interactions"
+        subtitle="Search, sort, and export interactions"
+        columns={columns} data={interactions} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No interactions" emptyDescription="Log calls, emails, and meetings with your accounts."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Interaction</button>}
       />

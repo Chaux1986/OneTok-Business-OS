@@ -61,10 +61,15 @@ export function MaintenanceLogsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Maintenance Logs" subtitle={`${logs.length} logs`}
+      <PageHeaderV2 title="Maintenance Logs" subtitle="Create, review, and manage logs."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Log</button>}
       />
-      <AdvancedDataTable columns={columns} data={logs} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="maintenance-logs"
+        title="All logs"
+        subtitle="Search, sort, and export logs"
+        columns={columns} data={logs} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No logs" emptyDescription="Track system maintenance and downtime events."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Log</button>}
       />

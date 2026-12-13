@@ -61,10 +61,15 @@ export function WorkflowStepsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Workflow Steps" subtitle={`${steps.length} steps`}
+      <PageHeaderV2 title="Workflow Steps" subtitle="Configure the steps in each workflow."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Step</button>}
       />
-      <AdvancedDataTable columns={columns} data={steps} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="workflow-steps"
+        title="All steps"
+        subtitle="Search, sort, and export steps"
+        columns={columns} data={steps} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No steps" emptyDescription="Define the steps in your workflows."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Step</button>}
       />

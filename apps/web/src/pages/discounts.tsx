@@ -85,10 +85,15 @@ export function DiscountsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Discount Rules" subtitle={`${discounts.length} rules`}
+      <PageHeaderV2 title="Discount Rules" subtitle="Manage discount rules applied to sales."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Discount Rule</button>}
       />
-      <AdvancedDataTable columns={columns} data={discounts} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="discounts"
+        title="All rules"
+        subtitle="Search, sort, and export rules"
+        columns={columns} data={discounts} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No discount rules" emptyDescription="Create your first discount rule to get started."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Create Discount Rule</button>}
       />

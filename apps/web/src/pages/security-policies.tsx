@@ -61,10 +61,15 @@ export function SecurityPoliciesPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Security Policies" subtitle={`${policies.length} policies`}
+      <PageHeaderV2 title="Security Policies" subtitle="Maintain security policies and enforcement rules."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Policy</button>}
       />
-      <AdvancedDataTable columns={columns} data={policies} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="security-policies"
+        title="All policies"
+        subtitle="Search, sort, and export policies"
+        columns={columns} data={policies} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No policies" emptyDescription="Define and manage security policies."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Policy</button>}
       />

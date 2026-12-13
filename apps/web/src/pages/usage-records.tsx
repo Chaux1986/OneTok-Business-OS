@@ -61,10 +61,15 @@ export function UsageRecordsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Usage Records" subtitle={`${records.length} records`}
+      <PageHeaderV2 title="Usage Records" subtitle="Track subscription usage recorded against billing."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Record</button>}
       />
-      <AdvancedDataTable columns={columns} data={records} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="usage-records"
+        title="All usage records"
+        subtitle="Search, sort, and export usage records"
+        columns={columns} data={records} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No usage records" emptyDescription="Track metered usage against subscriptions."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Record</button>}
       />

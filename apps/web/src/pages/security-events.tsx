@@ -61,10 +61,15 @@ export function SecurityEventsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Security Events" subtitle={`${events.length} events`}
+      <PageHeaderV2 title="Security Events" subtitle="Review security events and investigate anomalies."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Event</button>}
       />
-      <AdvancedDataTable columns={columns} data={events} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="security-events"
+        title="All events"
+        subtitle="Search, sort, and export events"
+        columns={columns} data={events} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No security events" emptyDescription="Monitor and record security-related events."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Event</button>}
       />

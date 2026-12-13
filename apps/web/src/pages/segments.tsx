@@ -60,10 +60,15 @@ export function SegmentsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Segments" subtitle={`${segments.length} segments`}
+      <PageHeaderV2 title="Segments" subtitle="Manage customer segments for targeting."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Segment</button>}
       />
-      <AdvancedDataTable columns={columns} data={segments} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="segments"
+        title="All segments"
+        subtitle="Search, sort, and export segments"
+        columns={columns} data={segments} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No segments" emptyDescription="Group accounts and contacts for targeted outreach."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Segment</button>}
       />

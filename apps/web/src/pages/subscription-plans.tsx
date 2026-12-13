@@ -62,10 +62,15 @@ export function SubscriptionPlansPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Subscription Plans" subtitle={`${plans.length} plans`}
+      <PageHeaderV2 title="Subscription Plans" subtitle="Manage subscription plans and pricing."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Plan</button>}
       />
-      <AdvancedDataTable columns={columns} data={plans} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="subscription-plans"
+        title="All plans"
+        subtitle="Search, sort, and export plans"
+        columns={columns} data={plans} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No plans" emptyDescription="Define plans your customers subscribe to."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Plan</button>}
       />

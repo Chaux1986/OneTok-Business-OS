@@ -68,10 +68,15 @@ export function ProjectAssignmentsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Project Assignments" subtitle={`${assignments.length} assignments`}
+      <PageHeaderV2 title="Project Assignments" subtitle="Manage project team assignments."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Assignment</button>}
       />
-      <AdvancedDataTable columns={columns} data={assignments} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="project-assignments"
+        title="All assignments"
+        subtitle="Search, sort, and export assignments"
+        columns={columns} data={assignments} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No assignments" emptyDescription="Assign team members to projects."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Assignment</button>}
       />

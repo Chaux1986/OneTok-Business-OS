@@ -60,10 +60,15 @@ export function LoginSessionsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Login Sessions" subtitle={`${sessions.length} sessions`}
+      <PageHeaderV2 title="Login Sessions" subtitle="Review active and historical login sessions."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Session</button>}
       />
-      <AdvancedDataTable columns={columns} data={sessions} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="login-sessions"
+        title="All sessions"
+        subtitle="Search, sort, and export sessions"
+        columns={columns} data={sessions} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No login sessions" emptyDescription="Track user login sessions and activity."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Session</button>}
       />

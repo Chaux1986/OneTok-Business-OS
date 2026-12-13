@@ -111,13 +111,15 @@ export function SalesOrdersPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2
-        title="Sales Orders"
-        subtitle={`${orders.length} orders`}
+      <PageHeaderV2 title="Sales Orders" subtitle="Create, review, and manage orders."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Sales Order</button>}
       />
 
       <AdvancedDataTable
+        exportable={true}
+        exportFilename="sales-orders"
+        title="All orders"
+        subtitle="Search, sort, and export orders"
         columns={columns}
         data={orders}
         isLoading={isLoading}

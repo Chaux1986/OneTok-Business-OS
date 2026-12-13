@@ -71,9 +71,7 @@ export function ExchangeRatesPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2
-        title="Exchange Rates"
-        subtitle={`${rates.length} rate pairs`}
+      <PageHeaderV2 title="Exchange Rates" subtitle="Create, review, and manage rate pairs."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>Add Rate</button>}
       />
 
@@ -110,6 +108,10 @@ export function ExchangeRatesPage() {
       ) : (
         <div className="card">
           <AdvancedDataTable
+            exportable={true}
+            exportFilename="exchange-rates"
+            title="All rate pairs"
+            subtitle="Search, sort, and export rate pairs"
             columns={columns}
             data={rates}
             searchable={false}

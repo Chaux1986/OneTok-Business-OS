@@ -74,10 +74,15 @@ export function ApiKeysPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="API Keys" subtitle={`${keys.length} keys`}
+      <PageHeaderV2 title="API Keys" subtitle="Issue and manage API keys for integrations."
         actions={<button className="btn-primary" onClick={() => { setForm({ name: "", expiresAt: "" }); setShowForm(true); }}>Create API Key</button>} />
 
-      <AdvancedDataTable columns={columns} data={keys} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="api-keys"
+        title="All API keys"
+        subtitle="Search, sort, and export API keys"
+        columns={columns} data={keys} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No API keys yet" emptyDescription="Create API keys for programmatic access."
         emptyAction={<button className="btn-primary" onClick={() => { setForm({ name: "", expiresAt: "" }); setShowForm(true); }}>Create API Key</button>} />
 

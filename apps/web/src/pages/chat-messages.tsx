@@ -60,10 +60,15 @@ export function ChatMessagesPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Chat Messages" subtitle={`${messages.length} messages`}
+      <PageHeaderV2 title="Chat Messages" subtitle="Review team chat conversations and messages."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Message</button>}
       />
-      <AdvancedDataTable columns={columns} data={messages} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="chat-messages"
+        title="All messages"
+        subtitle="Search, sort, and export messages"
+        columns={columns} data={messages} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No chat messages" emptyDescription="Track messages across your communication channels."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Message</button>}
       />

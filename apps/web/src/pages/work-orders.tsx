@@ -84,9 +84,7 @@ export function WorkOrdersPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2
-        title="Work Orders"
-        subtitle={`${orders.length} work orders`}
+      <PageHeaderV2 title="Work Orders" subtitle="Create, review, and manage work orders."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Work Order</button>}
       />
 
@@ -95,6 +93,10 @@ export function WorkOrdersPage() {
       ) : (
         <div className="card">
           <AdvancedDataTable
+            exportable={true}
+            exportFilename="work-orders"
+            title="All work orders"
+            subtitle="Search, sort, and export work orders"
             columns={columns}
             data={orders}
             searchable={true}

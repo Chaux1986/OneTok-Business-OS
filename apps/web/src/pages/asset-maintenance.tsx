@@ -51,10 +51,15 @@ export function AssetMaintenancePage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Asset Maintenance" subtitle={`${records.length} records`}
+      <PageHeaderV2 title="Asset Maintenance" subtitle="Track scheduled and completed asset maintenance."
         actions={<button className="btn-primary" onClick={() => { setForm({ assetId: "", maintenanceDate: new Date().toISOString().split("T")[0], maintenanceType: "repair", description: "", cost: "0", provider: "", notes: "", nextMaintenanceDate: "" }); setShowForm(true); }}>New Record</button>}
       />
-      <AdvancedDataTable columns={columns} data={records} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="asset-maintenance"
+        title="All asset maintenance records"
+        subtitle="Search, sort, and export asset maintenance records"
+        columns={columns} data={records} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No maintenance records" emptyDescription="Track asset maintenance and servicing."
         emptyAction={<button className="btn-primary" onClick={() => { setForm({ assetId: "", maintenanceDate: new Date().toISOString().split("T")[0], maintenanceType: "repair", description: "", cost: "0", provider: "", notes: "", nextMaintenanceDate: "" }); setShowForm(true); }}>Create Record</button>}
       />

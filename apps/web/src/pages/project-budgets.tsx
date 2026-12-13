@@ -70,10 +70,15 @@ export function ProjectBudgetsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Project Budgets" subtitle={`${budgets.length} budgets`}
+      <PageHeaderV2 title="Project Budgets" subtitle="Track project budgets and spend."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Budget</button>}
       />
-      <AdvancedDataTable columns={columns} data={budgets} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="project-budgets"
+        title="All budgets"
+        subtitle="Search, sort, and export budgets"
+        columns={columns} data={budgets} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No budgets" emptyDescription="Plan and track project budgets."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Budget</button>}
       />

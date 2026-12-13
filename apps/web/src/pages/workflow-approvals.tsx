@@ -62,10 +62,15 @@ export function WorkflowApprovalsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Workflow Approvals" subtitle={`${approvals.length} approvals`}
+      <PageHeaderV2 title="Workflow Approvals" subtitle="Review and action workflow approvals."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Approval</button>}
       />
-      <AdvancedDataTable columns={columns} data={approvals} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="workflow-approvals"
+        title="All approvals"
+        subtitle="Search, sort, and export approvals"
+        columns={columns} data={approvals} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No approvals" emptyDescription="Track and manage workflow approvals."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Approval</button>}
       />

@@ -61,10 +61,15 @@ export function SecurityIncidentsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Security Incidents" subtitle={`${incidents.length} incidents`}
+      <PageHeaderV2 title="Security Incidents" subtitle="Track security incidents and resolution progress."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Incident</button>}
       />
-      <AdvancedDataTable columns={columns} data={incidents} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="security-incidents"
+        title="All incidents"
+        subtitle="Search, sort, and export incidents"
+        columns={columns} data={incidents} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No security incidents" emptyDescription="Manage and track security incidents."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Incident</button>}
       />
