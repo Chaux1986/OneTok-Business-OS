@@ -79,26 +79,47 @@ export function EmployeesPage() {
     },
   ];
 
+  const activeCount = employees.filter((e) => e.isActive).length;
+  const fullTimeCount = employees.filter((e) => e.employmentType === "full_time").length;
+  const departments = new Set(employees.map((e) => e.department).filter(Boolean)).size;
+
   return (
     <div className="page-container">
       <PageHeaderV2
         title="Employees"
-        subtitle={`${employees.length} employees`}
+        subtitle="Manage your team, roles, and payroll-ready employee records."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Employee</button>}
       />
 
-      {isLoading ? (
-        <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>Loading...</p>
-      ) : (
-        <div className="card">
-          <AdvancedDataTable
-            columns={columns}
-            data={employees}
-            searchable={true}
-            pageSize={10}
-          />
-        </div>
-      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total employees", value: String(employees.length), note: "All staff records", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Active", value: String(activeCount), note: "Currently active", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "Full-time", value: String(fullTimeCount), note: "Full-time staff", tone: "text-blue-600 dark:text-blue-400" },
+          { label: "Departments", value: String(departments), note: "Teams represented", tone: "text-slate-900 dark:text-slate-100" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
+
+      <AdvancedDataTable
+        columns={columns}
+        data={employees}
+        isLoading={isLoading}
+        searchable={true}
+        pageSize={10}
+        exportable={true}
+        exportFilename="employees"
+        title="All employees"
+        subtitle="Search and manage employee records"
+        emptyTitle="No employees yet"
+        emptyDescription="Add your first employee to get started."
+        emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Add Employee</button>}
+      />
 
       <ModalV2
         open={showForm}

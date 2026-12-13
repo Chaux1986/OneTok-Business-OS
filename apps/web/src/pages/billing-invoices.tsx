@@ -60,12 +60,38 @@ export function BillingInvoicesPage() {
     )},
   ];
 
+  const money = (n: number) => `PGK ${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const totalBilled = invoices.reduce((s, i) => s + Number(i.amount || 0), 0);
+  const paidTotal = invoices.filter((i) => i.status === "paid").reduce((s, i) => s + Number(i.amount || 0), 0);
+  const outstandingTotal = invoices.filter((i) => i.status !== "paid").reduce((s, i) => s + Number(i.amount || 0), 0);
+  const overdueCount = invoices.filter((i) => i.status === "overdue").length;
+
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Billing Invoices" subtitle={`${invoices.length} invoices`}
+      <PageHeaderV2 title="Billing Invoices" subtitle="Track subscription billing, payments, and overdue balances."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Invoice</button>}
       />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total billed", value: money(totalBilled), note: `${invoices.length} invoices`, tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Collected", value: money(paidTotal), note: "Paid invoices", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "Outstanding", value: money(outstandingTotal), note: "Awaiting payment", tone: "text-amber-600 dark:text-amber-400" },
+          { label: "Overdue", value: String(overdueCount), note: "Past due invoices", tone: "text-rose-600 dark:text-rose-400" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
+
       <AdvancedDataTable columns={columns} data={invoices} isLoading={isLoading} searchable={true} pageSize={10}
+        exportable={true}
+        exportFilename="billing-invoices"
+        title="All billing invoices"
+        subtitle="Search and manage subscription invoices"
         emptyTitle="No invoices" emptyDescription="Generate and track subscription invoices."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Invoice</button>}
       />

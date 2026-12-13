@@ -109,13 +109,33 @@ export function PurchaseOrdersPage() {
     },
   ];
 
+  const totalValue = orders.reduce((s, o) => s + Number(o.total || 0), 0);
+  const draftCount = orders.filter((o) => o.status === "draft").length;
+  const approvedCount = orders.filter((o) => ["approved", "sent", "received"].includes(o.status)).length;
+  const pendingCount = orders.filter((o) => !["received", "cancelled", "voided"].includes(o.status)).length;
+
   return (
     <div className="page-container">
       <PageHeaderV2
         title="Purchase Orders"
-        subtitle={`${orders.length} orders`}
+        subtitle="Create and track supplier orders from draft to receipt."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Purchase Order</button>}
       />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total orders", value: String(orders.length), note: "All purchase orders", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Open orders", value: String(pendingCount), note: "Not yet closed", tone: "text-blue-600 dark:text-blue-400" },
+          { label: "Drafts", value: String(draftCount), note: "Need review", tone: "text-amber-600 dark:text-amber-400" },
+          { label: "Total value", value: `PGK ${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, note: `${approvedCount} approved/sent/received`, tone: "text-slate-900 dark:text-slate-100" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
 
       <AdvancedDataTable
         columns={columns}
@@ -123,6 +143,10 @@ export function PurchaseOrdersPage() {
         isLoading={isLoading}
         searchable={true}
         pageSize={10}
+        exportable={true}
+        exportFilename="purchase-orders"
+        title="All purchase orders"
+        subtitle="Search and manage supplier purchase orders"
         onRowClick={(row) => navigate(`/purchase-orders/${row.id}`)}
         emptyTitle="No purchase orders yet"
         emptyDescription="Purchase orders will appear here once created."

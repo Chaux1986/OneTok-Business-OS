@@ -55,10 +55,30 @@ export function BudgetsPage() {
     },
   ];
 
+  const money = (n: number) => `PGK ${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const totalBudgeted = budgets.reduce((s, b) => s + Number(b.totalLines || 0), 0);
+  const activeCount = budgets.filter((b) => b.status === "active").length;
+  const draftCount = budgets.filter((b) => b.status === "draft").length;
+
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Budgets" subtitle={`${budgets.length} budgets`}
+      <PageHeaderV2 title="Budgets" subtitle="Plan spending and track budget allocations by fiscal year."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Budget</button>} />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total budgeted", value: money(totalBudgeted), note: "Across all budgets", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Budgets", value: String(budgets.length), note: "All budgets", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Active", value: String(activeCount), note: "In use", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "Drafts", value: String(draftCount), note: "Not yet active", tone: "text-amber-600 dark:text-amber-400" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
 
       <AdvancedDataTable
         columns={columns}
@@ -66,6 +86,10 @@ export function BudgetsPage() {
         isLoading={isLoading}
         searchable={true}
         pageSize={15}
+        exportable={true}
+        exportFilename="budgets"
+        title="All budgets"
+        subtitle="Search and open budgets"
         onRowClick={(row) => navigate(`/budgets/${row.id}`)}
         emptyTitle="No budgets yet"
         emptyDescription="Budgets will appear here once created."

@@ -70,12 +70,36 @@ export function PurchaseRequestsPage() {
     )},
   ];
 
+  const pendingCount = requests.filter((r) => r.status === "pending").length;
+  const approvedCount = requests.filter((r) => r.status === "approved").length;
+  const highPriorityCount = requests.filter((r) => r.priority === "high" || r.priority === "urgent").length;
+
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Purchase Requests" subtitle={`${requests.length} requests`}
+      <PageHeaderV2 title="Purchase Requests" subtitle="Capture internal purchase needs and route them for approval."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Request</button>}
       />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total requests", value: String(requests.length), note: "All requests", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Pending", value: String(pendingCount), note: "Awaiting approval", tone: "text-amber-600 dark:text-amber-400" },
+          { label: "Approved", value: String(approvedCount), note: "Ready to order", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "High priority", value: String(highPriorityCount), note: "Needs attention", tone: "text-rose-600 dark:text-rose-400" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
+
       <AdvancedDataTable columns={columns} data={requests} isLoading={isLoading} searchable={true} pageSize={10}
+        exportable={true}
+        exportFilename="purchase-requests"
+        title="All purchase requests"
+        subtitle="Search and manage internal purchase requests"
         onRowClick={(row) => navigate(`/purchase-requests/${row.id}`)}
         emptyTitle="No purchase requests" emptyDescription="Create your first purchase request."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Create Request</button>}

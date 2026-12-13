@@ -106,27 +106,49 @@ export function PayRunsPage() {
     },
   ];
 
+  const totalNet = payRuns.reduce((s, r) => s + Number(r.totalNet || 0), 0);
+  const draftCount = payRuns.filter((r) => r.status === "draft").length;
+  const approvedCount = payRuns.filter((r) => r.status === "approved").length;
+  const processedCount = payRuns.filter((r) => r.status === "processed" || r.status === "paid").length;
+
   return (
     <div className="page-container">
       <PageHeaderV2
         title="Pay Runs"
-        subtitle={`${payRuns.length} pay runs`}
+        subtitle="Prepare, approve, and process payroll runs with clear totals."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Pay Run</button>}
       />
 
-      {isLoading ? (
-        <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>Loading...</p>
-      ) : (
-        <div className="card">
-          <AdvancedDataTable
-            columns={columns}
-            data={payRuns}
-            searchable={true}
-            pageSize={10}
-            onRowClick={(row) => navigate(`/pay-runs/${row.id}`)}
-          />
-        </div>
-      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total pay runs", value: String(payRuns.length), note: "All payroll periods", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Draft / Approved", value: `${draftCount} / ${approvedCount}`, note: "Needs action", tone: "text-amber-600 dark:text-amber-400" },
+          { label: "Processed", value: String(processedCount), note: "Completed runs", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "Total net pay", value: fmt(String(totalNet)), note: "Across listed runs", tone: "text-slate-900 dark:text-slate-100" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
+
+      <AdvancedDataTable
+        columns={columns}
+        data={payRuns}
+        isLoading={isLoading}
+        searchable={true}
+        pageSize={10}
+        exportable={true}
+        exportFilename="pay-runs"
+        title="All pay runs"
+        subtitle="Search and manage payroll runs"
+        onRowClick={(row) => navigate(`/pay-runs/${row.id}`)}
+        emptyTitle="No pay runs yet"
+        emptyDescription="Create your first pay run to start processing payroll."
+        emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Create Pay Run</button>}
+      />
 
       <ModalV2
         open={showForm}

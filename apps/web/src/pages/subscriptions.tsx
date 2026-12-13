@@ -59,12 +59,36 @@ export function SubscriptionsPage() {
     )},
   ];
 
+  const activeCount = subscriptions.filter((s) => s.status === "active").length;
+  const pastDueCount = subscriptions.filter((s) => s.status === "past_due").length;
+  const cancelledCount = subscriptions.filter((s) => s.status === "cancelled").length;
+
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Subscriptions" subtitle={`${subscriptions.length} subscriptions`}
+      <PageHeaderV2 title="Subscriptions" subtitle="Manage recurring customer subscriptions and renewals."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Subscription</button>}
       />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total subscriptions", value: String(subscriptions.length), note: "All subscriptions", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Active", value: String(activeCount), note: "Currently billing", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "Past due", value: String(pastDueCount), note: "Payment outstanding", tone: "text-amber-600 dark:text-amber-400" },
+          { label: "Cancelled", value: String(cancelledCount), note: "No longer active", tone: "text-slate-500 dark:text-slate-400" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
+
       <AdvancedDataTable columns={columns} data={subscriptions} isLoading={isLoading} searchable={true} pageSize={10}
+        exportable={true}
+        exportFilename="subscriptions"
+        title="All subscriptions"
+        subtitle="Search and manage customer subscriptions"
         emptyTitle="No subscriptions" emptyDescription="Track customer subscriptions to your plans."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Subscription</button>}
       />

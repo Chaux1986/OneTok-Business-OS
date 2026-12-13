@@ -32,22 +32,35 @@ export function InventoryValuationPage() {
     { accessorKey: "value", header: "Total Value", cell: ({ row }) => <span className="text-sm font-mono font-semibold" style={{ color: "var(--color-text)" }}>{fmt(row.original.value)}</span> },
   ];
 
+  const totalQty = items.reduce((s, i) => s + Number(i.quantity || 0), 0);
+  const avgValue = items.length ? totalValue / items.length : 0;
+
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Inventory Valuation" subtitle={`${data?.count ?? 0} products · Total: ${fmt(totalValue)}`} />
+      <PageHeaderV2 title="Inventory Valuation" subtitle="See what your stock is worth at current cost." />
 
-      <div className="card mb-6">
-        <div className="p-6">
-          <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--color-text-muted)" }}>Total Inventory Value</p>
-          <p className="text-3xl font-bold font-mono mt-1" style={{ color: "var(--color-text)" }}>{fmt(totalValue)}</p>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total value", value: `PGK ${fmt(totalValue)}`, note: "At cost price", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Products", value: String(data?.count ?? items.length), note: "Stock-tracked items", tone: "text-blue-600 dark:text-blue-400" },
+          { label: "Total quantity", value: totalQty.toLocaleString(), note: "Units on hand", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Avg. value/item", value: `PGK ${fmt(avgValue)}`, note: "Per product", tone: "text-emerald-600 dark:text-emerald-400" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
       </div>
 
-      <div className="card">
-        <AdvancedDataTable columns={columns} data={items} isLoading={isLoading} pageSize={20}
-          emptyTitle="No inventory"
-          emptyDescription="Add products and stock levels to see valuation." />
-      </div>
+      <AdvancedDataTable columns={columns} data={items} isLoading={isLoading} pageSize={20}
+        exportable={true}
+        exportFilename="inventory-valuation"
+        title="Stock valuation"
+        subtitle="Products and their current inventory value"
+        emptyTitle="No inventory"
+        emptyDescription="Add products and stock levels to see valuation." />
     </div>
   );
 }

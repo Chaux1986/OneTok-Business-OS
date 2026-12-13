@@ -46,10 +46,10 @@ export function ReportsPage() {
   }
 
   const columns: ColumnDef<Report>[] = [
-    { accessorKey: "name", header: "Name", cell: ({ row }) => <span className="text-sm font-medium">{row.original.name}</span> },
-    { accessorKey: "reportType", header: "Type", cell: ({ row }) => <span className="text-sm capitalize">{row.original.reportType}</span> },
-    { accessorKey: "createdBy", header: "Created By", cell: ({ row }) => <span className="text-sm">{row.original.createdBy || "—"}</span> },
-    { accessorKey: "config", header: "Config", cell: ({ row }) => <span className="text-sm">{row.original.config || "—"}</span> },
+    { accessorKey: "name", header: "Name", cell: ({ row }) => <span className="text-sm font-medium" style={{ color: "var(--color-text)" }}>{row.original.name}</span> },
+    { accessorKey: "reportType", header: "Type", cell: ({ row }) => <span className="text-sm capitalize" style={{ color: "var(--color-text-secondary)" }}>{row.original.reportType.replace(/_/g, " ")}</span> },
+    { accessorKey: "createdBy", header: "Created By", cell: ({ row }) => <span className="text-sm" style={{ color: "var(--color-text-secondary)" }}>{row.original.createdBy || "—"}</span> },
+    { accessorKey: "config", header: "Config", cell: ({ row }) => <span className="text-sm" style={{ color: "var(--color-text-secondary)" }}>{row.original.config || "—"}</span> },
     { accessorKey: "isActive", header: "Status", cell: ({ row }) => <StatusBadge status={row.original.isActive ? "active" : "inactive"} /> },
     { id: "actions", header: "", cell: ({ row }) => (
       <div className="flex items-center justify-end gap-1">
@@ -59,12 +59,35 @@ export function ReportsPage() {
     )},
   ];
 
+  const activeCount = reports.filter((r) => r.isActive).length;
+  const typeCount = new Set(reports.map((r) => r.reportType)).size;
+
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Reports" subtitle={`${reports.length} reports`}
+      <PageHeaderV2 title="Reports" subtitle="Build and manage saved reports across the business."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Report</button>}
       />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total reports", value: String(reports.length), note: "Saved reports", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Active", value: String(activeCount), note: "Available to run", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "Report types", value: String(typeCount), note: "Distinct types", tone: "text-blue-600 dark:text-blue-400" },
+          { label: "Inactive", value: String(reports.length - activeCount), note: "Disabled reports", tone: "text-slate-500 dark:text-slate-400" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
+
       <AdvancedDataTable columns={columns} data={reports} isLoading={isLoading} searchable={true} pageSize={10}
+        exportable={true}
+        exportFilename="reports"
+        title="All reports"
+        subtitle="Search and manage saved reports"
         emptyTitle="No reports" emptyDescription="Create and manage generated reports."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Report</button>}
       />

@@ -46,12 +46,12 @@ export function PaymentsPage() {
   }
 
   const columns: ColumnDef<Payment>[] = [
-    { accessorKey: "invoiceId", header: "Invoice", cell: ({ row }) => <span className="text-sm font-medium">{row.original.invoiceId || "—"}</span> },
-    { accessorKey: "amount", header: "Amount", cell: ({ row }) => <span className="text-sm font-mono">{Number(row.original.amount).toLocaleString()}</span> },
-    { accessorKey: "method", header: "Method", cell: ({ row }) => <span className="text-sm capitalize">{row.original.method || "—"}</span> },
-    { accessorKey: "reference", header: "Reference", cell: ({ row }) => <span className="text-sm">{row.original.reference || "—"}</span> },
+    { accessorKey: "invoiceId", header: "Invoice", cell: ({ row }) => <span className="text-sm font-medium" style={{ color: "var(--color-text)" }}>{row.original.invoiceId || "—"}</span> },
+    { accessorKey: "amount", header: "Amount", cell: ({ row }) => <span className="text-sm font-mono" style={{ color: "var(--color-text)" }}>PGK {Number(row.original.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span> },
+    { accessorKey: "method", header: "Method", cell: ({ row }) => <span className="text-sm capitalize" style={{ color: "var(--color-text-secondary)" }}>{row.original.method || "—"}</span> },
+    { accessorKey: "reference", header: "Reference", cell: ({ row }) => <span className="text-sm" style={{ color: "var(--color-text-secondary)" }}>{row.original.reference || "—"}</span> },
     { accessorKey: "status", header: "Status", cell: ({ row }) => <StatusBadge status={row.original.status.replace("_", " ")} /> },
-    { accessorKey: "paidAt", header: "Paid At", cell: ({ row }) => <span className="text-sm">{row.original.paidAt ? new Date(row.original.paidAt).toLocaleString() : "—"}</span> },
+    { accessorKey: "paidAt", header: "Paid At", cell: ({ row }) => <span className="text-sm" style={{ color: "var(--color-text-secondary)" }}>{row.original.paidAt ? new Date(row.original.paidAt).toLocaleString() : "—"}</span> },
     { id: "actions", header: "", cell: ({ row }) => (
       <div className="flex items-center justify-end gap-1">
         <button onClick={(e) => { e.stopPropagation(); handleEdit(row.original); }} className="btn-ghost text-xs">Edit</button>
@@ -60,12 +60,34 @@ export function PaymentsPage() {
     )},
   ];
 
+  const totalAmount = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+  const completedCount = payments.filter((p) => p.status === "completed").length;
+  const pendingCount = payments.filter((p) => p.status === "pending").length;
+  const failedCount = payments.filter((p) => p.status === "failed").length;
+
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Payments" subtitle={`${payments.length} payments`}
+      <PageHeaderV2 title="Payments" subtitle="Track incoming payments and reconcile them against invoices."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Payment</button>}
       />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total received", value: `PGK ${totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, note: `${payments.length} payments`, tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Completed", value: String(completedCount), note: "Successfully recorded", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "Pending", value: String(pendingCount), note: "Awaiting confirmation", tone: "text-amber-600 dark:text-amber-400" },
+          { label: "Failed", value: String(failedCount), note: "Needs review", tone: "text-rose-600 dark:text-rose-400" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
+
       <AdvancedDataTable columns={columns} data={payments} isLoading={isLoading} searchable={true} pageSize={10}
+        exportable={true} exportFilename="payments" title="All payments" subtitle="Search and manage payment records"
         emptyTitle="No payments" emptyDescription="Record payments received against invoices."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Payment</button>}
       />

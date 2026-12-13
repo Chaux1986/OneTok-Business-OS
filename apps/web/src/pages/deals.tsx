@@ -67,12 +67,39 @@ export function DealsPage() {
     )},
   ];
 
+  const openStages = ["new", "qualified", "proposal", "negotiation"];
+  const money = (n: number) => `PGK ${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const openDeals = deals.filter((d) => openStages.includes(d.stage));
+  const pipelineValue = openDeals.reduce((s, d) => s + Number(d.amount || 0), 0);
+  const weightedValue = openDeals.reduce((s, d) => s + Number(d.amount || 0) * (Number(d.probability || 0) / 100), 0);
+  const wonValue = deals.filter((d) => d.stage === "won").reduce((s, d) => s + Number(d.amount || 0), 0);
+
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Deals" subtitle={`${deals.length} deals`}
+      <PageHeaderV2 title="Deals" subtitle="Track pipeline, weighted value, and closed revenue."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Deal</button>}
       />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Open pipeline", value: money(pipelineValue), note: `${openDeals.length} open deals`, tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Weighted pipeline", value: money(weightedValue), note: "Probability adjusted", tone: "text-blue-600 dark:text-blue-400" },
+          { label: "Won revenue", value: money(wonValue), note: "Closed won deals", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "Total deals", value: String(deals.length), note: "Across all stages", tone: "text-slate-900 dark:text-slate-100" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
+
       <AdvancedDataTable columns={columns} data={deals} isLoading={isLoading} searchable={true} pageSize={10}
+        exportable={true}
+        exportFilename="deals"
+        title="All deals"
+        subtitle="Search and manage sales opportunities"
         emptyTitle="No deals" emptyDescription="Track sales opportunities in your pipeline."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Deal</button>}
       />
