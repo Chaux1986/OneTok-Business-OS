@@ -55,16 +55,39 @@ export function BankStatementsPage() {
     )},
   ];
 
+  const endingBalance = statements.reduce((s, x) => s + Number(x.endingBalance || 0), 0);
+  const totalDeposits = statements.reduce((s, x) => s + Number(x.totalDeposits || 0), 0);
+  const totalWithdrawals = statements.reduce((s, x) => s + Number(x.totalWithdrawals || 0), 0);
+  const openCount = statements.filter((x) => x.status !== "reconciled").length;
+
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Bank Statements" subtitle="Upload and manage bank statements"
-        actions={<button className="btn-primary text-xs" onClick={() => setShowForm(true)}>Upload Statement</button>}
+      <PageHeaderV2 title="Bank Statements" subtitle="Upload statements and reconcile them against the ledger."
+        actions={<button className="btn-primary" onClick={() => setShowForm(true)}>Upload Statement</button>}
       />
-      <div className="card">
-        <AdvancedDataTable columns={columns} data={statements} isLoading={isLoading} searchable pageSize={10}
-          emptyTitle="No statements" emptyDescription="Upload a bank statement to begin reconciliation."
-        />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Ending balance", value: `PGK ${endingBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, note: `${statements.length} statements`, tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Deposits", value: `PGK ${totalDeposits.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, note: "Across statements", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "Withdrawals", value: `PGK ${totalWithdrawals.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, note: "Across statements", tone: "text-rose-600 dark:text-rose-400" },
+          { label: "Open", value: String(openCount), note: "Awaiting reconciliation", tone: "text-amber-600 dark:text-amber-400" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
       </div>
+
+      <AdvancedDataTable columns={columns} data={statements} isLoading={isLoading} searchable pageSize={10}
+        exportable={true}
+        exportFilename="bank-statements"
+        title="All statements"
+        subtitle="Search and manage uploaded bank statements"
+        emptyTitle="No statements" emptyDescription="Upload a bank statement to begin reconciliation."
+      />
       <ModalV2 open={showForm} onClose={() => setShowForm(false)} title="Upload Bank Statement"
         footer={<><button className="btn-secondary" onClick={() => setShowForm(false)}>Cancel</button><button className="btn-primary" onClick={() => createMutation.mutate(form)} disabled={!form.bankAccountId || !form.statementDate}>Upload</button></>}
       >

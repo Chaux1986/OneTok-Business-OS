@@ -83,13 +83,32 @@ export function FixedAssetsPage() {
     },
   ];
 
+  const totalCost = assets.reduce((s, a) => s + Number(a.purchaseCost || 0), 0);
+  const totalCurrent = assets.reduce((s, a) => s + Number(a.currentValue || 0), 0);
+  const activeCount = assets.filter((a) => a.status === "active").length;
+
   return (
     <div className="page-container">
       <PageHeaderV2
         title="Fixed Assets"
-        subtitle={`${assets.length} assets`}
+        subtitle="Track assets, depreciation, and current book value."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Asset</button>}
       />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total assets", value: String(assets.length), note: "All fixed assets", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Active", value: String(activeCount), note: "In service", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "Purchase cost", value: fmt(String(totalCost)), note: "Original cost", tone: "text-slate-900 dark:text-slate-100" },
+          { label: "Current value", value: fmt(String(totalCurrent)), note: "Net book value", tone: "text-blue-600 dark:text-blue-400" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
 
       <AdvancedDataTable
         columns={columns}

@@ -53,10 +53,29 @@ export function ReceiptsPage() {
     { accessorKey: "reference", header: "Reference", cell: ({ row }) => <span className="text-sm" style={{ color: "var(--color-text-muted)" }}>{row.original.reference || "—"}</span> },
   ];
 
+  const totalReceived = receipts.reduce((s, r) => s + Number(r.amount || 0), 0);
+  const methods = new Set(receipts.map((r) => r.paymentMethod)).size;
+  const thisMonth = receipts.filter((r) => (r.date || "").slice(0, 7) === new Date().toISOString().slice(0, 7)).length;
+
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Receipts" subtitle={`${receipts.length} receipts`}
+      <PageHeaderV2 title="Receipts" subtitle="Record money received and keep customer payments traceable."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>Record Receipt</button>} />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total received", value: `PGK ${totalReceived.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, note: `${receipts.length} receipts`, tone: "text-slate-900 dark:text-slate-100" },
+          { label: "This month", value: String(thisMonth), note: "Receipts this month", tone: "text-emerald-600 dark:text-emerald-400" },
+          { label: "Payment methods", value: String(methods), note: "Methods in use", tone: "text-blue-600 dark:text-blue-400" },
+          { label: "Avg. receipt", value: `PGK ${(receipts.length ? totalReceived / receipts.length : 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, note: "Per receipt", tone: "text-slate-900 dark:text-slate-100" },
+        ].map((card) => (
+          <div key={card.label} className="card p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em]" style={{ color: "var(--color-text-muted)" }}>{card.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${card.tone}`}>{card.value}</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-text-secondary)" }}>{card.note}</p>
+          </div>
+        ))}
+      </div>
 
       <AdvancedDataTable
         columns={columns}
@@ -64,6 +83,10 @@ export function ReceiptsPage() {
         isLoading={isLoading}
         searchable={true}
         pageSize={10}
+        exportable={true}
+        exportFilename="receipts"
+        title="All receipts"
+        subtitle="Search and manage customer receipts"
         emptyTitle="No receipts yet"
         emptyDescription="Receipts will appear here once recorded."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Record Receipt</button>}
