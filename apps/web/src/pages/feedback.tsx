@@ -61,10 +61,15 @@ export function FeedbackPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Feedback" subtitle={`${feedback.length} feedback entries`}
+      <PageHeaderV2 title="Feedback" subtitle="Review customer and employee feedback."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Feedback</button>}
       />
-      <AdvancedDataTable columns={columns} data={feedback} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="feedback"
+        title="All feedback entries"
+        subtitle="Search, sort, and export feedback entries"
+        columns={columns} data={feedback} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No feedback" emptyDescription="Collect and manage customer feedback."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Feedback</button>}
       />

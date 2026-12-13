@@ -60,10 +60,15 @@ export function WorkflowTransitionsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Workflow Transitions" subtitle={`${transitions.length} transitions`}
+      <PageHeaderV2 title="Workflow Transitions" subtitle="Configure transitions between workflow steps."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Transition</button>}
       />
-      <AdvancedDataTable columns={columns} data={transitions} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="workflow-transitions"
+        title="All transitions"
+        subtitle="Search, sort, and export transitions"
+        columns={columns} data={transitions} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No transitions" emptyDescription="Define how workflow steps connect."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Transition</button>}
       />

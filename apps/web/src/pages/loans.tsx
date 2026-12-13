@@ -54,10 +54,15 @@ export function LoansPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Employee Loans" subtitle={`${loans.length} loans`}
+      <PageHeaderV2 title="Employee Loans" subtitle="Manage employee loans and repayment schedules."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Loan</button>}
       />
-      <AdvancedDataTable columns={columns} data={loans} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="loans"
+        title="All loans"
+        subtitle="Search, sort, and export loans"
+        columns={columns} data={loans} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No loans" emptyDescription="Issue loans to employees."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Create Loan</button>}
       />

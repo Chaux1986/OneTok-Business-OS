@@ -61,7 +61,7 @@ export function AttendancePage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Attendance" subtitle={`${records.length} records`}
+      <PageHeaderV2 title="Attendance" subtitle="Review attendance records and daily check-ins."
         actions={<button className="btn-primary" onClick={() => { setForm({ employeeId: "", date: new Date().toISOString().split("T")[0], status: "present", clockIn: "", clockOut: "", notes: "" }); setShowForm(true); }}>Record Attendance</button>}
       />
       <div className="flex items-center gap-2 mb-4">
@@ -69,7 +69,12 @@ export function AttendancePage() {
         <input type="date" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} className="input max-w-[200px]" />
         {dateFilter && <button className="btn-ghost text-xs" onClick={() => setDateFilter("")}>Clear</button>}
       </div>
-      <AdvancedDataTable columns={columns} data={records} isLoading={isLoading} searchable={true} pageSize={15}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="attendance"
+        title="All attendance records"
+        subtitle="Search, sort, and export attendance records"
+        columns={columns} data={records} isLoading={isLoading} searchable={true} pageSize={15}
         emptyTitle="No attendance records" emptyDescription="Record employee attendance."
         emptyAction={<button className="btn-primary" onClick={() => { setForm({ employeeId: "", date: new Date().toISOString().split("T")[0], status: "present", clockIn: "", clockOut: "", notes: "" }); setShowForm(true); }}>Record Attendance</button>}
       />

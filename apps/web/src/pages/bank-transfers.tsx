@@ -63,10 +63,14 @@ export function BankTransfersPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Bank Transfers" subtitle={`${transfers.length} transfers`}
+      <PageHeaderV2 title="Bank Transfers" subtitle="Record and review transfers between bank accounts."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Transfer</button>} />
 
       <AdvancedDataTable
+        exportable={true}
+        exportFilename="bank-transfers"
+        title="All transfers"
+        subtitle="Search, sort, and export transfers"
         columns={columns}
         data={transfers}
         isLoading={isLoading}

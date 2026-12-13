@@ -51,10 +51,15 @@ export function AssetValuationsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Asset Valuations" subtitle={`${valuations.length} valuations`}
+      <PageHeaderV2 title="Asset Valuations" subtitle="Review asset revaluations and book values."
         actions={<button className="btn-primary" onClick={() => { setForm({ assetId: "", valuationDate: new Date().toISOString().split("T")[0], newValue: "0", valuationMethod: "market", performedBy: "", notes: "" }); setShowForm(true); }}>New Valuation</button>}
       />
-      <AdvancedDataTable columns={columns} data={valuations} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="asset-valuations"
+        title="All valuations"
+        subtitle="Search, sort, and export valuations"
+        columns={columns} data={valuations} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No valuations" emptyDescription="Record asset revaluations."
         emptyAction={<button className="btn-primary" onClick={() => { setForm({ assetId: "", valuationDate: new Date().toISOString().split("T")[0], newValue: "0", valuationMethod: "market", performedBy: "", notes: "" }); setShowForm(true); }}>Record Valuation</button>}
       />

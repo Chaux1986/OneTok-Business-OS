@@ -60,10 +60,15 @@ export function WebhookEndpointsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Webhook Endpoints" subtitle={`${endpoints.length} endpoints`}
+      <PageHeaderV2 title="Webhook Endpoints" subtitle="Manage webhook endpoints and delivery targets."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Endpoint</button>}
       />
-      <AdvancedDataTable columns={columns} data={endpoints} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="webhook-endpoints"
+        title="All endpoints"
+        subtitle="Search, sort, and export endpoints"
+        columns={columns} data={endpoints} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No endpoints" emptyDescription="Receive events from external systems."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Endpoint</button>}
       />

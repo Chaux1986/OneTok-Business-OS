@@ -72,9 +72,7 @@ export function ContactsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2
-        title="Contacts"
-        subtitle={`${contacts.length} contacts`}
+      <PageHeaderV2 title="Contacts" subtitle="Create, review, and manage contacts."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Contact</button>}
       />
 
@@ -83,6 +81,10 @@ export function ContactsPage() {
       ) : (
         <div className="card">
           <AdvancedDataTable
+            exportable={true}
+            exportFilename="contacts"
+            title="All contacts"
+            subtitle="Search, sort, and export contacts"
             columns={columns}
             data={contacts}
             searchable={true}

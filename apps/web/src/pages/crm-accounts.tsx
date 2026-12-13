@@ -63,10 +63,15 @@ export function CrmAccountsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="CRM Accounts" subtitle={`${accounts.length} accounts`}
+      <PageHeaderV2 title="CRM Accounts" subtitle="Manage CRM accounts and relationships."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Account</button>}
       />
-      <AdvancedDataTable columns={columns} data={accounts} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="crm-accounts"
+        title="All accounts"
+        subtitle="Search, sort, and export accounts"
+        columns={columns} data={accounts} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No accounts" emptyDescription="Manage your customers, vendors, and partners."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Account</button>}
       />

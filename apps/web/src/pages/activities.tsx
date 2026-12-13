@@ -106,10 +106,14 @@ export function ActivitiesPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Activities" subtitle={`${activities.length} activities`}
+      <PageHeaderV2 title="Activities" subtitle="Review recent activity across the workspace."
         actions={<button className="btn-primary" onClick={() => { setEditingId(null); setForm({ type: "call", subject: "", description: "", dueDate: "", leadId: "", contactId: "" }); setShowForm(true); }}>New Activity</button>} />
 
       <AdvancedDataTable
+        exportable={true}
+        exportFilename="activities"
+        title="All activities"
+        subtitle="Search, sort, and export activities"
         columns={columns}
         data={activities}
         isLoading={isLoading}

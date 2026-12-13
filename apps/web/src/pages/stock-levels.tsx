@@ -85,10 +85,14 @@ export function StockLevelsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Stock Levels" subtitle={`${stockLevels.length} records`}
+      <PageHeaderV2 title="Stock Levels" subtitle="Track stock on hand across warehouses and locations."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>Adjust Stock</button>} />
 
       <AdvancedDataTable
+        exportable={true}
+        exportFilename="stock-levels"
+        title="All stock levels"
+        subtitle="Search, sort, and export stock levels"
         columns={columns}
         data={stockLevels}
         isLoading={isLoading}

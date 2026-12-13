@@ -95,10 +95,15 @@ export function TimesheetsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Timesheets" subtitle={`${items.length} entries`}
+      <PageHeaderV2 title="Timesheets" subtitle="Review employee timesheets and hours."
         actions={<button className="btn-primary" onClick={() => { setEditId(null); resetForm(); setShowForm(true); }}>New Entry</button>} />
 
-      <AdvancedDataTable columns={columns} data={items} isLoading={isLoading} searchable={true} pageSize={20}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="timesheets"
+        title="All entries"
+        subtitle="Search, sort, and export entries"
+        columns={columns} data={items} isLoading={isLoading} searchable={true} pageSize={20}
         emptyTitle="No timesheets" emptyDescription="Track employee working hours."
         emptyAction={<button className="btn-primary" onClick={() => { setShowForm(true); }}>New Entry</button>} />
 

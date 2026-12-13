@@ -60,10 +60,15 @@ export function WorkflowsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Workflows" subtitle={`${workflows.length} workflows`}
+      <PageHeaderV2 title="Workflows" subtitle="Design and manage automation workflows."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Workflow</button>}
       />
-      <AdvancedDataTable columns={columns} data={workflows} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="workflows"
+        title="All workflows"
+        subtitle="Search, sort, and export workflows"
+        columns={columns} data={workflows} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No workflows" emptyDescription="Automate your business processes."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Workflow</button>}
       />

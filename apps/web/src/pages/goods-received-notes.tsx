@@ -63,10 +63,15 @@ export function GoodsReceivedNotesPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Goods Received Notes" subtitle={`${grns.length} receipts`}
+      <PageHeaderV2 title="Goods Received Notes" subtitle="Track goods received against purchase orders."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New GRN</button>}
       />
-      <AdvancedDataTable columns={columns} data={grns} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="goods-received-notes"
+        title="All receipts"
+        subtitle="Search, sort, and export receipts"
+        columns={columns} data={grns} isLoading={isLoading} searchable={true} pageSize={10}
         onRowClick={(row) => navigate(`/goods-received-notes/${row.id}`)}
         emptyTitle="No goods received notes" emptyDescription="Record incoming goods from suppliers."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Create GRN</button>}

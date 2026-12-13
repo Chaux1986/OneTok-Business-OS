@@ -60,10 +60,15 @@ export function PerformanceReviewsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Performance Reviews" subtitle={`${reviews.length} reviews`}
+      <PageHeaderV2 title="Performance Reviews" subtitle="Manage performance review cycles and outcomes."
         actions={<button className="btn-primary" onClick={() => { setForm({ employeeId: "", reviewerId: "", reviewPeriod: "annual", reviewYear: new Date().getFullYear().toString(), rating: 5, strengths: "", areasForImprovement: "", goals: "", comments: "", reviewDate: "" }); setShowForm(true); }}>New Review</button>}
       />
-      <AdvancedDataTable columns={columns} data={reviews} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="performance-reviews"
+        title="All reviews"
+        subtitle="Search, sort, and export reviews"
+        columns={columns} data={reviews} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No performance reviews" emptyDescription="Create employee performance reviews."
         emptyAction={<button className="btn-primary" onClick={() => { setForm({ employeeId: "", reviewerId: "", reviewPeriod: "annual", reviewYear: new Date().getFullYear().toString(), rating: 5, strengths: "", areasForImprovement: "", goals: "", comments: "", reviewDate: "" }); setShowForm(true); }}>Create Review</button>}
       />

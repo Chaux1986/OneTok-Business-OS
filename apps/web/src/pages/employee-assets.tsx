@@ -61,10 +61,15 @@ export function EmployeeAssetsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Employee Assets" subtitle={`${assets.length} assignments`}
+      <PageHeaderV2 title="Employee Assets" subtitle="Track assets assigned to employees."
         actions={<button className="btn-primary" onClick={() => { setForm({ employeeId: "", assetName: "", assetType: "laptop", serialNumber: "", value: "0", assignedDate: new Date().toISOString().split("T")[0], condition: "good", notes: "" }); setShowForm(true); }}>Assign Asset</button>}
       />
-      <AdvancedDataTable columns={columns} data={assets} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="employee-assets"
+        title="All assignments"
+        subtitle="Search, sort, and export assignments"
+        columns={columns} data={assets} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No assets assigned" emptyDescription="Track company assets assigned to employees."
         emptyAction={<button className="btn-primary" onClick={() => { setForm({ employeeId: "", assetName: "", assetType: "laptop", serialNumber: "", value: "0", assignedDate: new Date().toISOString().split("T")[0], condition: "good", notes: "" }); setShowForm(true); }}>Assign Asset</button>}
       />

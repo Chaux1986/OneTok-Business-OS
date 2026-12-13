@@ -50,10 +50,15 @@ export function StockTransfersPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Stock Transfers" subtitle={`${transfers.length} transfers`}
+      <PageHeaderV2 title="Stock Transfers" subtitle="Record stock movements between locations."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Transfer</button>} />
 
-      <AdvancedDataTable columns={columns} data={transfers} isLoading={isLoading} searchable={true} pageSize={15}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="stock-transfers"
+        title="All transfers"
+        subtitle="Search, sort, and export transfers"
+        columns={columns} data={transfers} isLoading={isLoading} searchable={true} pageSize={15}
         emptyTitle="No transfers" emptyDescription="Transfer stock between branches."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>New Transfer</button>} />
 

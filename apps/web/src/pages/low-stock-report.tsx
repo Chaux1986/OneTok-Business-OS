@@ -25,9 +25,14 @@ export function LowStockReportPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Low Stock Report" subtitle={`${items.length} product(s) below minimum stock`} />
+      <PageHeaderV2 title="Low Stock Report" subtitle="Monitor products that have fallen below their minimum stock level." />
       <div className="card">
-        <AdvancedDataTable columns={columns} data={items} isLoading={isLoading} pageSize={20}
+        <AdvancedDataTable
+          exportable={true}
+          exportFilename="low-stock-report"
+          title="All low stock products"
+          subtitle="Search, sort, and export low stock products"
+          columns={columns} data={items} isLoading={isLoading} pageSize={20}
           emptyTitle="All stocked up"
           emptyDescription="No products are below their minimum stock level." />
       </div>

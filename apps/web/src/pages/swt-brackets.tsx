@@ -51,10 +51,15 @@ export function SwtBracketsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="SWT Brackets" subtitle={`${brackets.length} brackets`}
+      <PageHeaderV2 title="SWT Brackets" subtitle="Maintain SWT tax brackets and thresholds."
         actions={<button className="btn-primary" onClick={() => { setForm({ minAmount: "0", maxAmount: "", rate: "0", bracketLabel: "" }); setShowForm(true); }}>New Bracket</button>}
       />
-      <AdvancedDataTable columns={columns} data={brackets} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="swt-brackets"
+        title="All brackets"
+        subtitle="Search, sort, and export brackets"
+        columns={columns} data={brackets} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No SWT brackets" emptyDescription="Configure salary withholding tax brackets."
         emptyAction={<button className="btn-primary" onClick={() => { setForm({ minAmount: "0", maxAmount: "", rate: "0", bracketLabel: "" }); setShowForm(true); }}>Create Bracket</button>}
       />

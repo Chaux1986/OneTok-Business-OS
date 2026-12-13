@@ -76,7 +76,7 @@ export function DeductionsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Deductions" subtitle={`${deductions.length} employee deductions`}
+      <PageHeaderV2 title="Deductions" subtitle="Manage employee deductions and recurring amounts."
         actions={activeTab === "employee"
           ? <button className="btn-primary" onClick={() => setShowForm(true)}>New Deduction</button>
           : <button className="btn-primary" onClick={() => setShowTypeForm(true)}>New Type</button>

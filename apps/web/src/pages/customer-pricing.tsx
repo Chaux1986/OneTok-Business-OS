@@ -77,10 +77,15 @@ export function CustomerPricingPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Customer Pricing" subtitle={`${prices.length} price records`}
+      <PageHeaderV2 title="Customer Pricing" subtitle="Manage customer-specific pricing agreements."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Price</button>}
       />
-      <AdvancedDataTable columns={columns} data={prices} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="customer-pricing"
+        title="All price records"
+        subtitle="Search, sort, and export price records"
+        columns={columns} data={prices} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No customer pricing" emptyDescription="Set customer-specific prices to get started."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Create Price</button>}
       />

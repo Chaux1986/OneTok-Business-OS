@@ -62,10 +62,15 @@ export function UserActivityLogsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="User Activity Logs" subtitle={`${logs.length} logs`}
+      <PageHeaderV2 title="User Activity Logs" subtitle="Audit user actions across the workspace."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Log</button>}
       />
-      <AdvancedDataTable columns={columns} data={logs} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="user-activity-logs"
+        title="All logs"
+        subtitle="Search, sort, and export logs"
+        columns={columns} data={logs} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No logs" emptyDescription="Track user actions and system activity."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Log</button>}
       />

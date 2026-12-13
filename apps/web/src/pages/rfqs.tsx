@@ -55,10 +55,15 @@ export function RfqsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="RFQs" subtitle={`${rfqs.length} requests for quotation`}
+      <PageHeaderV2 title="RFQs" subtitle="Manage requests for quotation from suppliers."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New RFQ</button>}
       />
-      <AdvancedDataTable columns={columns} data={rfqs} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="rfqs"
+        title="All requests for quotation"
+        subtitle="Search, sort, and export requests for quotation"
+        columns={columns} data={rfqs} isLoading={isLoading} searchable={true} pageSize={10}
         onRowClick={(row) => navigate(`/rfqs/${row.id}`)}
         emptyTitle="No RFQs" emptyDescription="Create your first request for quotation."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Create RFQ</button>}

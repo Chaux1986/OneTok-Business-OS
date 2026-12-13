@@ -60,10 +60,15 @@ export function BiDashboardsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="BI Dashboards" subtitle={`${dashboards.length} dashboards`}
+      <PageHeaderV2 title="BI Dashboards" subtitle="Manage business intelligence dashboards."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Dashboard</button>}
       />
-      <AdvancedDataTable columns={columns} data={dashboards} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="bi-dashboards"
+        title="All dashboards"
+        subtitle="Search, sort, and export dashboards"
+        columns={columns} data={dashboards} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No dashboards" emptyDescription="Create interactive business intelligence dashboards."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Dashboard</button>}
       />

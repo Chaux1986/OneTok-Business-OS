@@ -60,10 +60,15 @@ export function AnnouncementsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Announcements" subtitle={`${announcements.length} announcements`}
+      <PageHeaderV2 title="Announcements" subtitle="Publish and manage company announcements."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Announcement</button>}
       />
-      <AdvancedDataTable columns={columns} data={announcements} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="announcements"
+        title="All announcements"
+        subtitle="Search, sort, and export announcements"
+        columns={columns} data={announcements} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No announcements" emptyDescription="Publish announcements to your audience."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Announcement</button>}
       />

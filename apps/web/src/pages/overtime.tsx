@@ -61,10 +61,15 @@ export function OvertimePage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Overtime" subtitle={`${entries.length} entries`}
+      <PageHeaderV2 title="Overtime" subtitle="Review and approve overtime entries."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>Add Overtime</button>}
       />
-      <AdvancedDataTable columns={columns} data={entries} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="overtime"
+        title="All entries"
+        subtitle="Search, sort, and export entries"
+        columns={columns} data={entries} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No overtime entries" emptyDescription="Record overtime hours for employees."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Add Entry</button>}
       />

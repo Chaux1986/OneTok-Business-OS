@@ -61,10 +61,15 @@ export function DocumentTagsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Document Tags" subtitle={`${tags.length} tags`}
+      <PageHeaderV2 title="Document Tags" subtitle="Manage tags used to classify documents."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Tag</button>}
       />
-      <AdvancedDataTable columns={columns} data={tags} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="document-tags"
+        title="All tags"
+        subtitle="Search, sort, and export tags"
+        columns={columns} data={tags} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No tags" emptyDescription="Create tags to categorize your documents."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Tag</button>}
       />

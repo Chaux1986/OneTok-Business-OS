@@ -60,10 +60,15 @@ export function IntegrationsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Integrations" subtitle={`${integrations.length} integrations`}
+      <PageHeaderV2 title="Integrations" subtitle="Connect and manage business integrations."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Integration</button>}
       />
-      <AdvancedDataTable columns={columns} data={integrations} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="integrations"
+        title="All integrations"
+        subtitle="Search, sort, and export integrations"
+        columns={columns} data={integrations} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No integrations" emptyDescription="Connect external systems to your business."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Integration</button>}
       />

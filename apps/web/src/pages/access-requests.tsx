@@ -60,10 +60,15 @@ export function AccessRequestsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Access Requests" subtitle={`${requests.length} requests`}
+      <PageHeaderV2 title="Access Requests" subtitle="Review and action access requests from users."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Request</button>}
       />
-      <AdvancedDataTable columns={columns} data={requests} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="access-requests"
+        title="All requests"
+        subtitle="Search, sort, and export requests"
+        columns={columns} data={requests} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No access requests" emptyDescription="Track requests for resource access."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Request</button>}
       />

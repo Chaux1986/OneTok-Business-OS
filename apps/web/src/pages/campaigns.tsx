@@ -63,10 +63,15 @@ export function CampaignsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Campaigns" subtitle={`${campaigns.length} campaigns`}
+      <PageHeaderV2 title="Campaigns" subtitle="Plan and review marketing campaigns."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Campaign</button>}
       />
-      <AdvancedDataTable columns={columns} data={campaigns} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="campaigns"
+        title="All campaigns"
+        subtitle="Search, sort, and export campaigns"
+        columns={columns} data={campaigns} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No campaigns" emptyDescription="Plan and track marketing campaigns."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Campaign</button>}
       />

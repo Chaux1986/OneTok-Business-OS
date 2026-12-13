@@ -60,10 +60,15 @@ export function WarehousesPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Warehouses" subtitle={`${items.length} locations`}
+      <PageHeaderV2 title="Warehouses" subtitle="Manage warehouse and storage locations."
         actions={<button className="btn-primary" onClick={() => { setEditItem(null); setForm({ name: "", code: "", address: "" }); setShowForm(true); }}>New Warehouse</button>} />
 
-      <AdvancedDataTable columns={columns} data={items} isLoading={isLoading} searchable={true} pageSize={15}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="warehouses"
+        title="All locations"
+        subtitle="Search, sort, and export locations"
+        columns={columns} data={items} isLoading={isLoading} searchable={true} pageSize={15}
         emptyTitle="No warehouses" emptyDescription="Create your first warehouse to start tracking stock locations."
         emptyAction={<button className="btn-primary" onClick={() => { setShowForm(true); }}>New Warehouse</button>} />
 

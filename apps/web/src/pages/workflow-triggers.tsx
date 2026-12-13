@@ -60,10 +60,15 @@ export function WorkflowTriggersPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Workflow Triggers" subtitle={`${triggers.length} triggers`}
+      <PageHeaderV2 title="Workflow Triggers" subtitle="Configure what starts each workflow."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Trigger</button>}
       />
-      <AdvancedDataTable columns={columns} data={triggers} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="workflow-triggers"
+        title="All triggers"
+        subtitle="Search, sort, and export triggers"
+        columns={columns} data={triggers} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No triggers" emptyDescription="Start workflows automatically when events occur."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Trigger</button>}
       />

@@ -55,10 +55,15 @@ export function AllowancesPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Allowances" subtitle={`${allowances.length} allowances`}
+      <PageHeaderV2 title="Allowances" subtitle="Manage employee allowances and rates."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Allowance</button>}
       />
-      <AdvancedDataTable columns={columns} data={allowances} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="allowances"
+        title="All allowances"
+        subtitle="Search, sort, and export allowances"
+        columns={columns} data={allowances} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No allowances" emptyDescription="Set up allowances for employees."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Create Allowance</button>}
       />

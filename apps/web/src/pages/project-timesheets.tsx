@@ -68,10 +68,15 @@ export function ProjectTimesheetsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Project Timesheets" subtitle={`${timesheets.length} timesheets`}
+      <PageHeaderV2 title="Project Timesheets" subtitle="Review time logged against projects."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Timesheet</button>}
       />
-      <AdvancedDataTable columns={columns} data={timesheets} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="project-timesheets"
+        title="All timesheets"
+        subtitle="Search, sort, and export timesheets"
+        columns={columns} data={timesheets} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No timesheets" emptyDescription="Track time logged against projects."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Timesheet</button>}
       />

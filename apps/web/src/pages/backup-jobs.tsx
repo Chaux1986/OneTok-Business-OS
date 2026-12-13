@@ -61,10 +61,15 @@ export function BackupJobsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Backup Jobs" subtitle={`${jobs.length} jobs`}
+      <PageHeaderV2 title="Backup Jobs" subtitle="Monitor backup jobs and restore points."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Job</button>}
       />
-      <AdvancedDataTable columns={columns} data={jobs} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="backup-jobs"
+        title="All jobs"
+        subtitle="Search, sort, and export jobs"
+        columns={columns} data={jobs} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No jobs" emptyDescription="Define backup schedules and destinations."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Job</button>}
       />

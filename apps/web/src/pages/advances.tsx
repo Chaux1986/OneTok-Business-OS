@@ -60,10 +60,15 @@ export function AdvancesPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Salary Advances" subtitle={`${advances.length} advances`}
+      <PageHeaderV2 title="Salary Advances" subtitle="Manage salary advances and repayments."
         actions={<button className="btn-primary" onClick={() => setShowForm(true)}>New Advance</button>}
       />
-      <AdvancedDataTable columns={columns} data={advances} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="advances"
+        title="All advances"
+        subtitle="Search, sort, and export advances"
+        columns={columns} data={advances} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No salary advances" emptyDescription="Process salary advances for employees."
         emptyAction={<button className="btn-primary" onClick={() => setShowForm(true)}>Create Advance</button>}
       />

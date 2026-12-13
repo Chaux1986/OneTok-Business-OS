@@ -59,10 +59,15 @@ export function CandidatesPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Candidates" subtitle={`${candidates.length} candidates`}
+      <PageHeaderV2 title="Candidates" subtitle="Track candidates through the hiring pipeline."
         actions={<button className="btn-primary" onClick={() => { setForm({ jobPostingId: "", firstName: "", lastName: "", email: "", phone: "", source: "", notes: "", appliedDate: new Date().toISOString().split("T")[0] }); setShowForm(true); }}>Add Candidate</button>}
       />
-      <AdvancedDataTable columns={columns} data={candidates} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="candidates"
+        title="All candidates"
+        subtitle="Search, sort, and export candidates"
+        columns={columns} data={candidates} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No candidates" emptyDescription="Add candidates to your recruitment pipeline."
         emptyAction={<button className="btn-primary" onClick={() => { setForm({ jobPostingId: "", firstName: "", lastName: "", email: "", phone: "", source: "", notes: "", appliedDate: new Date().toISOString().split("T")[0] }); setShowForm(true); }}>Add Candidate</button>}
       />

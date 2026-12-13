@@ -62,10 +62,15 @@ export function EmployeeContractsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Employee Contracts" subtitle={`${contracts.length} contracts`}
+      <PageHeaderV2 title="Employee Contracts" subtitle="Manage employee contracts and renewal dates."
         actions={<button className="btn-primary" onClick={() => { setForm({ employeeId: "", contractType: "permanent", startDate: "", endDate: "", position: "", department: "", salary: "", terms: "" }); setShowForm(true); }}>New Contract</button>}
       />
-      <AdvancedDataTable columns={columns} data={contracts} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="employee-contracts"
+        title="All contracts"
+        subtitle="Search, sort, and export contracts"
+        columns={columns} data={contracts} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No contracts" emptyDescription="Create employee employment contracts."
         emptyAction={<button className="btn-primary" onClick={() => { setForm({ employeeId: "", contractType: "permanent", startDate: "", endDate: "", position: "", department: "", salary: "", terms: "" }); setShowForm(true); }}>Create Contract</button>}
       />

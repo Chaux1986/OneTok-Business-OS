@@ -59,10 +59,15 @@ export function DocumentFoldersPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Document Folders" subtitle={`${folders.length} folders`}
+      <PageHeaderV2 title="Document Folders" subtitle="Organise documents into folders."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Folder</button>}
       />
-      <AdvancedDataTable columns={columns} data={folders} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="document-folders"
+        title="All folders"
+        subtitle="Search, sort, and export folders"
+        columns={columns} data={folders} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No folders" emptyDescription="Organize your documents into folders."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Folder</button>}
       />

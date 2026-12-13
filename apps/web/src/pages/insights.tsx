@@ -61,10 +61,15 @@ export function InsightsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Insights" subtitle={`${insights.length} insights`}
+      <PageHeaderV2 title="Insights" subtitle="Review generated insights across the business."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Insight</button>}
       />
-      <AdvancedDataTable columns={columns} data={insights} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="insights"
+        title="All insights"
+        subtitle="Search, sort, and export insights"
+        columns={columns} data={insights} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No insights" emptyDescription="Generate AI-powered business insights."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Insight</button>}
       />

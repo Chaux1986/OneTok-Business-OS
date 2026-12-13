@@ -61,10 +61,15 @@ export function EmailsPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Emails" subtitle={`${emails.length} emails`}
+      <PageHeaderV2 title="Emails" subtitle="Review outbound and inbound email activity."
         actions={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>New Email</button>}
       />
-      <AdvancedDataTable columns={columns} data={emails} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="emails"
+        title="All emails"
+        subtitle="Search, sort, and export emails"
+        columns={columns} data={emails} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No emails" emptyDescription="Compose and track outgoing emails."
         emptyAction={<button className="btn-primary" onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}>Create Email</button>}
       />

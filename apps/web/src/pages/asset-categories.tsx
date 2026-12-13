@@ -51,10 +51,15 @@ export function AssetCategoriesPage() {
 
   return (
     <div className="page-container">
-      <PageHeaderV2 title="Asset Categories" subtitle={`${categories.length} categories`}
+      <PageHeaderV2 title="Asset Categories" subtitle="Organise fixed assets into categories."
         actions={<button className="btn-primary" onClick={() => { setForm({ name: "", description: "", depreciationMethod: "straight_line", usefulLifeMonths: "60", isActive: true }); setShowForm(true); }}>New Category</button>}
       />
-      <AdvancedDataTable columns={columns} data={categories} isLoading={isLoading} searchable={true} pageSize={10}
+      <AdvancedDataTable
+        exportable={true}
+        exportFilename="asset-categories"
+        title="All categories"
+        subtitle="Search, sort, and export categories"
+        columns={columns} data={categories} isLoading={isLoading} searchable={true} pageSize={10}
         emptyTitle="No asset categories" emptyDescription="Create categories to organize fixed assets."
         emptyAction={<button className="btn-primary" onClick={() => { setForm({ name: "", description: "", depreciationMethod: "straight_line", usefulLifeMonths: "60", isActive: true }); setShowForm(true); }}>Create Category</button>}
       />
